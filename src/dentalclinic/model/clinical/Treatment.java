@@ -35,8 +35,7 @@ public abstract class Treatment implements Billable {
     }
 
     public abstract double computeCost();
-    public abstract String getTypename();
-
+    public abstract String getTypeName();
 
     // --- Billable ---
     @Override

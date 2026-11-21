@@ -35,7 +35,7 @@ public class Cleaning extends Treatment{
     }
 
     @Override
-    public String getTypename(){
+    public String getTypeName(){
         return "Cleaning";
     }
 

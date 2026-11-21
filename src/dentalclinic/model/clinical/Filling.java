@@ -1,4 +1,11 @@
 package dentalclinic.model.clinical;
 
-public class Filling {
+public class Filling extends Treatment {
+
+
+
+
+
+
+
 }
