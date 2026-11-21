@@ -1,4 +1,8 @@
 package dentalclinic.model.clinical;
 
-public class Extraction {
+public class Extraction extends Treatment{
+
+
+
+
 }

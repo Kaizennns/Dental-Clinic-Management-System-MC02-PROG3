@@ -48,6 +48,31 @@ public abstract class Treatment implements Billable {
         return treatmentName;
     }
 
+    // --- GETTERS ---
+    public int getTreatmentID(){
+        return treatmentID;
+    }
+
+    public String getTreatmentName(){
+        return treatmentName;
+    }
+
+    public TreatmentStatus getTreatmentStatus(){
+        return treatmentStatus;
+    }
+
+    public LocalDate getTreatmentDate(){
+        return treatmentDate;
+    }
+
+    public String getTreatmentDescription(){
+        return treatmentDescription;
+    }
+
+    public String getNotes(){
+        return notes;
+    }
+
     // ---- Setters (with validation)
 
     public void setTreatmentName(String treatmentName) {
