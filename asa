@@ -1,0 +1,44 @@
+[33mcommit da413b424c1748459e499927c14ffa2b08b00793[m[33m ([m[1;36mHEAD[m[33m -> [m[1;32mmain[m[33m, [m[1;31morigin/main[m[33m)[m
+Author: Bernardo Mapolon <bernardomapoloniii@gmail.com>
+Date:   Sun Nov 22 00:15:51 2026 +0800
+
+    Add DentalRecord and model fixes
+    
+    - Add pom.xml with JavaFX and Maven build setup
+    - Add DentalRecord with VisitType enum
+    - Add missing getters to Treatment
+    - Add hiredate getter/setter and role to ClinicStaff
+
+[33mcommit ce2b5700fd3b0fb8a50f134bdb3c75210ca3727b[m
+Author: Bernardo Mapolon <bernardomapoloniii@gmail.com>
+Date:   Sat Nov 21 23:19:35 2026 +0800
+
+    Added pom.xml
+
+[33mcommit 90521117d1dcf2fcc8d3bb0ec260b0377631d00b[m
+Author: Bernardo Mapolon <bernardomapoloniii@gmail.com>
+Date:   Sat Nov 21 15:46:15 2026 +0800
+
+    feat(model): add dental clinic domain model
+    
+    Introduce the core entities for the Dental Clinic Management System following MVC, with the OOP structure required by the project.
+    
+    - Add abstract Person with Patient subclass; age is derived from date of birth instead of being stored
+    
+    - Add abstract Treatment with Cleaning, Filling and Extraction subclasses; each prices itself through computeCost()
+    
+    - Add Billable and Discountable interfaces
+    
+    - Add Tooth and DentalDiagnosis, linked by a directed association
+    
+    - Add enums for treatment status, severity, diagnosis status and tooth type and condition
+    
+    - Validate input in setters and make entity IDs immutable
+    
+    - Return copies of internal lists to preserve encapsulation
+
+[33mcommit 0eab489c460d32db07fd612c38b9ebf343af58c4[m
+Author: Bernardo Mapolon <bernardomapoloniii@gmail.com>
+Date:   Fri Nov 20 14:56:39 2026 +0800
+
+    Initial commit - Dental Clinic Management System

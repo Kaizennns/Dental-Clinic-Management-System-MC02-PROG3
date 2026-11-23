@@ -21,6 +21,7 @@ public abstract class Treatment implements Billable {
     protected Treatment(int treatmentID, String treatmentName, LocalDate treatmentDate,
                         String treatmentDescription) {
         this(treatmentID, treatmentName, treatmentDate, treatmentDescription, "");
+        this.treatmentStatus = TreatmentStatus.PLANNED;
     }
 
     // Constructor 2: with notes

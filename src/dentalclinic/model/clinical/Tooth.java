@@ -79,7 +79,28 @@ public class Tooth {
         return "Tooth #" + toothNumber + " (" + toothType + ", " + toothCondition + ")";
     }
 
+    public boolean isHealthy() {
+        return toothCondition == ToothCondition.HEALTHY;
+    }
 
+    public boolean isMissing() {
+        return toothCondition == ToothCondition.MISSING;
+    }
 
+    public boolean needsTreatment() {
+        return toothCondition == ToothCondition.DECAYED;
+    }
+
+    // Universal numbering: 1-8 upper right, 9-16 upper left, 17-24 lower left, 25-32 lower right
+    public String getQuadrant() {
+        if (toothNumber <= 8) {
+            return "Upper right";
+        } else if (toothNumber <= 16) {
+            return "Upper left";
+        } else if (toothNumber <= 24) {
+            return "Lower left";
+        }
+        return "Lower right";
+    }
 
 }

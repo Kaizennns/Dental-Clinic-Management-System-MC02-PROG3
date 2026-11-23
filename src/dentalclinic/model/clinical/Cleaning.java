@@ -44,7 +44,6 @@ public class Cleaning extends Treatment{
         return deepCleaning;
     }
 
-
     // SETTERS
     public void setDeepCleaning(boolean deepCleaning) {
         this.deepCleaning = deepCleaning;

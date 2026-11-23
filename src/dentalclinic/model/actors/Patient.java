@@ -1,7 +1,10 @@
 package dentalclinic.model.actors;
 
+import dentalclinic.model.clinical.Tooth;
 import dentalclinic.model.history.MedicalHistory;
 import java.time.LocalDate;
+import java.util.ArrayList;
+import dentalclinic.model.enums.ToothType;
 
 public class Patient extends Person {
 
@@ -18,6 +21,7 @@ public class Patient extends Person {
     private String emergencyContactNumber;
     private double discountRate;
     private MedicalHistory medicalHistory;
+    private ArrayList<Tooth> teeth;
 
     public Patient(int personID, String firstName, String middleName, String lastName,
                   String contactNumber, String email, LocalDate dateOfBirth, String sex,
@@ -37,9 +41,43 @@ public class Patient extends Person {
         this.emergencyContactName = emergencyContactName;
         this.emergencyContactNumber = emergencyContactNumber;
         this.discountRate = 0.0;
-        this.medicalHistory = new MedicalHistory();   // adjust if your constructor takes arguments
+        this.medicalHistory = new MedicalHistory();
+        this.teeth = new ArrayList<>();
+        populateTeeth();
     }
 
+    private void populateTeeth(){
+        for (int number = 1; number <= 32; number++){
+            teeth.add(new Tooth(0, number, toothTypeFor(number)));
+        }
+    }
+
+    private ToothType toothTypeFor(int number){
+        if (number < 1 || number > 32){
+            throw new IllegalArgumentException("Tooth number must be between 1 and 32");
+        }
+
+        int position;
+        if (number <= 8){
+            position = 9 - number;
+        } else if (number <= 16){
+            position = number - 8;
+        } else if (number <= 24){
+            position = 25 - number;
+        } else {
+            position = number - 24;
+        }
+
+        if (position == 1 || position == 2){
+            return ToothType.INCISOR;
+        } else if (position == 3){
+            return ToothType.CANINE;
+        } else if (position == 4 || position == 5){
+            return ToothType.PREMOLAR;
+        }
+
+        return ToothType.MOLAR;
+    }
 
     // GETTERS
 
@@ -95,6 +133,18 @@ public class Patient extends Person {
         return medicalHistory;
     }
 
+    public Tooth getTooth(int toothNumber) {
+        for (Tooth tooth : teeth) {
+            if (tooth.getToothNumber() == toothNumber) {
+                return tooth;
+            }
+        }
+        return null;
+    }
+
+    public ArrayList <Tooth> getTeeth(){
+        return new ArrayList<>(teeth); // returns a copy and not the original
+    }
 
     // SETTERS
 
@@ -143,14 +193,12 @@ public class Patient extends Person {
     }
 
     public void setDiscountRate(double discountRate) {
+
+        if (discountRate < 0 || discountRate > 100) {
+            throw new IllegalArgumentException("Discount rate must be between 0 and 100.");
+        }
+
         this.discountRate = discountRate;
     }
-
-    public void setMedicalHistory(MedicalHistory medicalHistory) {
-        this.medicalHistory = medicalHistory;
-    }
-
-
-
 
 }
