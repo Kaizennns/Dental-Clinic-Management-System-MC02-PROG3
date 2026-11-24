@@ -1,6 +1,5 @@
 package dentalclinic.model.history;
 
-import java.security.MessageDigest;
 import java.time.LocalDate;
 import java.util.ArrayList;
 
@@ -27,15 +26,16 @@ public class MedicalHistory {
         this.isDrinkingAlcohol = isDrinkingAlcohol;
         this.isPregnant = isPregnant;
         this.additionalNotes = additionalNotes;
+
+        this.conditions = new ArrayList<>();
+        this.allergies = new ArrayList<>();
+        this.medications = new ArrayList<>();
+        this.surgeries = new ArrayList<>();
     }
 
     public MedicalHistory(int medicalHistoryID, String familyMedicalHistory, boolean isSmoking,
                           boolean isDrinkingAlcohol, boolean isPregnant){
-        this.medicalHistoryID = medicalHistoryID;
-        this.familyMedicalHistory = familyMedicalHistory;
-        this.isSmoking = isSmoking;
-        this.isDrinkingAlcohol = isDrinkingAlcohol;
-        this.isPregnant = isPregnant;
+        this(medicalHistoryID, familyMedicalHistory, isSmoking, isDrinkingAlcohol, isPregnant, "");
     }
 
     // --- Adding and Removing ---
