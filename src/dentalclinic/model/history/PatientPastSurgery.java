@@ -10,68 +10,79 @@ public class PatientPastSurgery {
     private String hospitalName;
     private String notes;
 
-    public PatientPastSurgery(int surgeryID, String surgeryName, LocalDate surgeryDate, String hospitalName, String notes) {
-
-     if (surgeryID <= 0) {
-        throw new IllegalArgumentException("Surgery ID must be positive.");
-    }
-    this.surgeryID = surgeryID;
-    setSurgeryName(surgeryName);
-    setSurgeryDate(surgeryDate);
-     setHospitalName(hospitalName);
-    this.notes = notes;
-}
-
-public int getSurgeryID() {
-    return surgeryID;
-}
-
-public String getSurgeryName() {
-    return surgeryName;
-}
-
-public LocalDate getSurgeryDate() {
-    return surgeryDate;
-}
-
-public String getHospitalName() {
-    return hospitalName;
-}
-
-public String getNotes() {
-    return notes;
-}
-
-public void setSurgeryName(String surgeryName) {
-    if (surgeryName == null || surgeryName.isBlank()) {
-        throw new IllegalArgumentException("Surgery name cannot be empty.");
+    public PatientPastSurgery(int surgeryID, String surgeryName, LocalDate surgeryDate, String hospitalName,
+            String notes) {
+        validateSurgery(surgeryID, surgeryName, surgeryDate, hospitalName);
+        this.surgeryID = surgeryID;
+        this.surgeryName = surgeryName;
+        this.surgeryDate = surgeryDate;
+        this.hospitalName = hospitalName;
+        this.notes = notes;
     }
 
-    this.surgeryName = surgeryName;
-}
-
-public void setSurgeryDate(LocalDate surgeryDate) {
-    if (surgeryDate == null) {
-        throw new IllegalArgumentException("Surgery date cannot be null.");
+    public int getSurgeryID() {
+        return surgeryID;
     }
 
-    if (surgeryDate.isAfter(LocalDate.now())) {
-        throw new IllegalArgumentException("Surgery date cannot be in the future.");
+    public String getSurgeryName() {
+        return surgeryName;
     }
 
-    this.surgeryDate = surgeryDate;
-}
-
-public void setHospitalName(String hospitalName) {
-    if (hospitalName == null || hospitalName.isBlank()) {
-        throw new IllegalArgumentException("Hospital name cannot be empty.");
+    public LocalDate getSurgeryDate() {
+        return surgeryDate;
     }
 
-    this.hospitalName = hospitalName;
-}
+    public String getHospitalName() {
+        return hospitalName;
+    }
 
-public void setNotes(String notes) {
-    this.notes = notes;
-}
+    public String getNotes() {
+        return notes;
+    }
 
+    public void setSurgeryName(String surgeryName) {
+        validateSurgery(surgeryID, surgeryName, surgeryDate, hospitalName);
+        this.surgeryName = surgeryName;
+    }
+
+    public void setSurgeryDate(LocalDate surgeryDate) {
+        validateSurgery(surgeryID, surgeryName, surgeryDate, hospitalName);
+        this.surgeryDate = surgeryDate;
+    }
+
+    public void setHospitalName(String hospitalName) {
+        validateSurgery(surgeryID, surgeryName, surgeryDate, hospitalName);
+        this.hospitalName = hospitalName;
+    }
+
+    public void setNotes(String notes) {
+
+        this.notes = notes;
+    }
+
+    private void validateSurgery(
+            int surgeryID,
+            String surgeryName,
+            LocalDate surgeryDate,
+            String hospitalName) {
+        if (surgeryID <= 0) {
+            throw new IllegalArgumentException("Surgery ID must be positive.");
+        }
+        if (surgeryName == null || surgeryName.isBlank()) {
+            throw new IllegalArgumentException("Surgery name cannot be empty.");
+        }
+
+        if (surgeryDate == null) {
+            throw new IllegalArgumentException("Surgery date cannot be null.");
+        }
+
+        if (surgeryDate.isAfter(LocalDate.now())) {
+            throw new IllegalArgumentException("Surgery date cannot be in the future.");
+        }
+
+        if (hospitalName == null || hospitalName.isBlank()) {
+            throw new IllegalArgumentException("Hospital name cannot be empty.");
+        }
+
+    }
 }
