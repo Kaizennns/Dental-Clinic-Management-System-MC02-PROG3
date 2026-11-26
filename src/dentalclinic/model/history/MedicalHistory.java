@@ -1,14 +1,13 @@
 package dentalclinic.model.history;
 
-import java.time.LocalDate;
 import java.util.ArrayList;
 
 public class MedicalHistory {
 
-    private ArrayList<MedicalCondition> conditions;
-    private ArrayList<Allergy> allergies;
-    private ArrayList<Medication> medications;
-    private ArrayList<PatientPastSurgery> surgeries;
+    private ArrayList<MedicalCondition> conditions = new ArrayList<>();
+    private ArrayList<Allergy> allergies = new ArrayList<>();
+    private ArrayList<Medication> medications = new ArrayList<>();
+    private ArrayList<PatientPastSurgery> surgeries = new ArrayList<>();
 
     private final int medicalHistoryID;
     private String familyMedicalHistory;
@@ -17,9 +16,18 @@ public class MedicalHistory {
     private boolean isPregnant;
     private String additionalNotes;
 
+    public MedicalHistory() {
+        this.medicalHistoryID = 0;
+        this.familyMedicalHistory = "";
+        this.isSmoking = false;
+        this.isDrinkingAlcohol = false;
+        this.isPregnant = false;
+        this.additionalNotes = "";
+    }
+
     // CONSTRUCTOR (with notes)
     public MedicalHistory(int medicalHistoryID, String familyMedicalHistory, boolean isSmoking,
-                          boolean isDrinkingAlcohol, boolean isPregnant, String additionalNotes){
+            boolean isDrinkingAlcohol, boolean isPregnant, String additionalNotes) {
         this.medicalHistoryID = medicalHistoryID;
         this.familyMedicalHistory = familyMedicalHistory;
         this.isSmoking = isSmoking;
@@ -34,20 +42,21 @@ public class MedicalHistory {
     }
 
     public MedicalHistory(int medicalHistoryID, String familyMedicalHistory, boolean isSmoking,
-                          boolean isDrinkingAlcohol, boolean isPregnant){
-        this(medicalHistoryID, familyMedicalHistory, isSmoking, isDrinkingAlcohol, isPregnant, "");
+            boolean isDrinkingAlcohol, boolean isPregnant) {
+        this(medicalHistoryID, familyMedicalHistory, isSmoking,
+                isDrinkingAlcohol, isPregnant, "");
     }
 
     // --- Adding and Removing ---
-    public void addCondition(MedicalCondition condition){
+    public void addCondition(MedicalCondition condition) {
 
-        if (condition == null){
+        if (condition == null) {
             throw new IllegalArgumentException("Condition is required.");
         }
         conditions.add(condition);
     }
 
-    public void removeCondition(MedicalCondition condition){
+    public void removeCondition(MedicalCondition condition) {
         conditions.remove(condition);
     }
 
@@ -84,34 +93,39 @@ public class MedicalHistory {
         surgeries.remove(surgery);
     }
 
-
     // --- GETTERS ---
     public String getFamilyMedicalHistory() {
         return familyMedicalHistory;
     }
 
-    public boolean getIsPregnant(){
+    public boolean getIsPregnant() {
         return isPregnant;
     }
 
     public boolean getSmokingStatus() {
         return isSmoking;
     }
+
     public boolean getAlcoholUse() {
         return isDrinkingAlcohol;
     }
+
     public String getAdditionalNotes() {
         return additionalNotes;
     }
+
     public ArrayList<MedicalCondition> getConditions() {
         return new ArrayList<>(conditions);
     }
+
     public ArrayList<Allergy> getAllergies() {
         return new ArrayList<>(allergies);
     }
+
     public ArrayList<Medication> getMedications() {
         return new ArrayList<>(medications);
     }
+
     public ArrayList<PatientPastSurgery> getSurgeries() {
         return new ArrayList<>(surgeries);
     }
@@ -137,6 +151,5 @@ public class MedicalHistory {
     public void setAdditionalNotes(String additionalNotes) {
         this.additionalNotes = additionalNotes;
     }
-
 
 }

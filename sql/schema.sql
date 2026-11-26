@@ -137,10 +137,27 @@ CREATE TABLE Tooth_Receives_Treatment (
 
       PRIMARY KEY (toothID, treatmentID),
 
-      CONSTRAINT fk_tooth_treatment_tooth
-          FOREIGN KEY (toothID) REFERENCES Tooth (toothID),
-      CONSTRAINT fk_tooth_treatment_treatment
-          FOREIGN KEY (treatmentID) REFERENCES Treatment (treatmentID)
+                                          CONSTRAINT fk_tooth_treatment_tooth
+                                              FOREIGN KEY (toothID) REFERENCES Tooth (toothID),
+                                          CONSTRAINT fk_tooth_treatment_treatment
+                                              FOREIGN KEY (treatmentID) REFERENCES Treatment (treatmentID)
+);
+
+
+CREATE TABLE Invoice (
+                         invoiceID       INT AUTO_INCREMENT PRIMARY KEY,
+                         patientID       INT            NOT NULL,
+                         dentalRecordID  INT            NOT NULL UNIQUE,
+                         invoiceDate     DATE           NOT NULL,
+                         subtotal        DECIMAL(10, 2) NOT NULL DEFAULT 0.00,
+                         discountPercentage DECIMAL(5, 2) NOT NULL DEFAULT 0.00,
+                         totalAmount     DECIMAL(10, 2) NOT NULL DEFAULT 0.00,
+                         invoiceStatus   VARCHAR(20)    NOT NULL DEFAULT 'Unpaid',
+                         dueDate         DATE,
+
+                         CONSTRAINT fk_invoice_patient      FOREIGN KEY (patientID)      REFERENCES Patient (patientID),
+                         CONSTRAINT fk_invoice_dentalRecord FOREIGN KEY (dentalRecordID) REFERENCES DentalRecord (dentalRecordID),
+                         CONSTRAINT chk_invoice_amounts CHECK ( subtotal >= 0 AND discountPercentage BETWEEN 0 AND 100 AND totalAmount >= 0)
 );
 
 CREATE TABLE Payment (
