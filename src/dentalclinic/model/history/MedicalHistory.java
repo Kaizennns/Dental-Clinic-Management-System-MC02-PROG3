@@ -1,6 +1,7 @@
 package dentalclinic.model.history;
 
 import java.util.ArrayList;
+import java.time.LocalDate;
 
 public class MedicalHistory {
 
@@ -10,29 +11,33 @@ public class MedicalHistory {
     private ArrayList<PatientPastSurgery> surgeries = new ArrayList<>();
 
     private final int medicalHistoryID;
+    private LocalDate recordDate;
     private String familyMedicalHistory;
-    private boolean isSmoking;
-    private boolean isDrinkingAlcohol;
-    private boolean isPregnant;
+    private String smokingStatus;
+    private String alcoholUse;
+    private String pregnancyStatus;
     private String additionalNotes;
 
     public MedicalHistory() {
         this.medicalHistoryID = 0;
+        this.recordDate = LocalDate.now();
         this.familyMedicalHistory = "";
-        this.isSmoking = false;
-        this.isDrinkingAlcohol = false;
-        this.isPregnant = false;
+        this.smokingStatus = "";
+        this.alcoholUse = "";
+        this.pregnancyStatus = "";
         this.additionalNotes = "";
     }
 
     // CONSTRUCTOR (with notes)
-    public MedicalHistory(int medicalHistoryID, String familyMedicalHistory, boolean isSmoking,
-            boolean isDrinkingAlcohol, boolean isPregnant, String additionalNotes) {
+    public MedicalHistory(int medicalHistoryID, LocalDate recordDate,
+            String familyMedicalHistory, String smokingStatus,
+            String alcoholUse, String pregnancyStatus, String additionalNotes) {
         this.medicalHistoryID = medicalHistoryID;
+        this.recordDate = recordDate;
         this.familyMedicalHistory = familyMedicalHistory;
-        this.isSmoking = isSmoking;
-        this.isDrinkingAlcohol = isDrinkingAlcohol;
-        this.isPregnant = isPregnant;
+        this.smokingStatus = smokingStatus;
+        this.alcoholUse = alcoholUse;
+        this.pregnancyStatus = pregnancyStatus;
         this.additionalNotes = additionalNotes;
 
         this.conditions = new ArrayList<>();
@@ -41,10 +46,10 @@ public class MedicalHistory {
         this.surgeries = new ArrayList<>();
     }
 
-    public MedicalHistory(int medicalHistoryID, String familyMedicalHistory, boolean isSmoking,
-            boolean isDrinkingAlcohol, boolean isPregnant) {
-        this(medicalHistoryID, familyMedicalHistory, isSmoking,
-                isDrinkingAlcohol, isPregnant, "");
+    public MedicalHistory(int medicalHistoryID, String familyMedicalHistory,
+            String smokingStatus, String alcoholUse, String pregnancyStatus) {
+        this(medicalHistoryID, LocalDate.now(), familyMedicalHistory,
+                smokingStatus, alcoholUse, pregnancyStatus, "");
     }
 
     // --- Adding and Removing ---
@@ -94,20 +99,28 @@ public class MedicalHistory {
     }
 
     // --- GETTERS ---
+    public int getMedicalHistoryID() {
+        return medicalHistoryID;
+    }
+
+    public LocalDate getRecordDate() {
+        return recordDate;
+    }
+
     public String getFamilyMedicalHistory() {
         return familyMedicalHistory;
     }
 
-    public boolean getIsPregnant() {
-        return isPregnant;
+    public String getPregnancyStatus() {
+        return pregnancyStatus;
     }
 
-    public boolean getSmokingStatus() {
-        return isSmoking;
+    public String getSmokingStatus() {
+        return smokingStatus;
     }
 
-    public boolean getAlcoholUse() {
-        return isDrinkingAlcohol;
+    public String getAlcoholUse() {
+        return alcoholUse;
     }
 
     public String getAdditionalNotes() {
@@ -132,20 +145,24 @@ public class MedicalHistory {
 
     // --- SETTERS ---
 
+    public void setRecordDate(LocalDate recordDate) {
+        this.recordDate = recordDate;
+    }
+
     public void setFamilyMedicalHistory(String familyMedicalHistory) {
         this.familyMedicalHistory = familyMedicalHistory;
     }
 
-    public void setSmokingStatus(boolean isSmoking) {
-        this.isSmoking = isSmoking;
+    public void setPregnancyStatus(String pregnancyStatus) {
+        this.pregnancyStatus = pregnancyStatus;
     }
 
-    public void setAlcoholUse(boolean isDrinkingAlcohol) {
-        this.isDrinkingAlcohol = isDrinkingAlcohol;
+    public void setSmokingStatus(String smokingStatus) {
+        this.smokingStatus = smokingStatus;
     }
 
-    public void setPregnant(boolean isPregnant) {
-        this.isPregnant = isPregnant;
+    public void setAlcoholUse(String alcoholUse) {
+        this.alcoholUse = alcoholUse;
     }
 
     public void setAdditionalNotes(String additionalNotes) {

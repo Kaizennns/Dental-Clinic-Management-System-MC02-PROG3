@@ -18,6 +18,21 @@ public class Tooth {
 
     // Constructor 2: with notes
     public Tooth(int toothID, int toothNumber, ToothType toothType, String notes) {
+        if (toothID < 0) {
+            throw new IllegalArgumentException("Tooth ID cannot be negative.");
+        }
+
+        if (toothNumber < 1 || toothNumber > 32) {
+            throw new IllegalArgumentException("Tooth number must be between 1 and 32.");
+        }
+
+        if (toothType == null) {
+            throw new IllegalArgumentException("Tooth type is required.");
+        }
+
+        if (notes == null) {
+            throw new IllegalArgumentException("Tooth notes cannot be null.");
+        }
         this.toothID = toothID;
         this.toothNumber = toothNumber;
         this.toothType = toothType;
@@ -91,7 +106,8 @@ public class Tooth {
         return toothCondition == ToothCondition.DECAYED;
     }
 
-    // Universal numbering: 1-8 upper right, 9-16 upper left, 17-24 lower left, 25-32 lower right
+    // Universal numbering: 1-8 upper right, 9-16 upper left, 17-24 lower left,
+    // 25-32 lower right
     public String getQuadrant() {
         if (toothNumber <= 8) {
             return "Upper right";
