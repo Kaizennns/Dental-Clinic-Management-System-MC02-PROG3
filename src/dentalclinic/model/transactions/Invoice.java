@@ -170,9 +170,6 @@ public class Invoice extends Transaction implements Discountable {
             throw new IllegalArgumentException("Invoice status cannot be empty.");
         }
 
-        if (dueDate == null) {
-            throw new IllegalArgumentException("Due date cannot be null.");
-        }
     }
 
     @Override

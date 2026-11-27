@@ -19,14 +19,13 @@ public abstract class Treatment implements Billable {
     // Protected because we have an abstract parent
     // Constructor 1: without notes
     protected Treatment(int treatmentID, String treatmentName, LocalDate treatmentDate,
-                        String treatmentDescription) {
+            String treatmentDescription) {
         this(treatmentID, treatmentName, treatmentDate, treatmentDescription, "");
-        this.treatmentStatus = TreatmentStatus.PLANNED;
     }
 
     // Constructor 2: with notes
     protected Treatment(int treatmentID, String treatmentName, LocalDate treatmentDate,
-                        String treatmentDescription, String notes) {
+            String treatmentDescription, String notes) {
         this.treatmentID = treatmentID;
         this.treatmentName = treatmentName;
         this.treatmentDate = treatmentDate;
@@ -36,11 +35,12 @@ public abstract class Treatment implements Billable {
     }
 
     public abstract double computeCost();
+
     public abstract String getTypeName();
 
     // --- Billable ---
     @Override
-    public double getCost(){
+    public double getCost() {
         return computeCost();
     }
 
@@ -50,27 +50,27 @@ public abstract class Treatment implements Billable {
     }
 
     // --- GETTERS ---
-    public int getTreatmentID(){
+    public int getTreatmentID() {
         return treatmentID;
     }
 
-    public String getTreatmentName(){
+    public String getTreatmentName() {
         return treatmentName;
     }
 
-    public TreatmentStatus getTreatmentStatus(){
+    public TreatmentStatus getTreatmentStatus() {
         return treatmentStatus;
     }
 
-    public LocalDate getTreatmentDate(){
+    public LocalDate getTreatmentDate() {
         return treatmentDate;
     }
 
-    public String getTreatmentDescription(){
+    public String getTreatmentDescription() {
         return treatmentDescription;
     }
 
-    public String getNotes(){
+    public String getNotes() {
         return notes;
     }
 
@@ -104,6 +104,5 @@ public abstract class Treatment implements Billable {
     public void setNotes(String notes) {
         this.notes = notes;
     }
-
 
 }
