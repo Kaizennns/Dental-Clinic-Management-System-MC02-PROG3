@@ -62,7 +62,9 @@ public abstract class Person {
     }
 
     public String getFullName(){
-        return firstName + " " + (middleName == null || middleName.isBlank() ? "" : middleName + " " + lastName);
+        String middle = (middleName == null || middleName.isBlank()) ? "" : middleName + " ";
+
+        return firstName + " " + middle + lastName;
     }
 
     // SETTERS
@@ -96,10 +98,15 @@ public abstract class Person {
 
     // Period - built-in class in Java
     public int getAge(){
+        if (dateOfBirth == null){
+            return 0;
+        }
+
         return Period.between(dateOfBirth, LocalDate.now()).getYears();
     }
 
-
+    // No body implementation since its abstract
+    public abstract String getRole();
 
 
 

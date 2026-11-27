@@ -38,6 +38,7 @@ public class MedicalHistory {
         this(medicalHistoryID, familyMedicalHistory, isSmoking, isDrinkingAlcohol, isPregnant, "");
     }
 
+
     // --- Adding and Removing ---
     public void addCondition(MedicalCondition condition){
 
@@ -114,6 +115,9 @@ public class MedicalHistory {
     }
     public ArrayList<PatientPastSurgery> getSurgeries() {
         return new ArrayList<>(surgeries);
+    }
+    public int getMedicalHistoryID() {
+        return medicalHistoryID;
     }
 
     // --- SETTERS ---

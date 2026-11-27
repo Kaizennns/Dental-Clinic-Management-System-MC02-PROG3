@@ -1,37 +1,46 @@
 package dentalclinic.model.clinical;
 
+import dentalclinic.model.enums.CleaningType;
+
 import java.time.LocalDate;
 
 public class Cleaning extends Treatment{
 
-    // Fixed clinic rates (private constants)
-    private static final double BASE_PRICE = 800.00;
-    private static final double DEEP_CLEANING_SURCHARGE = 700.00;
+    private CleaningType cleaningType;
+    boolean hasNicotineStains;
 
-    private boolean deepCleaning;
-
-    // Constructor 1: without notes
+    // Constructor 1: without notes (matches Treatment Constructor 1)
     public Cleaning(int treatmentID, String treatmentName, LocalDate treatmentDate,
-                    String treatmentDescription, boolean deepCleaning) {
-        super(treatmentID, treatmentName, treatmentDate, treatmentDescription);
-        this.deepCleaning = deepCleaning;
+                    String treatmentDescription, CleaningType cleaningType, boolean hasNicotineStains) {
+        this(treatmentID, treatmentName, treatmentDate, treatmentDescription, "", cleaningType, hasNicotineStains);
     }
 
     // Constructor 2: with notes
     public Cleaning(int treatmentID, String treatmentName, LocalDate treatmentDate,
-                    String treatmentDescription, boolean deepCleaning, String notes) {
+                    String treatmentDescription, String notes,
+                    CleaningType cleaningType, boolean hasNicotineStains) {
         super(treatmentID, treatmentName, treatmentDate, treatmentDescription, notes);
-        this.deepCleaning = deepCleaning;
+
+        if (cleaningType == null) {
+            throw new IllegalArgumentException("Cleaning type is required.");
+        }
+
+        this.cleaningType = cleaningType;
+        this.hasNicotineStains = hasNicotineStains;
     }
 
     @Override
     public double computeCost(){
-        double cost = BASE_PRICE;
-        if (deepCleaning){
-            cost += DEEP_CLEANING_SURCHARGE;
-        }
 
-        return cost;
+        double base = switch (cleaningType){
+
+            case LIGHT -> 800.00;
+            case MODERATE -> 1000.0;
+            case HEAVY -> 1500;
+
+        };
+
+        return base + (hasNicotineStains ? 500 : 0.00);
     }
 
     @Override
@@ -40,22 +49,23 @@ public class Cleaning extends Treatment{
     }
 
     // GETTERS
-    public boolean isDeepCleaning() {
-        return deepCleaning;
+    public boolean hasNicotineStatus() {
+        return hasNicotineStains;
+    }
+
+    public CleaningType getCleaningType() {
+        return cleaningType;
     }
 
     // SETTERS
-    public void setDeepCleaning(boolean deepCleaning) {
-        this.deepCleaning = deepCleaning;
+    public void setNicotineStatus(boolean hasNicotineStains) {
+        this.hasNicotineStains = hasNicotineStains;
     }
 
-
-
-
-
-
-
-
-
-
+    public void setCleaningType(CleaningType cleaningType) {
+        if (cleaningType == null) {
+            throw new IllegalArgumentException("Cleaning type is required.");
+        }
+        this.cleaningType = cleaningType;
+    }
 }

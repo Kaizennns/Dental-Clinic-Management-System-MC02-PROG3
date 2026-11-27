@@ -54,7 +54,7 @@ CREATE TABLE ClinicStaff (
 
 CREATE TABLE Tooth (
        toothID         INT AUTO_INCREMENT PRIMARY KEY,
-       toothNumber     VARCHAR(5)   NOT NULL UNIQUE,   -- 1-32
+       toothNumber INT NOT NULL UNIQUE,
        toothCondition  VARCHAR(100),
        toothType       VARCHAR(50),                    -- incisor, canine, premolar, molar
        notes           TEXT
@@ -99,7 +99,7 @@ CREATE TABLE DentalDiagnosis (
      conditionName      VARCHAR(100) NOT NULL,
      diagnosisDate      DATE         NOT NULL,
      severity           VARCHAR(20),
-     dianosisNotes      TEXT,
+     diagnosisNotes      TEXT,
      diagnosisStatus    VARCHAR(20)  NOT NULL DEFAULT 'Active',
 
      CONSTRAINT fk_diagnosis_record FOREIGN KEY (dentalRecordID) REFERENCES DentalRecord (dentalRecordID)
@@ -137,10 +137,27 @@ CREATE TABLE Tooth_Receives_Treatment (
 
       PRIMARY KEY (toothID, treatmentID),
 
-      CONSTRAINT fk_tooth_treatment_tooth
-          FOREIGN KEY (toothID) REFERENCES Tooth (toothID),
-      CONSTRAINT fk_tooth_treatment_treatment
-          FOREIGN KEY (treatmentID) REFERENCES Treatment (treatmentID)
+                                          CONSTRAINT fk_tooth_treatment_tooth
+                                              FOREIGN KEY (toothID) REFERENCES Tooth (toothID),
+                                          CONSTRAINT fk_tooth_treatment_treatment
+                                              FOREIGN KEY (treatmentID) REFERENCES Treatment (treatmentID)
+);
+
+
+CREATE TABLE Invoice (
+                         invoiceID       INT AUTO_INCREMENT PRIMARY KEY,
+                         patientID       INT            NOT NULL,
+                         dentalRecordID  INT            NOT NULL UNIQUE,
+                         invoiceDate     DATE           NOT NULL,
+                         subtotal        DECIMAL(10, 2) NOT NULL DEFAULT 0.00,
+                         discountPercentage DECIMAL(5, 2) NOT NULL DEFAULT 0.00,
+                         totalAmount     DECIMAL(10, 2) NOT NULL DEFAULT 0.00,
+                         invoiceStatus   VARCHAR(20)    NOT NULL DEFAULT 'Unpaid',
+                         dueDate         DATE,
+
+                         CONSTRAINT fk_invoice_patient      FOREIGN KEY (patientID)      REFERENCES Patient (patientID),
+                         CONSTRAINT fk_invoice_dentalRecord FOREIGN KEY (dentalRecordID) REFERENCES DentalRecord (dentalRecordID),
+                         CONSTRAINT chk_invoice_amounts CHECK ( subtotal >= 0 AND discountPercentage BETWEEN 0 AND 100 AND totalAmount >= 0)
 );
 
 CREATE TABLE Payment (
@@ -160,7 +177,7 @@ CREATE TABLE Payment (
 CREATE TABLE MedicalHistory (
     medicalHistoryID      INT AUTO_INCREMENT PRIMARY KEY,
     patientID             INT  NOT NULL,
-    recordDate            DATE NOT NULL,
+    recordDate            DATE NOT NULL, 
     familyMedicalHistory  TEXT,
     smokingStatus         VARCHAR(30),
     alcoholUse            VARCHAR(30),
@@ -207,29 +224,8 @@ CREATE TABLE Medication (
     PRIMARY KEY (medicationID),
     FOREIGN KEY (medicalHistoryID)
         REFERENCES MedicalHistory (medicalHistoryID)
-)
+);
 
-CREATE TABLE invoice (
-     invoiceID INT NOT NULL AUTO_INCREMENT,
-     patientID INT NOT NULL,
-     dentalRecordID INT NOT NULL,
-     subtotal DECIMAL(10, 2) NOT NULL,
-     discountPercentage DECIMAL(5, 2) DEFAULT NULL,
-     totalAmount DECIMAL(10, 2) NOT NULL,
-     PRIMARY KEY (invoiceID),
-     KEY idx_invoice_patient (patientID),
-     KEY idx_invoice_dental_record (dentalRecordID),
-     CONSTRAINT fk_invoice_patient
-         FOREIGN KEY (patientID) REFERENCES patient (patientID),
-     CONSTRAINT fk_invoice_dentalRecord
-         FOREIGN KEY (dentalRecordID) REFERENCES dentalrecord (dentalRecordID),
-     CONSTRAINT chk_invoice_discount
-         CHECK (discountPercentage BETWEEN 0 AND 100),
-     CONSTRAINT chk_invoice_total
-         CHECK (totalAmount >= 0),
-     CONSTRAINT chk_invoice_amounts
-         CHECK (discountPercentage >= 0 AND subtotal >= 0)
-)
 
 CREATE TABLE PatientPastSurgeries (
       patientPastSurgeryID INT NOT NULL AUTO_INCREMENT,

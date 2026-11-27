@@ -2,23 +2,29 @@ package dentalclinic.view;
 
 import javafx.geometry.Insets;
 import javafx.geometry.Pos;
+import javafx.scene.Cursor;
 import javafx.scene.control.*;
 import javafx.scene.layout.*;
 import javafx.scene.paint.Color;
 import javafx.scene.text.Font;
 import javafx.scene.text.FontWeight;
 
+import java.util.function.Consumer;
+
 public class DashboardView {
 
     private VBox root;
     private Button newApptBtn;
+    private VBox patientsCard;
+    private VBox appointmentsCard;
+    private Label viewAllLabel;
     private TableView<String> appointmentsTable;
 
-    public DashboardView() {
-        root = new VBox(20);
-        root.setPadding(new Insets(24, 28, 24, 28));
-        root.setStyle("-fx-background-color: #F1F5F9;");
+    // Callback handled by DashboardController when a row's Delete button is clicked
+    private Consumer<String> onDeleteAction;
 
+    public DashboardView() {
+        root = UiStyle.page();
         buildDashboard();
     }
 
@@ -26,87 +32,61 @@ public class DashboardView {
         HBox headerRow = new HBox();
         headerRow.setAlignment(Pos.CENTER_LEFT);
 
-        VBox titleBox = new VBox(4);
-        Label greeting = new Label("Good morning, Dr. Mapolon");
-        greeting.setFont(Font.font("Arial", FontWeight.BOLD, 22));
-        greeting.setTextFill(Color.web("#0F172A"));
-
-        Label subtitle = new Label("Here's what's happening at BrightSmile Clinic today — Tuesday, November 24, 2026.");
-        subtitle.setFont(Font.font("Arial", 13));
-        subtitle.setTextFill(Color.web("#64748B"));
-        titleBox.getChildren().addAll(greeting, subtitle);
+        Label greeting = UiStyle.title("Good morning, Dr. Mapolon");
 
         Region headerSpacer = new Region();
         HBox.setHgrow(headerSpacer, Priority.ALWAYS);
 
-        newApptBtn = new Button("+ New Appointment");
-        newApptBtn.setStyle(
-                "-fx-background-color: #3B82F6;" +
-                        "-fx-text-fill: white;" +
-                        "-fx-font-weight: bold;" +
-                        "-fx-font-size: 13px;" +
-                        "-fx-padding: 10 18;" +
-                        "-fx-background-radius: 7;"
-        );
+        newApptBtn = UiStyle.primaryButton("New Appointment");
 
-        headerRow.getChildren().addAll(titleBox, headerSpacer, newApptBtn);
+        headerRow.getChildren().addAll(greeting, headerSpacer, newApptBtn);
 
-        HBox summaryCards = new HBox(16);
-        VBox patientsCard = createCard("TOTAL PATIENTS", "6", "#0F172A", "Click to view directory →", "#2563EB");
-        VBox appointmentsCard = createCard("TODAY'S APPOINTMENTS", "5", "#0F172A", "Manage schedule →", "#6366F1");
-        VBox completedCard = createCard("COMPLETED", "1", "#10B981", "Auto-updates on status change", "#10B981");
-        VBox pendingCard = createCard("PENDING", "1", "#F59E0B", "Awaiting confirmation", "#D97706");
+        HBox summaryCards = new HBox(12);
+        patientsCard = createCard("Total patients", "6", UiStyle.TEXT, "View directory");
+        patientsCard.setCursor(Cursor.HAND);
+
+        appointmentsCard = createCard("Today's appointments", "5", UiStyle.ACCENT, "Manage schedule");
+        appointmentsCard.setCursor(Cursor.HAND);
+
+        VBox completedCard = createCard("Completed", "1", "#2E7D5B", "");
+        VBox pendingCard = createCard("Pending", "1", "#C9822B", "");
 
         summaryCards.getChildren().addAll(patientsCard, appointmentsCard, completedCard, pendingCard);
-
-        VBox tableCard = new VBox(14);
-        tableCard.setPadding(new Insets(20));
-        tableCard.setStyle(
-                "-fx-background-color: white;" +
-                        "-fx-border-color: #E2E8F0;" +
-                        "-fx-border-radius: 10;" +
-                        "-fx-background-radius: 10;"
-        );
-        VBox.setVgrow(tableCard, Priority.ALWAYS);
 
         HBox tableHeaderRow = new HBox();
         tableHeaderRow.setAlignment(Pos.CENTER_LEFT);
 
-        VBox tableTitleBox = new VBox(2);
-        Label appointmentsTitle = new Label("Today's Appointments");
-        appointmentsTitle.setFont(Font.font("Arial", FontWeight.BOLD, 16));
-        appointmentsTitle.setTextFill(Color.web("#0F172A"));
-
-        Label appointmentsSub = new Label("Click a patient's name for full clinical history, change status inline, or remove a booking.");
-        appointmentsSub.setFont(Font.font("Arial", 12));
-        appointmentsSub.setTextFill(Color.web("#64748B"));
-        tableTitleBox.getChildren().addAll(appointmentsTitle, appointmentsSub);
+        Label appointmentsTitle = UiStyle.sectionTitle("Today's appointments");
 
         Region tableSpacer = new Region();
         HBox.setHgrow(tableSpacer, Priority.ALWAYS);
 
-        Label viewAllLabel = new Label("View all →");
+        viewAllLabel = new Label("View all");
         viewAllLabel.setFont(Font.font("Arial", FontWeight.BOLD, 12));
-        viewAllLabel.setTextFill(Color.web("#2563EB"));
+        viewAllLabel.setTextFill(Color.web(UiStyle.ACCENT));
+        viewAllLabel.setCursor(Cursor.HAND);
 
-        tableHeaderRow.getChildren().addAll(tableTitleBox, tableSpacer, viewAllLabel);
+        tableHeaderRow.getChildren().addAll(appointmentsTitle, tableSpacer, viewAllLabel);
 
         appointmentsTable = new TableView<>();
         appointmentsTable.setColumnResizePolicy(TableView.CONSTRAINED_RESIZE_POLICY);
-        appointmentsTable.setPlaceholder(new Label("Appointments from JDBC will display here"));
+        appointmentsTable.setPlaceholder(new Label("No appointments today."));
         VBox.setVgrow(appointmentsTable, Priority.ALWAYS);
 
+        // Actions column: the Delete click is passed on to DashboardController
         TableColumn<String, Void> actionsCol = new TableColumn<>("Actions");
         actionsCol.setCellFactory(col -> new TableCell<>() {
             private final Button deleteBtn = MainView.createDeleteButton();
             {
                 deleteBtn.setOnAction(e -> {
                     String item = getTableView().getItems().get(getIndex());
-                    getTableView().getItems().remove(item);
+                    if (onDeleteAction != null) {
+                        onDeleteAction.accept(item);
+                    }
                 });
             }
 
-            // Show the delete button only on populated rows and leave empty rows blank
+            // Show the button only on rows that have data
             @Override
             protected void updateItem(Void item, boolean empty) {
                 super.updateItem(item, empty);
@@ -118,40 +98,37 @@ public class DashboardView {
                 new TableColumn<>("ID"),
                 new TableColumn<>("Patient"),
                 new TableColumn<>("Dentist"),
-                new TableColumn<>("Managed By (Staff)"),
-                new TableColumn<>("Time Slot"),
-                new TableColumn<>("Reason for Visit"),
-                new TableColumn<>("Status (Editable)"),
+                new TableColumn<>("Staff"),
+                new TableColumn<>("Time"),
+                new TableColumn<>("Reason"),
+                new TableColumn<>("Status"),
                 actionsCol
         );
 
-        tableCard.getChildren().addAll(tableHeaderRow, appointmentsTable);
-        root.getChildren().addAll(headerRow, summaryCards, tableCard);
+        root.getChildren().addAll(headerRow, summaryCards, tableHeaderRow, appointmentsTable);
     }
 
-    private VBox createCard(String title, String value, String valueColor, String subText, String subColor) {
-        Label titleLabel = new Label(title);
-        titleLabel.setFont(Font.font("Arial", FontWeight.BOLD, 11));
-        titleLabel.setTextFill(Color.web("#64748B"));
+    // subText can be empty, in which case no third line is shown
+    private VBox createCard(String title, String value, String valueColor, String subText) {
+        Label titleLabel = UiStyle.muted(title);
 
         Label valueLabel = new Label(value);
         valueLabel.setFont(Font.font("Arial", FontWeight.BOLD, 28));
         valueLabel.setTextFill(Color.web(valueColor));
 
-        Label subLabel = new Label(subText);
-        subLabel.setFont(Font.font("Arial", 12));
-        subLabel.setTextFill(Color.web(subColor));
-
-        VBox card = new VBox(8, titleLabel, valueLabel, subLabel);
-        card.setPadding(new Insets(18));
-        card.setStyle(
-                "-fx-background-color: white;" +
-                        "-fx-border-color: #E2E8F0;" +
-                        "-fx-border-radius: 10;" +
-                        "-fx-background-radius: 10;"
-        );
+        VBox card = new VBox(4, titleLabel, valueLabel);
+        if (!subText.isEmpty()) {
+            Label subLabel = UiStyle.muted(subText);
+            card.getChildren().add(subLabel);
+        }
+        card.setPadding(new Insets(14));
+        card.setStyle(UiStyle.CARD);
         HBox.setHgrow(card, Priority.ALWAYS);
         return card;
+    }
+
+    public void setOnDeleteAction(Consumer<String> onDeleteAction) {
+        this.onDeleteAction = onDeleteAction;
     }
 
     public VBox getView() {
@@ -160,6 +137,18 @@ public class DashboardView {
 
     public Button getNewApptBtn() {
         return newApptBtn;
+    }
+
+    public VBox getPatientsCard() {
+        return patientsCard;
+    }
+
+    public VBox getAppointmentsCard() {
+        return appointmentsCard;
+    }
+
+    public Label getViewAllLabel() {
+        return viewAllLabel;
     }
 
     public TableView<String> getAppointmentsTable() {

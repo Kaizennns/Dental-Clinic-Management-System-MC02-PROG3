@@ -12,7 +12,7 @@ public class Patient extends Person {
     private String occupation;
     private String city;
     private String province;
-    private int zipCode;
+    private String zipCode;
     private String bloodType;
     private boolean isPregnant;
     private boolean isTakingBirthControl;
@@ -23,29 +23,52 @@ public class Patient extends Person {
     private MedicalHistory medicalHistory;
     private ArrayList<Tooth> teeth;
 
+    // Constructor for NEW patients
     public Patient(int personID, String firstName, String middleName, String lastName,
-                  String contactNumber, String email, LocalDate dateOfBirth, String sex,
-                  String address, String city, String province, int zipCode,
-                  String occupation, String bloodType,
-                  String emergencyContactName, String emergencyContactNumber){
+                   String contactNumber, String email, LocalDate dateOfBirth, String sex,
+                   String address, String city, String province, String zipCode,
+                   String occupation, String bloodType,
+                   String emergencyContactName, String emergencyContactNumber) {
+
+        this(personID, firstName, middleName, lastName, contactNumber, email,
+                dateOfBirth, sex, address, city, province, zipCode,
+                occupation, bloodType, emergencyContactName, emergencyContactNumber,
+                0, "", false, false, false, "");
+    }
+
+    // Overloaded constructor for EXISTING patients loaded from MySQL
+    public Patient(int personID, String firstName, String middleName, String lastName,
+                   String contactNumber, String email, LocalDate dateOfBirth, String sex,
+                   String address, String city, String province, String zipCode,
+                   String occupation, String bloodType,
+                   String emergencyContactName, String emergencyContactNumber,
+                   int medicalHistoryID, String familyMedicalHistory,
+                   boolean isSmoking, boolean isDrinkingAlcohol,
+                   boolean isPregnant, String additionalNotes) {
 
         super(personID, firstName, middleName, lastName, contactNumber, email,
                 dateOfBirth, sex);
 
         this.address = address;
         this.city = city;
-        this.zipCode = zipCode;
         this.province = province;
+        this.zipCode = zipCode;
         this.occupation = occupation;
         this.bloodType = bloodType;
         this.emergencyContactName = emergencyContactName;
         this.emergencyContactNumber = emergencyContactNumber;
         this.discountRate = 0.0;
-        this.medicalHistory = new MedicalHistory();
+        this.isPregnant = isPregnant;
+
+        // Composition: MedicalHistory is instantiated directly inside Patient
+        this.medicalHistory = new MedicalHistory(
+                medicalHistoryID, familyMedicalHistory, isSmoking,
+                isDrinkingAlcohol, isPregnant, additionalNotes
+        );
+
         this.teeth = new ArrayList<>();
         populateTeeth();
     }
-
     private void populateTeeth(){
         for (int number = 1; number <= 32; number++){
             teeth.add(new Tooth(0, number, toothTypeFor(number)));
@@ -97,7 +120,7 @@ public class Patient extends Person {
         return province;
     }
 
-    public int getZipCode() {
+    public String getZipCode() {
         return zipCode;
     }
 
@@ -164,7 +187,7 @@ public class Patient extends Person {
         this.province = province;
     }
 
-    public void setZipCode(int zipCode) {
+    public void setZipCode(String zipCode) {
         this.zipCode = zipCode;
     }
 
@@ -200,5 +223,20 @@ public class Patient extends Person {
 
         this.discountRate = discountRate;
     }
+
+    public void setTeeth(ArrayList<Tooth> loadedTeeth) {
+        if (loadedTeeth == null || loadedTeeth.size() != 32) {
+            throw new IllegalArgumentException("A patient must have exactly 32 teeth.");
+        }
+        this.teeth = new ArrayList<>(loadedTeeth);
+    }
+
+    @Override
+    public String getRole(){
+        return "Patient";
+    }
+
+
+
 
 }

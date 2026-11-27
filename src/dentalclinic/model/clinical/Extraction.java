@@ -1,40 +1,62 @@
 package dentalclinic.model.clinical;
 
+import dentalclinic.model.enums.ExtractionCategory;
+import dentalclinic.model.enums.ToothCondition;
+import dentalclinic.model.enums.TreatmentStatus;
+
+import dentalclinic.model.enums.ExtractionCategory;
+
 import java.time.LocalDate;
 
 public class Extraction extends Treatment {
 
-    // Fixed clinic rates (private constants). Replace these with your clinic's real prices.
-    private static final double BASE_PRICE = 1500.00;               // simple extraction
-    private static final double SURGICAL_SURCHARGE = 2500.00;       // added when the extraction is surgical
+    private ExtractionCategory extractionCategory;
+    private int extraAnesthesiaCount;
+    private boolean requiresSuturing;
 
-    private boolean surgical;
+    // Constructor 1: without notes (matches Treatment Constructor 1)
+    public Extraction(int treatmentID, String treatmentName, LocalDate treatmentDate,
+                      String treatmentDescription, ExtractionCategory extractionCategory,
+                      int extraAnesthesiaCount, boolean requiresSuturing) {
+        this(treatmentID, treatmentName, treatmentDate, treatmentDescription, "",
+                extractionCategory, extraAnesthesiaCount, requiresSuturing);
+    }
 
-    // CONSTRUCTOR
-    public Extraction (int treatmentID, String treatmentName, LocalDate treatmentDate,
-            String treatmentDescription, String notes, boolean surgical){
+    // Constructor 2: with notes (matches Treatment Constructor 2)
+    public Extraction(int treatmentID, String treatmentName, LocalDate treatmentDate,
+                      String treatmentDescription, String notes,
+                      ExtractionCategory extractionCategory, int extraAnesthesiaCount,
+                      boolean requiresSuturing) {
         super(treatmentID, treatmentName, treatmentDate, treatmentDescription, notes);
-        this.surgical = surgical;
+        if (extractionCategory == null) {
+            throw new IllegalArgumentException("Extraction category is required.");
+        }
+        this.extractionCategory = extractionCategory;
+        this.extraAnesthesiaCount = Math.max(0, extraAnesthesiaCount);
+        this.requiresSuturing = requiresSuturing;
     }
 
-
-    // CONSTRUCTOR (without notes)
-    public Extraction (int treatmentID, String treatmentName, LocalDate treatmentDate,
-                       String treatmentDescription, boolean surgical){
-        super(treatmentID, treatmentName, treatmentDate, treatmentDescription);
-        this.surgical = surgical;
+    // Association with Tooth via method parameter
+    public void performExtraction(Tooth targetTooth) {
+        if (targetTooth == null) {
+            throw new IllegalArgumentException("Target tooth is required for extraction.");
+        }
+        targetTooth.setToothCondition(ToothCondition.MISSING);
+        setTreatmentStatus(TreatmentStatus.COMPLETED);
     }
-
 
     @Override
     public double computeCost(){
-        double cost = BASE_PRICE;
+        double base = switch (extractionCategory){
 
-        if (surgical) {
-            cost += SURGICAL_SURCHARGE;
-        }
+            case SIMPLE_ANTERIOR -> 800.0;
+            case SIMPLE_POSTERIOR -> 1000.0;
+            case SIMPLE_THIRD_MOLAR -> 2500.0;
+            case COMPLICATED_NO_BONE_REDUCTION -> 1500.0;
+            case COMPLICATED_WITH_BONE_REDUCTION -> 2500.0;
+        };
 
-        return cost;
+        return base + (extraAnesthesiaCount * 200.0) + (requiresSuturing ? 500.00 : 0.00);
     }
 
     @Override
@@ -43,14 +65,35 @@ public class Extraction extends Treatment {
     }
 
     // GETTER
-    public boolean isSurgical(){
-        return surgical;
+    public ExtractionCategory getExtractionCategory(){
+        return extractionCategory;
+    }
+
+    public boolean isRequiresSuturing() {
+        return requiresSuturing;
+    }
+
+    public int getExtraAnesthesiaCount() {
+        return extraAnesthesiaCount;
     }
 
     // SETTER
-    public void setSurgical(){
-        this.surgical = surgical;
+    public void setExtractionCategory(ExtractionCategory extractionCategory){
+        if (extractionCategory == null) {
+            throw new IllegalArgumentException("Extraction category is required.");
+        }
+        this.extractionCategory = extractionCategory;
     }
 
+    public void setRequiresSuturing(boolean requiresSuturing) {
+        this.requiresSuturing = requiresSuturing;
+    }
 
+    public void setExtraAnesthesiaCount(int extraAnesthesiaCount){
+        if (extraAnesthesiaCount < 0){
+            throw new IllegalArgumentException("Extra anesthesia count cannot be negative");
+        }
+
+        this.extraAnesthesiaCount = extraAnesthesiaCount;
+    }
 }

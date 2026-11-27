@@ -1,14 +1,12 @@
 package dentalclinic.view;
 
-import javafx.geometry.Insets;
 import javafx.geometry.Pos;
 import javafx.scene.control.*;
 import javafx.scene.layout.*;
-import javafx.scene.paint.Color;
-import javafx.scene.text.Font;
-import javafx.scene.text.FontWeight;
 
-// View class for managing and displaying the clinic's appointments schedule
+import java.util.function.Consumer;
+
+// Shows the clinic's appointments schedule
 public class AppointmentsView {
 
     private VBox root;
@@ -18,148 +16,98 @@ public class AppointmentsView {
     private Button newApptBtn;
     private TableView<String> appointmentsTable;
 
-    // Initializes the main layout container and builds the appointments UI
-    public AppointmentsView() {
-        root = new VBox(20);
-        root.setPadding(new Insets(24, 28, 24, 28));
-        root.setStyle("-fx-background-color: #F1F5F9;");
+    // Callbacks handled by AppointmentsController when row buttons are clicked
+    private Consumer<String> onRescheduleAction;
+    private Consumer<String> onDeleteAction;
 
+    public AppointmentsView() {
+        root = UiStyle.page();
         buildAppointmentsView();
     }
 
-    // Assembles the header, search/filter bar, and appointments table
     private void buildAppointmentsView() {
-        // Header row containing title, patient dropdown filter, and "+ New Appointment" button
-        HBox header = new HBox(12);
+        HBox header = new HBox(10);
         header.setAlignment(Pos.CENTER_LEFT);
 
-        VBox titleBox = new VBox(4);
-        Label title = new Label("Appointments Schedule");
-        title.setFont(Font.font("Arial", FontWeight.BOLD, 22));
-        title.setTextFill(Color.web("#0F172A"));
-
-        Label subtitle = new Label("Schedule patient visits, assign dentists and clinic staff, and manage booking statuses.");
-        subtitle.setFont(Font.font("Arial", 13));
-        subtitle.setTextFill(Color.web("#64748B"));
-        titleBox.getChildren().addAll(title, subtitle);
+        Label title = UiStyle.title("Appointments");
 
         Region headerSpacer = new Region();
         HBox.setHgrow(headerSpacer, Priority.ALWAYS);
 
-        patientFilter = new ComboBox<>();
-        patientFilter.getItems().addAll("All Patients (Clinic-Wide)");
-        patientFilter.setValue("All Patients (Clinic-Wide)");
-        patientFilter.setStyle(
-                "-fx-background-color: white;" +
-                        "-fx-border-color: #CBD5E1;" +
-                        "-fx-border-radius: 7;" +
-                        "-fx-background-radius: 7;" +
-                        "-fx-padding: 6 10;" +
-                        "-fx-font-size: 13px;"
-        );
+        patientFilter = UiStyle.filterBox("All patients");
+        newApptBtn = UiStyle.primaryButton("New Appointment");
 
-        newApptBtn = new Button("+ New Appointment");
-        newApptBtn.setStyle(
-                "-fx-background-color: #3B82F6;" +
-                        "-fx-text-fill: white;" +
-                        "-fx-font-weight: bold;" +
-                        "-fx-font-size: 13px;" +
-                        "-fx-padding: 10 18;" +
-                        "-fx-background-radius: 7;"
-        );
+        header.getChildren().addAll(title, headerSpacer, patientFilter, newApptBtn);
 
-        header.getChildren().addAll(titleBox, headerSpacer, patientFilter, newApptBtn);
+        HBox searchRow = new HBox(10);
+        searchRow.setAlignment(Pos.CENTER_LEFT);
 
-        // Search card containing keyword input, search bar, and appointment status filter
-        HBox searchCard = new HBox(12);
-        searchCard.setAlignment(Pos.CENTER_LEFT);
-        searchCard.setPadding(new Insets(14, 18, 14, 18));
-        searchCard.setStyle(
-                "-fx-background-color: white;" +
-                        "-fx-border-color: #E2E8F0;" +
-                        "-fx-border-radius: 10;" +
-                        "-fx-background-radius: 10;"
-        );
-
-        Label findLabel = new Label("Find Booking:");
-        findLabel.setFont(Font.font("Arial", FontWeight.BOLD, 13));
-        findLabel.setTextFill(Color.web("#334155"));
-
-        searchField = new TextField();
-        searchField.setPromptText("Search by appointment ID, patient, dentist, staff, or reason for visit...");
-        searchField.setStyle(
-                "-fx-background-color: #FFFFFF;" +
-                        "-fx-border-color: #CBD5E1;" +
-                        "-fx-border-radius: 7;" +
-                        "-fx-background-radius: 7;" +
-                        "-fx-padding: 8 12;" +
-                        "-fx-font-size: 13px;"
-        );
+        searchField = UiStyle.searchField("Search appointments");
         HBox.setHgrow(searchField, Priority.ALWAYS);
 
-        statusFilter = new ComboBox<>();
-        statusFilter.getItems().addAll("All Statuses", "Pending", "Confirmed", "In Progress", "Completed", "Cancelled", "No-Show");
-        statusFilter.setValue("All Statuses");
-        statusFilter.setStyle(
-                "-fx-background-color: white;" +
-                        "-fx-border-color: #CBD5E1;" +
-                        "-fx-border-radius: 7;" +
-                        "-fx-background-radius: 7;" +
-                        "-fx-padding: 6 10;" +
-                        "-fx-font-size: 13px;"
-        );
+        statusFilter = UiStyle.filterBox("All statuses",
+                "Pending", "Confirmed", "In Progress", "Completed", "Cancelled", "No-Show");
 
-        searchCard.getChildren().addAll(findLabel, searchField, statusFilter);
-
-        // Card wrapper for the appointments schedule table
-        VBox tableCard = new VBox();
-        tableCard.setStyle(
-                "-fx-background-color: white;" +
-                        "-fx-border-color: #E2E8F0;" +
-                        "-fx-border-radius: 10;" +
-                        "-fx-background-radius: 10;"
-        );
-        VBox.setVgrow(tableCard, Priority.ALWAYS);
+        searchRow.getChildren().addAll(searchField, statusFilter);
 
         appointmentsTable = new TableView<>();
         appointmentsTable.setColumnResizePolicy(TableView.CONSTRAINED_RESIZE_POLICY);
         appointmentsTable.setPlaceholder(new Label("No appointments scheduled."));
         VBox.setVgrow(appointmentsTable, Priority.ALWAYS);
 
-        // Custom Actions column rendering a Delete button on each populated row
         TableColumn<String, Void> actionsCol = new TableColumn<>("Actions");
+        actionsCol.setMinWidth(170);
         actionsCol.setCellFactory(col -> new TableCell<>() {
+            private final Button rescheduleBtn = UiStyle.smallButton("Reschedule");
             private final Button deleteBtn = MainView.createDeleteButton();
+            private final HBox actionButtons = new HBox(6, rescheduleBtn, deleteBtn);
+
             {
+                actionButtons.setAlignment(Pos.CENTER);
+
+                rescheduleBtn.setOnAction(e -> {
+                    String item = getTableView().getItems().get(getIndex());
+                    if (onRescheduleAction != null) {
+                        onRescheduleAction.accept(item);
+                    }
+                });
+
                 deleteBtn.setOnAction(e -> {
                     String item = getTableView().getItems().get(getIndex());
-                    getTableView().getItems().remove(item);
+                    if (onDeleteAction != null) {
+                        onDeleteAction.accept(item);
+                    }
                 });
             }
 
             @Override
             protected void updateItem(Void item, boolean empty) {
                 super.updateItem(item, empty);
-                setGraphic(empty ? null : deleteBtn);
+                setGraphic(empty ? null : actionButtons);
             }
         });
 
-        // Register all 10 table columns in left-to-right order
         appointmentsTable.getColumns().addAll(
-                new TableColumn<>("Appointment ID"),
+                new TableColumn<>("ID"),
                 new TableColumn<>("Patient"),
                 new TableColumn<>("Dentist"),
-                new TableColumn<>("Clinic Staff"),
-                new TableColumn<>("Date / Time"),
-                new TableColumn<>("Reason for Visit"),
+                new TableColumn<>("Staff"),
+                new TableColumn<>("Date and time"),
+                new TableColumn<>("Reason"),
                 new TableColumn<>("Notes"),
                 new TableColumn<>("Status"),
-                new TableColumn<>("Created At"),
                 actionsCol
         );
 
-        tableCard.getChildren().add(appointmentsTable);
-        root.getChildren().addAll(header, searchCard, tableCard);
+        root.getChildren().addAll(header, searchRow, appointmentsTable);
+    }
+
+    public void setOnRescheduleAction(Consumer<String> onRescheduleAction) {
+        this.onRescheduleAction = onRescheduleAction;
+    }
+
+    public void setOnDeleteAction(Consumer<String> onDeleteAction) {
+        this.onDeleteAction = onDeleteAction;
     }
 
     public VBox getView() {

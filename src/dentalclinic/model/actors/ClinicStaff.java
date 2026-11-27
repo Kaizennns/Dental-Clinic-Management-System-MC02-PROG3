@@ -31,6 +31,7 @@ public class ClinicStaff extends Person{
         return hiredate;
     }
 
+    @Override
     public String getRole(){
         return role;
     }
@@ -53,7 +54,6 @@ public class ClinicStaff extends Person{
         }
         this.role = role;
     }
-
 
 
 
