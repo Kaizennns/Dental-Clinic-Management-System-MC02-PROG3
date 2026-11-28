@@ -17,40 +17,48 @@ public class DentalRecord {
     private String clinicalNotes;
     private Patient patient;
     private Dentist dentist;
-    private ArrayList <DentalDiagnosis> dentalDiagnoses;
-    private ArrayList <Treatment> treatments;
+    private ArrayList<DentalDiagnosis> dentalDiagnoses;
+    private ArrayList<Treatment> treatments;
 
     // Constructor
     public DentalRecord(int dentalRecordID, Patient patient, Dentist dentist, String bloodPressure,
-                        VisitType visitType, String clinicalNotes){
+                        VisitType visitType, String clinicalNotes) {
 
-            this.dentalRecordID = dentalRecordID;
-            this.patient = patient;
-            this.dentist = dentist;
-            this.bloodPressure = bloodPressure;
-            this.visitType = visitType;
-            this.clinicalNotes = clinicalNotes;
+        this.dentalRecordID = dentalRecordID;
+        this.patient = patient;
+        this.dentist = dentist;
+        this.bloodPressure = bloodPressure;
+        this.visitType = visitType;
+        this.clinicalNotes = clinicalNotes;
+
+        this.recordDate = LocalDate.now();
+        this.dentalDiagnoses = new ArrayList<>();
+        this.treatments = new ArrayList<>();
     }
 
     // ADDING DIAGNOSES AND TREATMENTS
-    public void addDiagnosis(DentalDiagnosis diagnosis){
-        if (diagnosis == null){
+    public void addDiagnosis(DentalDiagnosis diagnosis) {
+        if (diagnosis == null) {
             throw new IllegalArgumentException("Diagnosis is required");
         }
 
-        if (dentalDiagnoses.contains(diagnosis)){
+        if (dentalDiagnoses.contains(diagnosis)) {
             throw new IllegalArgumentException("This diagnosis is already in the record");
         }
+
+        dentalDiagnoses.add(diagnosis);
     }
 
-    public void addTreatment(Treatment treatment){
-        if (treatment == null){
+    public void addTreatment(Treatment treatment) {
+        if (treatment == null) {
             throw new IllegalArgumentException("Treatment is required");
         }
 
-        if (treatments.contains(treatment)){
+        if (treatments.contains(treatment)) {
             throw new IllegalArgumentException("This treatment is already in the record");
         }
+
+        treatments.add(treatment);
     }
 
     // Total of every treatment that was not cancelled. Invoice can use this as its subtotal.
@@ -99,10 +107,28 @@ public class DentalRecord {
     }
 
     public ArrayList<Treatment> getTreatments() {
-        return new ArrayList<>(treatments);     // a copy, never the original list
+        return new ArrayList<>(treatments);           // a copy, never the original list
     }
 
+    // ---- SETTERS ----
 
+    public void setRecordDate(LocalDate recordDate) {
+        this.recordDate = recordDate;
+    }
 
+    public void setBloodPressure(String bloodPressure) {
+        this.bloodPressure = bloodPressure;
+    }
 
+    public void setVisitType(VisitType visitType) {
+        this.visitType = visitType;
+    }
+
+    public void setClinicalNotes(String clinicalNotes) {
+        this.clinicalNotes = clinicalNotes;
+    }
+
+    public void setDentist(Dentist dentist) {
+        this.dentist = dentist;
+    }
 }

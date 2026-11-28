@@ -22,7 +22,7 @@ public class DentalRecordsView {
     private TextField searchField;
     private TableView<String> recordsTable;
 
-    // Callback handled by DentalRecordsController when a row's Delete button is clicked
+    private Consumer<String> onEditAction;
     private Consumer<String> onDeleteAction;
 
     public DentalRecordsView() {
@@ -219,9 +219,22 @@ public class DentalRecordsView {
         recordsTable.setPrefHeight(260);
 
         TableColumn<String, Void> actionsCol = new TableColumn<>("Actions");
+        actionsCol.setMinWidth(130);
         actionsCol.setCellFactory(col -> new TableCell<>() {
+            private final Button editBtn = UiStyle.smallButton("Edit");
             private final Button deleteBtn = MainView.createDeleteButton();
+            private final HBox actionButtons = new HBox(6, editBtn, deleteBtn);
+
             {
+                actionButtons.setAlignment(Pos.CENTER);
+
+                editBtn.setOnAction(e -> {
+                    String item = getTableView().getItems().get(getIndex());
+                    if (onEditAction != null) {
+                        onEditAction.accept(item);
+                    }
+                });
+
                 deleteBtn.setOnAction(e -> {
                     String item = getTableView().getItems().get(getIndex());
                     if (onDeleteAction != null) {
@@ -233,7 +246,7 @@ public class DentalRecordsView {
             @Override
             protected void updateItem(Void item, boolean empty) {
                 super.updateItem(item, empty);
-                setGraphic(empty ? null : deleteBtn);
+                setGraphic(empty ? null : actionButtons);
             }
         });
 
@@ -315,6 +328,10 @@ public class DentalRecordsView {
         HBox item = new HBox(5, dot, label);
         item.setAlignment(Pos.CENTER_LEFT);
         return item;
+    }
+
+    public void setOnEditAction(Consumer<String> onEditAction) {
+        this.onEditAction = onEditAction;
     }
 
     public void setOnDeleteAction(Consumer<String> onDeleteAction) {

@@ -1,6 +1,7 @@
 package dentalclinic.view.dialog;
 
 import dentalclinic.view.MainView;
+import dentalclinic.view.UiStyle;
 import javafx.geometry.Insets;
 import javafx.geometry.Pos;
 import javafx.scene.control.*;
@@ -53,10 +54,11 @@ public class PatientClinicalProfileDialog extends Dialog<ButtonType> {
         VBox container = new VBox(14);
         container.setPadding(new Insets(14));
         container.setPrefSize(840, 480);
+        container.setStyle("-fx-background-color: #F6F4EF;");
 
         VBox summaryCard = new VBox(4);
         summaryCard.setPadding(new Insets(12, 16, 12, 16));
-        summaryCard.setStyle("-fx-background-color: #F8FAFC; -fx-border-color: #E2E8F0; -fx-border-radius: 8; -fx-background-radius: 8;");
+        summaryCard.setStyle("-fx-background-color: white; -fx-border-color: #E2E8F0; -fx-border-radius: 8; -fx-background-radius: 8;");
 
         patientHeaderLabel = new Label("Patient Clinical Summary");
         patientHeaderLabel.setFont(Font.font("Arial", FontWeight.BOLD, 15));
@@ -81,11 +83,17 @@ public class PatientClinicalProfileDialog extends Dialog<ButtonType> {
 
         container.getChildren().addAll(summaryCard, tabPane);
         getDialogPane().setContent(container);
+
+        Button closeBtn = (Button) getDialogPane().lookupButton(ButtonType.CLOSE);
+        if (closeBtn != null) {
+            closeBtn.setStyle(UiStyle.SECONDARY);
+        }
     }
 
     private Tab buildAllergyTab() {
         VBox box = new VBox(10);
         box.setPadding(new Insets(12));
+        box.setStyle("-fx-background-color: #F6F4EF;");
 
         allergenField = new TextField();
         allergenField.setPromptText("Allergen (e.g. Penicillin)");
@@ -124,6 +132,7 @@ public class PatientClinicalProfileDialog extends Dialog<ButtonType> {
     private Tab buildConditionTab() {
         VBox box = new VBox(10);
         box.setPadding(new Insets(12));
+        box.setStyle("-fx-background-color: #F6F4EF;");
 
         conditionNameField = new TextField();
         conditionNameField.setPromptText("Condition Name (e.g. Hypertension)");
@@ -160,6 +169,7 @@ public class PatientClinicalProfileDialog extends Dialog<ButtonType> {
     private Tab buildMedicationTab() {
         VBox box = new VBox(10);
         box.setPadding(new Insets(12));
+        box.setStyle("-fx-background-color: #F6F4EF;");
 
         medicationNameField = new TextField();
         medicationNameField.setPromptText("Medication Name (e.g. Amoxicillin)");
@@ -190,6 +200,7 @@ public class PatientClinicalProfileDialog extends Dialog<ButtonType> {
     private Tab buildSurgeryTab() {
         VBox box = new VBox(10);
         box.setPadding(new Insets(12));
+        box.setStyle("-fx-background-color: #F6F4EF;");
 
         procedureNameField = new TextField();
         procedureNameField.setPromptText("Surgery / Procedure Name");
@@ -217,7 +228,7 @@ public class PatientClinicalProfileDialog extends Dialog<ButtonType> {
 
     private Button createPrimaryMiniBtn(String text) {
         Button btn = new Button(text);
-        btn.setStyle("-fx-background-color: #3B82F6; -fx-text-fill: white; -fx-font-weight: bold; -fx-padding: 6 12; -fx-background-radius: 6;");
+        btn.setStyle(UiStyle.PRIMARY);
         return btn;
     }
 
