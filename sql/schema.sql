@@ -70,8 +70,7 @@ CREATE TABLE Appointment (
         endTime            TIME,
         appointmentStatus  VARCHAR(30)  NOT NULL,
         reasonForVisit     VARCHAR(255),
-        notes              TEXT,
-        createdAt          DATETIME     DEFAULT CURRENT_TIMESTAMP,
+        notes              TEXT
 
         CONSTRAINT fk_appointment_patient FOREIGN KEY (patientID) REFERENCES Patient (patientID),
         CONSTRAINT fk_appointment_dentist FOREIGN KEY (dentistID) REFERENCES Dentist (dentistID),
