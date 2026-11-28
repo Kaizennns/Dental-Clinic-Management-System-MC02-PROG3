@@ -1,5 +1,6 @@
 package dentalclinic.dao;
 
+import dentalclinic.database.DatabaseConnection;
 import dentalclinic.model.clinical.Treatment;
 import dentalclinic.model.enums.TreatmentStatus;
 
@@ -10,6 +11,10 @@ import java.util.ArrayList;
 public class TreatmentDAO {
 
     public int insert(int recordID, Treatment treatment) throws SQLException {
+        if (treatment == null) {
+            throw new IllegalArgumentException("Treatment cannot be null.");
+        }
+
         Connection connection = null;
         PreparedStatement psmt = null;
         ResultSet resultSet = null;
@@ -27,7 +32,9 @@ public class TreatmentDAO {
             psmt.setInt(1, recordID);
             psmt.setString(2, treatment.getTreatmentName());
             psmt.setString(3, treatment.getTypeName());
-            psmt.setString(4, treatment.getTreatmentStatus().name());
+            psmt.setString(4, treatment.getTreatmentStatus() != null
+                    ? treatment.getTreatmentStatus().name()
+                    : TreatmentStatus.PLANNED.name());
 
             LocalDate date = (treatment.getTreatmentDate() != null)
                     ? treatment.getTreatmentDate()
@@ -45,9 +52,15 @@ public class TreatmentDAO {
                 }
             }
         } finally {
-            if (resultSet != null) resultSet.close();
-            if (psmt != null) psmt.close();
-            if (connection != null) connection.close();
+            if (resultSet != null) {
+                resultSet.close();
+            }
+            if (psmt != null) {
+                psmt.close();
+            }
+            if (connection != null) {
+                connection.close();
+            }
         }
         return generatedID;
     }
@@ -70,15 +83,19 @@ public class TreatmentDAO {
                 int id = rs.getInt("treatmentID");
                 String name = rs.getString("treatmentName");
                 String typeName = rs.getString("treatmentType");
-                LocalDate date = rs.getDate("treatmentDate").toLocalDate();
+
+                java.sql.Date dateSql = rs.getDate("treatmentDate");
+                LocalDate date = (dateSql != null) ? dateSql.toLocalDate() : LocalDate.now();
+
                 String desc = rs.getString("treatmentDescription");
                 String notes = rs.getString("notes");
                 double savedCost = rs.getDouble("cost");
-                TreatmentStatus status = TreatmentStatus.valueOf(
-                        rs.getString("treatmentStatus").toUpperCase()
-                );
 
-                // Instantiate concrete subclass (or anonymous Treatment preserving saved DB cost & type)
+                String statusStr = rs.getString("treatmentStatus");
+                TreatmentStatus status = (statusStr != null && !statusStr.isBlank())
+                        ? TreatmentStatus.valueOf(statusStr.trim().toUpperCase())
+                        : TreatmentStatus.PLANNED;
+
                 Treatment t = new Treatment(id, name, date, desc, notes) {
                     @Override
                     public double computeCost() {
@@ -94,14 +111,24 @@ public class TreatmentDAO {
                 list.add(t);
             }
         } finally {
-            if (rs != null) rs.close();
-            if (psmt != null) psmt.close();
-            if (connection != null) connection.close();
+            if (rs != null) {
+                rs.close();
+            }
+            if (psmt != null) {
+                psmt.close();
+            }
+            if (connection != null) {
+                connection.close();
+            }
         }
         return list;
     }
 
     public boolean update(Treatment treatment) throws SQLException {
+        if (treatment == null) {
+            throw new IllegalArgumentException("Treatment cannot be null.");
+        }
+
         Connection connection = null;
         PreparedStatement psmt = null;
 
@@ -115,8 +142,15 @@ public class TreatmentDAO {
             psmt = connection.prepareStatement(query);
 
             psmt.setString(1, treatment.getTreatmentName());
-            psmt.setString(2, treatment.getTreatmentStatus().name());
-            psmt.setDate(3, java.sql.Date.valueOf(treatment.getTreatmentDate()));
+            psmt.setString(2, treatment.getTreatmentStatus() != null
+                    ? treatment.getTreatmentStatus().name()
+                    : TreatmentStatus.PLANNED.name());
+
+            LocalDate date = (treatment.getTreatmentDate() != null)
+                    ? treatment.getTreatmentDate()
+                    : LocalDate.now();
+            psmt.setDate(3, java.sql.Date.valueOf(date));
+
             psmt.setString(4, treatment.getTreatmentDescription());
             psmt.setDouble(5, treatment.getCost());
             psmt.setString(6, treatment.getNotes());
@@ -124,8 +158,12 @@ public class TreatmentDAO {
 
             return psmt.executeUpdate() > 0;
         } finally {
-            if (psmt != null) psmt.close();
-            if (connection != null) connection.close();
+            if (psmt != null) {
+                psmt.close();
+            }
+            if (connection != null) {
+                connection.close();
+            }
         }
     }
 
@@ -138,12 +176,16 @@ public class TreatmentDAO {
         try {
             connection = DatabaseConnection.getConnection();
             psmt = connection.prepareStatement(query);
-            psmt.setString(1, status.name());
+            psmt.setString(1, status != null ? status.name() : TreatmentStatus.PLANNED.name());
             psmt.setInt(2, treatmentID);
             return psmt.executeUpdate() > 0;
         } finally {
-            if (psmt != null) psmt.close();
-            if (connection != null) connection.close();
+            if (psmt != null) {
+                psmt.close();
+            }
+            if (connection != null) {
+                connection.close();
+            }
         }
     }
 
@@ -159,8 +201,12 @@ public class TreatmentDAO {
             psmt.setInt(1, treatmentID);
             return psmt.executeUpdate() > 0;
         } finally {
-            if (psmt != null) psmt.close();
-            if (connection != null) connection.close();
+            if (psmt != null) {
+                psmt.close();
+            }
+            if (connection != null) {
+                connection.close();
+            }
         }
     }
 }

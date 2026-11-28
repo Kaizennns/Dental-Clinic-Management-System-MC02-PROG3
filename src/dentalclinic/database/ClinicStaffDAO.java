@@ -53,9 +53,15 @@ public class ClinicStaffDAO {
                 }
             }
         } finally {
-            if (resultSet != null) resultSet.close();
-            if (psmt != null) psmt.close();
-            if (connection != null) connection.close();
+            if (resultSet != null) {
+                resultSet.close();
+            }
+            if (psmt != null) {
+                psmt.close();
+            }
+            if (connection != null){
+                connection.close();
+            }
         }
         return generatedID;
     }
@@ -95,9 +101,15 @@ public class ClinicStaffDAO {
                 list.add(s);
             }
         } finally {
-            if (rs != null) rs.close();
-            if (psmt != null) psmt.close();
-            if (connection != null) connection.close();
+            if (rs != null) {
+                rs.close();
+            }
+            if (psmt != null) {
+                psmt.close();
+            }
+            if (connection != null) {
+                connection.close();
+            }
         }
         return list;
     }
@@ -137,9 +149,15 @@ public class ClinicStaffDAO {
                 );
             }
         } finally {
-            if (rs != null) rs.close();
-            if (psmt != null) psmt.close();
-            if (connection != null) connection.close();
+            if (rs != null) {
+                rs.close();
+            }
+            if (psmt != null) {
+                psmt.close();
+            }
+            if (connection != null) {
+                connection.close();
+            }
         }
         return staff;
     }
@@ -182,8 +200,12 @@ public class ClinicStaffDAO {
 
             return psmt.executeUpdate() > 0;
         } finally {
-            if (psmt != null) psmt.close();
-            if (connection != null) connection.close();
+            if (psmt != null) {
+                psmt.close();
+            }
+            if (connection != null) {
+                connection.close();
+            }
         }
     }
 
@@ -197,10 +219,16 @@ public class ClinicStaffDAO {
             connection = DatabaseConnection.getConnection();
             psmt = connection.prepareStatement(query);
             psmt.setInt(1, staffID);
+
+
             return psmt.executeUpdate() > 0;
         } finally {
-            if (psmt != null) psmt.close();
-            if (connection != null) connection.close();
+            if (psmt != null) {
+                psmt.close();
+            }
+            if (connection != null) {
+                connection.close();
+            }
         }
     }
 }

@@ -37,7 +37,6 @@ public class DentalRecordsView {
 
     // Tooth chart state
     private final Map<Integer, Button> toothButtons = new HashMap<>();
-    private final Map<Integer, String> toothColors = new HashMap<>();
     private int selectedTooth = 1;
 
     // Inspector labels that change when a tooth is selected
@@ -320,23 +319,20 @@ public class DentalRecordsView {
         });
 
         toothButtons.put(toothNumber, btn);
-        toothColors.put(toothNumber, COLOR_HEALTHY);
         applyToothStyle(toothNumber);
         return btn;
     }
 
-    // Selected tooth is teal. Every tooth has a colored bar on its bottom edge for its status.
+    // Selected tooth is teal, every other tooth is white
     private void applyToothStyle(int toothNumber) {
         Button btn = toothButtons.get(toothNumber);
         boolean selected = toothNumber == selectedTooth;
 
-        String background = selected ? UiStyle.ACCENT : "white";
-        String statusColor = toothColors.get(toothNumber);
-
-        btn.setStyle("-fx-background-color: " + background + "; -fx-background-radius: 6;"
-                + " -fx-padding: 4 2;"
-                + " -fx-border-color: " + statusColor + ";"
-                + " -fx-border-width: 0 0 4 0; -fx-border-radius: 6;");
+        if (selected) {
+            btn.setStyle("-fx-background-color: #2A9D8F; -fx-background-radius: 6; -fx-padding: 4 2;");
+        } else {
+            btn.setStyle("-fx-background-color: white; -fx-background-radius: 6; -fx-padding: 4 2;");
+        }
 
         VBox content = (VBox) btn.getGraphic();
         Label numLabel = (Label) content.getChildren().get(0);
@@ -359,17 +355,6 @@ public class DentalRecordsView {
                 + toothTypeFor(toothNumber).name().toLowerCase() + ", " + quadrantName(toothNumber));
         notesLabel.setText("No findings logged for tooth " + toothNumber + ".");
         procSectionLabel.setText("Procedures on tooth " + toothNumber);
-    }
-
-    // Called by the controller after a finding is saved or loaded.
-    // Example: setToothColor(18, DentalRecordsView.COLOR_HIGH)
-    public void setToothColor(int toothNumber, String colorHex) {
-        toothColors.put(toothNumber, colorHex);
-        applyToothStyle(toothNumber);
-    }
-
-    public void resetToothColor(int toothNumber) {
-        setToothColor(toothNumber, COLOR_HEALTHY);
     }
 
     public int getSelectedTooth() {

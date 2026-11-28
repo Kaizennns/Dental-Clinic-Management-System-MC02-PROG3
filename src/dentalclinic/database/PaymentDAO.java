@@ -43,9 +43,15 @@ public class PaymentDAO {
                 }
             }
         } finally {
-            if (resultSet != null) resultSet.close();
-            if (psmt != null) psmt.close();
-            if (connection != null) connection.close();
+            if (resultSet != null) {
+                resultSet.close();
+            }
+            if (psmt != null) {
+                psmt.close();
+            }
+            if (connection != null) {
+                connection.close();
+            }
         }
         return generatedID;
     }
@@ -65,10 +71,13 @@ public class PaymentDAO {
             rs = psmt.executeQuery();
 
             while (rs.next()) {
+                java.sql.Date payDateSql = rs.getDate("paymentDate");
+                LocalDate payDate = (payDateSql != null) ? payDateSql.toLocalDate() : LocalDate.now();
+
                 Payment payment = new Payment(
                         rs.getInt("paymentID"),
                         invoice,
-                        rs.getDate("paymentDate").toLocalDate(),
+                        payDate,
                         rs.getDouble("amount"),
                         rs.getString("paymentMethod"),
                         rs.getString("paymentStatus"),
@@ -77,9 +86,15 @@ public class PaymentDAO {
                 list.add(payment);
             }
         } finally {
-            if (rs != null) rs.close();
-            if (psmt != null) psmt.close();
-            if (connection != null) connection.close();
+            if (rs != null) {
+                rs.close();
+            }
+            if (psmt != null) {
+                psmt.close();
+            }
+            if (connection != null) {
+                connection.close();
+            }
         }
         return list;
     }
@@ -96,7 +111,11 @@ public class PaymentDAO {
             connection = DatabaseConnection.getConnection();
             psmt = connection.prepareStatement(query);
 
-            psmt.setDate(1, java.sql.Date.valueOf(payment.getTransactionDate()));
+            LocalDate payDate = (payment.getTransactionDate() != null)
+                    ? payment.getTransactionDate()
+                    : LocalDate.now();
+            psmt.setDate(1, java.sql.Date.valueOf(payDate));
+
             psmt.setDouble(2, payment.getAmount());
             psmt.setString(3, payment.getPaymentMethod());
             psmt.setString(4, payment.getPaymentStatus());
@@ -105,8 +124,12 @@ public class PaymentDAO {
 
             return psmt.executeUpdate() > 0;
         } finally {
-            if (psmt != null) psmt.close();
-            if (connection != null) connection.close();
+            if (psmt != null) {
+                psmt.close();
+            }
+            if (connection != null) {
+                connection.close();
+            }
         }
     }
 
@@ -122,8 +145,12 @@ public class PaymentDAO {
             psmt.setInt(1, paymentID);
             return psmt.executeUpdate() > 0;
         } finally {
-            if (psmt != null) psmt.close();
-            if (connection != null) connection.close();
+            if (psmt != null) {
+                psmt.close();
+            }
+            if (connection != null) {
+                connection.close();
+            }
         }
     }
 }

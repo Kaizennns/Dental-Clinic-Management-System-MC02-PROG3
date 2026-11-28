@@ -1,5 +1,6 @@
 package dentalclinic.dao;
 
+import dentalclinic.database.DatabaseConnection;
 import dentalclinic.model.actors.Dentist;
 import dentalclinic.model.actors.Patient;
 import dentalclinic.model.clinical.DentalRecord;
@@ -69,7 +70,11 @@ public class InvoiceDAO {
 
         String query = "SELECT i.*, " +
                 "p.first_name AS p_first, p.middle_name AS p_mid, p.last_name AS p_last, " +
-                "p.contact_number AS p_contact, p.email AS p_email, p.dateOfBirth AS p_dob, p.sex AS p_sex, " +
+                "p.sex AS p_sex, p.contact_number AS p_contact, p.email AS p_email, " +
+                "p.dateOfBirth AS p_dob, p.occupation AS p_occ, p.address AS p_addr, " +
+                "p.city AS p_city, p.province AS p_prov, p.zip_code AS p_zip, " +
+                "p.bloodType AS p_blood, p.emergencyContactName AS p_ec_name, " +
+                "p.emergencyContactNumber AS p_ec_num, " +
                 "r.bloodPressure, r.visitType, r.clinicalNotes, " +
                 "d.dentistID, d.first_name AS d_first, d.middle_name AS d_mid, d.last_name AS d_last, " +
                 "d.contact_number AS d_contact, d.email AS d_email, d.dateOfBirth AS d_dob, d.sex AS d_sex, " +
@@ -95,7 +100,15 @@ public class InvoiceDAO {
                         rs.getString("p_contact"),
                         rs.getString("p_email"),
                         (pDobSql != null) ? pDobSql.toLocalDate() : null,
-                        rs.getString("p_sex")
+                        rs.getString("p_sex"),
+                        rs.getString("p_addr"),
+                        rs.getString("p_city"),
+                        rs.getString("p_prov"),
+                        rs.getString("p_zip"),
+                        rs.getString("p_occ"),
+                        rs.getString("p_blood"),
+                        rs.getString("p_ec_name"),
+                        rs.getString("p_ec_num")
                 );
 
                 java.sql.Date dDobSql = rs.getDate("d_dob");

@@ -47,9 +47,15 @@ public class DentistDAO {
                 }
             }
         } finally {
-            if (resultSet != null) resultSet.close();
-            if (psmt != null) psmt.close();
-            if (connection != null) connection.close();
+            if (resultSet != null) {
+                resultSet.close();
+            }
+            if (psmt != null) {
+                psmt.close();
+            }
+            if (connection != null) {
+                connection.close();
+            }
         }
         return generatedID;
     }
@@ -86,9 +92,15 @@ public class DentistDAO {
                 list.add(d);
             }
         } finally {
-            if (rs != null) rs.close();
-            if (psmt != null) psmt.close();
-            if (connection != null) connection.close();
+            if (rs != null) {
+                rs.close();
+            }
+            if (psmt != null) {
+                psmt.close();
+            }
+            if (connection != null) {
+                connection.close();
+            }
         }
         return list;
     }
@@ -125,9 +137,15 @@ public class DentistDAO {
                 );
             }
         } finally {
-            if (rs != null) rs.close();
-            if (psmt != null) psmt.close();
-            if (connection != null) connection.close();
+            if (rs != null) {
+                rs.close();
+            }
+            if (psmt != null) {
+                psmt.close();
+            }
+            if (connection != null) {
+                connection.close();
+            }
         }
         return dentist;
     }
@@ -164,8 +182,12 @@ public class DentistDAO {
 
             return psmt.executeUpdate() > 0;
         } finally {
-            if (psmt != null) psmt.close();
-            if (connection != null) connection.close();
+            if (psmt != null) {
+                psmt.close();
+            }
+            if (connection != null) {
+                connection.close();
+            }
         }
     }
 
@@ -181,8 +203,12 @@ public class DentistDAO {
             psmt.setInt(1, dentistID);
             return psmt.executeUpdate() > 0;
         } finally {
-            if (psmt != null) psmt.close();
-            if (connection != null) connection.close();
+            if (psmt != null) {
+                psmt.close();
+            }
+            if (connection != null) {
+                connection.close();
+            }
         }
     }
 }

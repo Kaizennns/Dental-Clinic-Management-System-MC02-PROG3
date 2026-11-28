@@ -1,5 +1,6 @@
 package dentalclinic.dao;
 
+import dentalclinic.database.DatabaseConnection;
 import dentalclinic.model.actors.Dentist;
 import dentalclinic.model.actors.Patient;
 import dentalclinic.model.clinical.DentalDiagnosis;
@@ -59,6 +60,8 @@ public class DentalRecordDAO {
         String query = "SELECT r.*, " +
                 "p.first_name AS p_first, p.middle_name AS p_mid, p.last_name AS p_last, " +
                 "p.contact_number AS p_contact, p.email AS p_email, p.dateOfBirth AS p_dob, p.sex AS p_sex, " +
+                "p.address, p.city, p.province, p.zip_code, p.occupation, p.bloodType, " +
+                "p.emergencyContactName, p.emergencyContactNumber, " +
                 "d.first_name AS d_first, d.middle_name AS d_mid, d.last_name AS d_last, " +
                 "d.contact_number AS d_contact, d.email AS d_email, d.dateOfBirth AS d_dob, d.sex AS d_sex, " +
                 "d.licenseNumber, d.specialization " +
@@ -84,7 +87,15 @@ public class DentalRecordDAO {
                         rs.getString("p_contact"),
                         rs.getString("p_email"),
                         pDob,
-                        rs.getString("p_sex")
+                        rs.getString("p_sex"),
+                        rs.getString("address"),
+                        rs.getString("city"),
+                        rs.getString("province"),
+                        rs.getString("zip_code"),
+                        rs.getString("occupation"),
+                        rs.getString("bloodType"),
+                        rs.getString("emergencyContactName"),
+                        rs.getString("emergencyContactNumber")
                 );
 
                 java.sql.Date dDobSql = rs.getDate("d_dob");
@@ -169,24 +180,31 @@ public class DentalRecordDAO {
         }
     }
 
-    public int addDiagnosis(int recordID, DentalDiagnosis diagnosis) throws SQLException {
+    public int addDiagnosis(int dentalRecordID, DentalDiagnosis diagnosis) throws SQLException {
         Connection connection = null;
         PreparedStatement psmt = null;
         ResultSet resultSet = null;
         int generatedID = -1;
 
-        String query = "INSERT INTO dentaldiagnosis (recordID, toothNumber, conditionName, severity, diagnosisNotes) " +
-                "VALUES (?, ?, ?, ?, ?);";
+        String query = "INSERT INTO dentaldiagnosis (" +
+                "dentalRecordID, conditionName, diagnosisDate, severity, dianosisNotes, diagnosisStatus" +
+                ") VALUES (?, ?, ?, ?, ?, ?);";
 
         try {
             connection = DatabaseConnection.getConnection();
             psmt = connection.prepareStatement(query, Statement.RETURN_GENERATED_KEYS);
 
-            psmt.setInt(1, recordID);
-            psmt.setInt(2, diagnosis.getToothNumber());
-            psmt.setString(3, diagnosis.getConditionName());
-            psmt.setString(4, diagnosis.getSeverity());
+            psmt.setInt(1, dentalRecordID);
+            psmt.setString(2, diagnosis.getConditionName());
+
+            LocalDate diagDate = (diagnosis.getDiagnosisDate() != null)
+                    ? diagnosis.getDiagnosisDate()
+                    : LocalDate.now();
+            psmt.setDate(3, java.sql.Date.valueOf(diagDate));
+
+            psmt.setString(4, diagnosis.getSeverity().name());
             psmt.setString(5, diagnosis.getDiagnosisNotes());
+            psmt.setString(6, diagnosis.getDiagnosisStatus().name());
 
             if (psmt.executeUpdate() > 0) {
                 resultSet = psmt.getGeneratedKeys();

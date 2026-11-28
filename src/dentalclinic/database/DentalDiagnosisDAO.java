@@ -44,9 +44,15 @@ public class DentalDiagnosisDAO {
                 }
             }
         } finally {
-            if (resultSet != null) resultSet.close();
-            if (psmt != null) psmt.close();
-            if (connection != null) connection.close();
+            if (resultSet != null) {
+                resultSet.close();
+            }
+            if (psmt != null) {
+                psmt.close();
+            }
+            if (connection != null) {
+                connection.close();
+            }
         }
         return generatedID;
     }
@@ -82,9 +88,15 @@ public class DentalDiagnosisDAO {
                 list.add(diagnosis);
             }
         } finally {
-            if (rs != null) rs.close();
-            if (psmt != null) psmt.close();
-            if (connection != null) connection.close();
+            if (rs != null) {
+                rs.close();
+            }
+            if (psmt != null) {
+                psmt.close();
+            }
+            if (connection != null) {
+                connection.close();
+            }
         }
         return list;
     }
@@ -110,8 +122,12 @@ public class DentalDiagnosisDAO {
 
             return psmt.executeUpdate() > 0;
         } finally {
-            if (psmt != null) psmt.close();
-            if (connection != null) connection.close();
+            if (psmt != null) {
+                psmt.close();
+            }
+            if (connection != null) {
+                connection.close();
+            }
         }
     }
 
@@ -127,8 +143,12 @@ public class DentalDiagnosisDAO {
             psmt.setInt(1, diagnosisID);
             return psmt.executeUpdate() > 0;
         } finally {
-            if (psmt != null) psmt.close();
-            if (connection != null) connection.close();
+            if (psmt != null) {
+                psmt.close();
+            }
+            if (connection != null) {
+                connection.close();
+            }
         }
     }
 }
