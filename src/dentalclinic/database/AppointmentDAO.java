@@ -102,7 +102,6 @@ public class AppointmentDAO {
             // Reference:
             // pstmt.setInt(1, 30);   // Sets the 1st '?' (age) to 30
 
-
             // Sets each '?' in the query, in order, to the matching value of the appointment
             // setInt(), setNull(), setDate(), setTime(), SetString() are used to replace ? placeholders
             psmt.setInt(1, appointment.getPatient().getPersonID());
