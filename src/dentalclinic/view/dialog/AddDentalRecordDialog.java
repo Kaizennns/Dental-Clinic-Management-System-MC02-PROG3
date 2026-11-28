@@ -127,10 +127,22 @@ public class AddDentalRecordDialog extends Dialog<ButtonType> {
         }
     }
 
-    public ButtonType getSaveBtnType() { return saveBtnType; }
-    public ComboBox<String> getPatientBox() { return patientBox; }
-    public ComboBox<String> getDentistBox() { return dentistBox; }
-    public TextField getBloodPressureField() { return bloodPressureField; }
-    public ComboBox<String> getVisitTypeBox() { return visitTypeBox; }
-    public TextArea getClinicalNotesArea() { return clinicalNotesArea; }
+    public ButtonType getSaveBtnType() {
+        return saveBtnType;
+    }
+    public ComboBox<String> getPatientBox() {
+        return patientBox;
+    }
+    public ComboBox<String> getDentistBox() {
+        return dentistBox;
+    }
+    public TextField getBloodPressureField() {
+        return bloodPressureField;
+    }
+    public ComboBox<String> getVisitTypeBox() {
+        return visitTypeBox;
+    }
+    public TextArea getClinicalNotesArea() {
+        return clinicalNotesArea;
+    }
 }

@@ -1,6 +1,6 @@
 package dentalclinic.view.dialog;
 
-import javafx.geometry.Insets;
+import dentalclinic.view.UiStyle;
 import javafx.scene.control.*;
 import javafx.scene.layout.GridPane;
 
@@ -8,6 +8,7 @@ import java.time.LocalDate;
 
 public class LogDiagnosisDialog extends Dialog<ButtonType> {
 
+    private ButtonType saveBtnType;
     private ComboBox<String> recordBox;
     private TextField toothNumberField;
     private ComboBox<String> toothConditionBox;
@@ -19,23 +20,20 @@ public class LogDiagnosisDialog extends Dialog<ButtonType> {
     private TextArea diagnosisNotesArea;
 
     public LogDiagnosisDialog() {
-        setTitle("Log Dental Diagnosis & Tooth Finding");
-        setHeaderText("Record a DentalDiagnosis and update Tooth condition/notes");
+        setTitle("Log Finding");
+        setHeaderText("Record a diagnosis and update the tooth's condition");
 
-        ButtonType saveBtnType = new ButtonType("Save Finding", ButtonBar.ButtonData.OK_DONE);
-        getDialogPane().getButtonTypes().addAll(saveBtnType, ButtonType.CANCEL);
+        saveBtnType = new ButtonType("Save Finding", ButtonBar.ButtonData.OK_DONE);
+        getDialogPane().getButtonTypes().addAll(ButtonType.CANCEL, saveBtnType);
 
         buildForm();
     }
 
     private void buildForm() {
-        GridPane grid = new GridPane();
-        grid.setHgap(12);
-        grid.setVgap(10);
-        grid.setPadding(new Insets(16));
+        GridPane grid = UiStyle.formGrid();
 
         recordBox = new ComboBox<>();
-        recordBox.setPromptText("Select Dental Record (recordID)");
+        recordBox.setPromptText("Select dental record");
         recordBox.setMaxWidth(Double.MAX_VALUE);
 
         toothNumberField = new TextField("1");
@@ -52,6 +50,7 @@ public class LogDiagnosisDialog extends Dialog<ButtonType> {
         conditionNameField.setPromptText("e.g. Deep Occlusal Caries");
 
         diagnosisDatePicker = new DatePicker(LocalDate.now());
+        diagnosisDatePicker.setMaxWidth(Double.MAX_VALUE);
 
         severityBox = new ComboBox<>();
         severityBox.getItems().addAll("Mild", "Moderate", "High / Severe");
@@ -67,26 +66,57 @@ public class LogDiagnosisDialog extends Dialog<ButtonType> {
         diagnosisNotesArea.setPromptText("Diagnosis findings & notes...");
         diagnosisNotesArea.setPrefRowCount(2);
 
-        grid.add(new Label("Dental Record *:"), 0, 0);    grid.add(recordBox, 1, 0);
-        grid.add(new Label("Tooth # (1–32) *:"), 0, 1);   grid.add(toothNumberField, 1, 1);
-        grid.add(new Label("Tooth Condition *:"), 0, 2);  grid.add(toothConditionBox, 1, 2);
-        grid.add(new Label("Tooth Notes:"), 0, 3);        grid.add(toothNotesField, 1, 3);
-        grid.add(new Label("Diagnosis Name *:"), 0, 4);   grid.add(conditionNameField, 1, 4);
-        grid.add(new Label("Diagnosis Date *:"), 0, 5);   grid.add(diagnosisDatePicker, 1, 5);
-        grid.add(new Label("Severity *:"), 0, 6);         grid.add(severityBox, 1, 6);
-        grid.add(new Label("Diagnosis Status *:"), 0, 7); grid.add(diagnosisStatusBox, 1, 7);
-        grid.add(new Label("Diagnosis Notes:"), 0, 8);    grid.add(diagnosisNotesArea, 1, 8);
+        UiStyle.addRow(grid, 0, "Dental Record *:", recordBox);
+        UiStyle.addRow(grid, 1, "Tooth # (1–32) *:", toothNumberField);
+        UiStyle.addRow(grid, 2, "Tooth Condition *:", toothConditionBox);
+        UiStyle.addRow(grid, 3, "Tooth Notes:", toothNotesField);
+        UiStyle.addRow(grid, 4, "Diagnosis Name *:", conditionNameField);
+        UiStyle.addRow(grid, 5, "Diagnosis Date *:", diagnosisDatePicker);
+        UiStyle.addRow(grid, 6, "Severity *:", severityBox);
+        UiStyle.addRow(grid, 7, "Diagnosis Status *:", diagnosisStatusBox);
+        UiStyle.addRow(grid, 8, "Diagnosis Notes:", diagnosisNotesArea);
 
         getDialogPane().setContent(grid);
+        UiStyle.styleDialog(this, saveBtnType);
     }
 
-    public ComboBox<String> getRecordBox() { return recordBox; }
-    public TextField getToothNumberField() { return toothNumberField; }
-    public ComboBox<String> getToothConditionBox() { return toothConditionBox; }
-    public TextField getToothNotesField() { return toothNotesField; }
-    public TextField getConditionNameField() { return conditionNameField; }
-    public DatePicker getDiagnosisDatePicker() { return diagnosisDatePicker; }
-    public ComboBox<String> getSeverityBox() { return severityBox; }
-    public ComboBox<String> getDiagnosisStatusBox() { return diagnosisStatusBox; }
-    public TextArea getDiagnosisNotesArea() { return diagnosisNotesArea; }
+    public ButtonType getSaveBtnType() {
+        return saveBtnType;
+    }
+
+    public ComboBox<String> getRecordBox() {
+        return recordBox;
+    }
+
+    public TextField getToothNumberField() {
+        return toothNumberField;
+    }
+
+    public ComboBox<String> getToothConditionBox() {
+        return toothConditionBox;
+    }
+
+    public TextField getToothNotesField() {
+        return toothNotesField;
+    }
+
+    public TextField getConditionNameField() {
+        return conditionNameField;
+    }
+
+    public DatePicker getDiagnosisDatePicker() {
+        return diagnosisDatePicker;
+    }
+
+    public ComboBox<String> getSeverityBox() {
+        return severityBox;
+    }
+
+    public ComboBox<String> getDiagnosisStatusBox() {
+        return diagnosisStatusBox;
+    }
+
+    public TextArea getDiagnosisNotesArea() {
+        return diagnosisNotesArea;
+    }
 }

@@ -1,6 +1,6 @@
 package dentalclinic.view.dialog;
 
-import javafx.geometry.Insets;
+import dentalclinic.view.UiStyle;
 import javafx.scene.control.*;
 import javafx.scene.layout.GridPane;
 
@@ -8,6 +8,7 @@ import java.time.LocalDate;
 
 public class PaymentDialog extends Dialog<ButtonType> {
 
+    private ButtonType saveBtnType;
     private ComboBox<String> invoiceBox;
     private DatePicker paymentDatePicker;
     private TextField amountField;
@@ -16,26 +17,25 @@ public class PaymentDialog extends Dialog<ButtonType> {
     private ComboBox<String> paymentStatusBox;
 
     public PaymentDialog() {
-        setTitle("Record Payment Transaction");
-        setHeaderText("Log a Payment against an existing Invoice");
+        setTitle("Record Payment");
+        setHeaderText("Log a payment against an existing invoice");
 
-        ButtonType saveBtnType = new ButtonType("Save Payment", ButtonBar.ButtonData.OK_DONE);
-        getDialogPane().getButtonTypes().addAll(saveBtnType, ButtonType.CANCEL);
+        saveBtnType = new ButtonType("Save Payment", ButtonBar.ButtonData.OK_DONE);
+        getDialogPane().getButtonTypes().addAll(ButtonType.CANCEL, saveBtnType);
 
         buildForm();
     }
 
     private void buildForm() {
-        GridPane grid = new GridPane();
-        grid.setHgap(12);
-        grid.setVgap(10);
-        grid.setPadding(new Insets(16));
+        GridPane grid = UiStyle.formGrid();
 
         invoiceBox = new ComboBox<>();
-        invoiceBox.setPromptText("Select Invoice (invoiceID)");
+        invoiceBox.setPromptText("Select invoice");
         invoiceBox.setMaxWidth(Double.MAX_VALUE);
 
         paymentDatePicker = new DatePicker(LocalDate.now());
+        paymentDatePicker.setMaxWidth(Double.MAX_VALUE);
+
         amountField = new TextField();
         amountField.setPromptText("0.00");
 
@@ -52,20 +52,42 @@ public class PaymentDialog extends Dialog<ButtonType> {
         paymentStatusBox.setValue("Completed");
         paymentStatusBox.setMaxWidth(Double.MAX_VALUE);
 
-        grid.add(new Label("Invoice *:"), 0, 0);          grid.add(invoiceBox, 1, 0);
-        grid.add(new Label("Payment Date *:"), 0, 1);     grid.add(paymentDatePicker, 1, 1);
-        grid.add(new Label("Amount Paid (₱) *:"), 0, 2);  grid.add(amountField, 1, 2);
-        grid.add(new Label("Payment Method *:"), 0, 3);   grid.add(paymentMethodBox, 1, 3);
-        grid.add(new Label("Reference Number:"), 0, 4);   grid.add(referenceNumberField, 1, 4);
-        grid.add(new Label("Payment Status *:"), 0, 5);   grid.add(paymentStatusBox, 1, 5);
+        UiStyle.addRow(grid, 0, "Invoice *:", invoiceBox);
+        UiStyle.addRow(grid, 1, "Payment Date *:", paymentDatePicker);
+        UiStyle.addRow(grid, 2, "Amount Paid (₱) *:", amountField);
+        UiStyle.addRow(grid, 3, "Payment Method *:", paymentMethodBox);
+        UiStyle.addRow(grid, 4, "Reference Number:", referenceNumberField);
+        UiStyle.addRow(grid, 5, "Payment Status *:", paymentStatusBox);
 
         getDialogPane().setContent(grid);
+        UiStyle.styleDialog(this, saveBtnType);
     }
 
-    public ComboBox<String> getInvoiceBox() { return invoiceBox; }
-    public DatePicker getPaymentDatePicker() { return paymentDatePicker; }
-    public TextField getAmountField() { return amountField; }
-    public ComboBox<String> getPaymentMethodBox() { return paymentMethodBox; }
-    public TextField getReferenceNumberField() { return referenceNumberField; }
-    public ComboBox<String> getPaymentStatusBox() { return paymentStatusBox; }
+    public ButtonType getSaveBtnType() {
+        return saveBtnType;
+    }
+
+    public ComboBox<String> getInvoiceBox() {
+        return invoiceBox;
+    }
+
+    public DatePicker getPaymentDatePicker() {
+        return paymentDatePicker;
+    }
+
+    public TextField getAmountField() {
+        return amountField;
+    }
+
+    public ComboBox<String> getPaymentMethodBox() {
+        return paymentMethodBox;
+    }
+
+    public TextField getReferenceNumberField() {
+        return referenceNumberField;
+    }
+
+    public ComboBox<String> getPaymentStatusBox() {
+        return paymentStatusBox;
+    }
 }

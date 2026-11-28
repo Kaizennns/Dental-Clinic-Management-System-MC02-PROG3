@@ -1,16 +1,22 @@
 package dentalclinic.view;
 
 import javafx.geometry.Insets;
-import javafx.scene.control.Button;
-import javafx.scene.control.ComboBox;
-import javafx.scene.control.Label;
-import javafx.scene.control.TextField;
+import javafx.scene.Node;
+import javafx.scene.control.*;
+import javafx.scene.layout.ColumnConstraints;
+import javafx.scene.layout.GridPane;
+import javafx.scene.layout.Priority;
 import javafx.scene.layout.VBox;
 import javafx.scene.paint.Color;
 import javafx.scene.text.Font;
 import javafx.scene.text.FontWeight;
 
-// Shared colors, styles and small builders used by every view.
+import java.time.LocalTime;
+import java.time.format.DateTimeFormatter;
+import java.time.format.DateTimeParseException;
+import java.util.Locale;
+
+// Shared colors, styles and small builders used by every view and dialog.
 // Change a color here and every screen follows.
 public final class UiStyle {
 
@@ -19,6 +25,7 @@ public final class UiStyle {
     public static final String TEXT = "#12343B";
     public static final String MUTED = "#6B7C80";
     public static final String ACCENT = "#2A9D8F";
+    public static final String BORDER = "#D7E6E4";
 
     public static final String PAGE =
             "-fx-background-color: #F6F4EF;";
@@ -44,6 +51,10 @@ public final class UiStyle {
     // Page background for a scrollable screen (removes the grey frame around the content)
     public static final String SCROLL =
             "-fx-background: #F6F4EF; -fx-background-color: #F6F4EF;";
+
+    // One time format for every appointment screen, e.g. "09:00 AM"
+    public static final DateTimeFormatter TIME_FORMAT =
+            DateTimeFormatter.ofPattern("hh:mm a", Locale.ENGLISH);
 
     // Root container of a screen
     public static VBox page() {
@@ -107,5 +118,88 @@ public final class UiStyle {
         box.setValue(first);
         box.setStyle(FIELD);
         return box;
+    }
+
+    // ---------- Dialog helpers ----------
+
+    // Gives a dialog the cream background and the shared button styles.
+    // Pass the save button type, or null for a dialog that only has Close.
+    public static void styleDialog(Dialog<?> dialog, ButtonType primary) {
+        DialogPane pane = dialog.getDialogPane();
+        pane.setStyle(PAGE);
+
+        for (ButtonType type : pane.getButtonTypes()) {
+            Node node = pane.lookupButton(type);
+            if (node instanceof Button) {
+                node.setStyle(type == primary ? PRIMARY : SECONDARY);
+            }
+        }
+    }
+
+    // Standard two-column form: labels on the left, fields on the right
+    public static GridPane formGrid() {
+        GridPane grid = new GridPane();
+        grid.setHgap(12);
+        grid.setVgap(10);
+        grid.setPadding(new Insets(16));
+        grid.setStyle(PAGE);
+
+        ColumnConstraints labelCol = new ColumnConstraints();
+        ColumnConstraints fieldCol = new ColumnConstraints();
+        fieldCol.setHgrow(Priority.ALWAYS);
+        grid.getColumnConstraints().addAll(labelCol, fieldCol);
+        return grid;
+    }
+
+    public static void addRow(GridPane grid, int row, String labelText, Node control) {
+        Label label = new Label(labelText);
+        label.setFont(Font.font("Arial", FontWeight.BOLD, 12));
+        label.setTextFill(Color.web(TEXT));
+        grid.add(label, 0, row);
+        grid.add(control, 1, row);
+    }
+
+    // ---------- Time helpers ----------
+
+    // Non-editable time picker with 30-minute slots from 08:00 AM to 06:00 PM
+    public static ComboBox<String> timeBox(String prompt) {
+        ComboBox<String> box = new ComboBox<>();
+        LocalTime time = LocalTime.of(8, 0);
+        LocalTime last = LocalTime.of(18, 0);
+        while (!time.isAfter(last)) {
+            box.getItems().add(time.format(TIME_FORMAT));
+            time = time.plusMinutes(30);
+        }
+        box.setPromptText(prompt);
+        box.setMaxWidth(Double.MAX_VALUE);
+        return box;
+    }
+
+    public static LocalTime parseTime(String text) {
+        return LocalTime.parse(text.trim().toUpperCase(Locale.ENGLISH), TIME_FORMAT);
+    }
+
+    // True only when both times are picked and the end is after the start
+    public static boolean isValidTimeRange(String start, String end) {
+        if (start == null || end == null) {
+            return false;
+        }
+        try {
+            return parseTime(end).isAfter(parseTime(start));
+        } catch (DateTimeParseException e) {
+            return false;
+        }
+    }
+
+    // ---------- Name helpers ----------
+    // Use these everywhere a patient or dentist name goes into a ComboBox or a table cell,
+    // so the text always matches exactly.
+
+    public static String personName(String firstName, String lastName) {
+        return firstName + " " + lastName;
+    }
+
+    public static String dentistName(String firstName, String lastName) {
+        return "Dr. " + personName(firstName, lastName);
     }
 }

@@ -1,54 +1,53 @@
 package dentalclinic.view.dialog;
 
-import javafx.geometry.Insets;
+import dentalclinic.view.UiStyle;
 import javafx.scene.control.*;
 import javafx.scene.layout.GridPane;
 
 public class AppointmentDialog extends Dialog<ButtonType> {
 
+    private ButtonType saveBtnType;
     private ComboBox<String> patientBox;
     private ComboBox<String> dentistBox;
     private ComboBox<String> staffBox;
     private DatePicker appointmentDatePicker;
-    private TextField startTimeField;
-    private TextField endTimeField;
+    private ComboBox<String> startTimeBox;
+    private ComboBox<String> endTimeBox;
     private TextField reasonForVisitField;
     private ComboBox<String> appointmentStatusBox;
     private TextArea notesArea;
 
     public AppointmentDialog() {
         setTitle("Schedule Appointment");
-        setHeaderText("Create an Appointment linking Patient, Dentist, and ClinicStaff");
+        setHeaderText("Choose the patient, dentist and time for the visit");
 
-        ButtonType saveBtnType = new ButtonType("Save Appointment", ButtonBar.ButtonData.OK_DONE);
-        getDialogPane().getButtonTypes().addAll(saveBtnType, ButtonType.CANCEL);
+        saveBtnType = new ButtonType("Save Appointment", ButtonBar.ButtonData.OK_DONE);
+        getDialogPane().getButtonTypes().addAll(ButtonType.CANCEL, saveBtnType);
 
         buildForm();
     }
 
     private void buildForm() {
-        GridPane grid = new GridPane();
-        grid.setHgap(12);
-        grid.setVgap(10);
-        grid.setPadding(new Insets(16));
+        GridPane grid = UiStyle.formGrid();
 
         patientBox = new ComboBox<>();
-        patientBox.setPromptText("Select Patient (patientID)");
+        patientBox.setPromptText("Select patient");
         patientBox.setMaxWidth(Double.MAX_VALUE);
 
         dentistBox = new ComboBox<>();
-        dentistBox.setPromptText("Select Dentist (dentistID)");
+        dentistBox.setPromptText("Select dentist");
         dentistBox.setMaxWidth(Double.MAX_VALUE);
 
         staffBox = new ComboBox<>();
-        staffBox.setPromptText("Select Clinic Staff (staff_ID)");
+        staffBox.setPromptText("Select clinic staff");
         staffBox.setMaxWidth(Double.MAX_VALUE);
 
         appointmentDatePicker = new DatePicker();
-        startTimeField = new TextField();
-        startTimeField.setPromptText("e.g. 09:00 AM");
-        endTimeField = new TextField();
-        endTimeField.setPromptText("e.g. 10:00 AM");
+        appointmentDatePicker.setMaxWidth(Double.MAX_VALUE);
+
+        // Same time format as RescheduleDialog, e.g. "09:00 AM"
+        startTimeBox = UiStyle.timeBox("Start time");
+        endTimeBox = UiStyle.timeBox("End time");
 
         reasonForVisitField = new TextField();
         reasonForVisitField.setPromptText("Reason for visit");
@@ -62,26 +61,53 @@ public class AppointmentDialog extends Dialog<ButtonType> {
         notesArea.setPromptText("Appointment notes...");
         notesArea.setPrefRowCount(2);
 
-        grid.add(new Label("Patient *:"), 0, 0);          grid.add(patientBox, 1, 0);
-        grid.add(new Label("Dentist *:"), 0, 1);          grid.add(dentistBox, 1, 1);
-        grid.add(new Label("Clinic Staff:"), 0, 2);       grid.add(staffBox, 1, 2);
-        grid.add(new Label("Appointment Date *:"), 0, 3); grid.add(appointmentDatePicker, 1, 3);
-        grid.add(new Label("Start Time *:"), 0, 4);       grid.add(startTimeField, 1, 4);
-        grid.add(new Label("End Time *:"), 0, 5);         grid.add(endTimeField, 1, 5);
-        grid.add(new Label("Reason for Visit *:"), 0, 6); grid.add(reasonForVisitField, 1, 6);
-        grid.add(new Label("Status *:"), 0, 7);           grid.add(appointmentStatusBox, 1, 7);
-        grid.add(new Label("Notes:"), 0, 8);              grid.add(notesArea, 1, 8);
+        UiStyle.addRow(grid, 0, "Patient *:", patientBox);
+        UiStyle.addRow(grid, 1, "Dentist *:", dentistBox);
+        UiStyle.addRow(grid, 2, "Clinic Staff:", staffBox);
+        UiStyle.addRow(grid, 3, "Appointment Date *:", appointmentDatePicker);
+        UiStyle.addRow(grid, 4, "Start Time *:", startTimeBox);
+        UiStyle.addRow(grid, 5, "End Time *:", endTimeBox);
+        UiStyle.addRow(grid, 6, "Reason for Visit *:", reasonForVisitField);
+        UiStyle.addRow(grid, 7, "Status *:", appointmentStatusBox);
+        UiStyle.addRow(grid, 8, "Notes:", notesArea);
 
         getDialogPane().setContent(grid);
+        UiStyle.styleDialog(this, saveBtnType);
     }
 
-    public ComboBox<String> getPatientBox() { return patientBox; }
-    public ComboBox<String> getDentistBox() { return dentistBox; }
-    public ComboBox<String> getStaffBox() { return staffBox; }
-    public DatePicker getAppointmentDatePicker() { return appointmentDatePicker; }
-    public TextField getStartTimeField() { return startTimeField; }
-    public TextField getEndTimeField() { return endTimeField; }
-    public TextField getReasonForVisitField() { return reasonForVisitField; }
-    public ComboBox<String> getAppointmentStatusBox() { return appointmentStatusBox; }
-    public TextArea getNotesArea() { return notesArea; }
+    // True when both times are picked and the end is after the start
+    public boolean hasValidTimeRange() {
+        return UiStyle.isValidTimeRange(startTimeBox.getValue(), endTimeBox.getValue());
+    }
+
+    public ButtonType getSaveBtnType() {
+        return saveBtnType;
+    }
+    public ComboBox<String> getPatientBox() {
+        return patientBox;
+
+    }
+    public ComboBox<String> getDentistBox() {
+        return dentistBox;
+    }
+    public ComboBox<String> getStaffBox() {
+        return staffBox; }
+    public DatePicker getAppointmentDatePicker() {
+        return appointmentDatePicker;
+    }
+    public ComboBox<String> getStartTimeBox() {
+        return startTimeBox;
+    }
+    public ComboBox<String> getEndTimeBox() {
+        return endTimeBox;
+    }
+    public TextField getReasonForVisitField() {
+        return reasonForVisitField;
+    }
+    public ComboBox<String> getAppointmentStatusBox() {
+        return appointmentStatusBox;
+    }
+    public TextArea getNotesArea() {
+        return notesArea;
+    }
 }
