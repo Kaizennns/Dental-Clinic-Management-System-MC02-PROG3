@@ -14,66 +14,88 @@ public class Patient extends Person {
     private String province;
     private String zipCode;
     private String bloodType;
+    private boolean isPregnant;
     private boolean isTakingBirthControl;
     private boolean isNursing;
     private String emergencyContactName;
     private String emergencyContactNumber;
     private double discountRate;
     private MedicalHistory medicalHistory;
-    private String guardianName;
     private ArrayList<Tooth> teeth;
 
+    // Constructor for NEW patients
     public Patient(int personID, String firstName, String middleName, String lastName,
-            String contactNumber, String email, LocalDate dateOfBirth, String sex,
-            String address, String city, String province, String zipCode,
-            String occupation, String bloodType, String guardianName,
-            String emergencyContactName, String emergencyContactNumber) {
+                   String contactNumber, String email, LocalDate dateOfBirth, String sex,
+                   String address, String city, String province, String zipCode,
+                   String occupation, String bloodType,
+                   String emergencyContactName, String emergencyContactNumber) {
+
+        this(personID, firstName, middleName, lastName, contactNumber, email,
+                dateOfBirth, sex, address, city, province, zipCode,
+                occupation, bloodType, emergencyContactName, emergencyContactNumber,
+                0, "", false, false, false, "");
+    }
+
+    // Overloaded constructor for EXISTING patients loaded from MySQL
+    public Patient(int personID, String firstName, String middleName, String lastName,
+                   String contactNumber, String email, LocalDate dateOfBirth, String sex,
+                   String address, String city, String province, String zipCode,
+                   String occupation, String bloodType,
+                   String emergencyContactName, String emergencyContactNumber,
+                   int medicalHistoryID, String familyMedicalHistory,
+                   boolean isSmoking, boolean isDrinkingAlcohol,
+                   boolean isPregnant, String additionalNotes) {
 
         super(personID, firstName, middleName, lastName, contactNumber, email,
                 dateOfBirth, sex);
 
         this.address = address;
         this.city = city;
-        this.zipCode = zipCode;
         this.province = province;
+        this.zipCode = zipCode;
         this.occupation = occupation;
         this.bloodType = bloodType;
-        this.guardianName = guardianName;
         this.emergencyContactName = emergencyContactName;
         this.emergencyContactNumber = emergencyContactNumber;
         this.discountRate = 0.0;
-        this.medicalHistory = new MedicalHistory();
+        this.isPregnant = isPregnant;
+
+        // Composition: MedicalHistory is instantiated directly inside Patient
+        this.medicalHistory = new MedicalHistory(
+                medicalHistoryID, familyMedicalHistory, isSmoking,
+                isDrinkingAlcohol, isPregnant, additionalNotes
+        );
+
         this.teeth = new ArrayList<>();
         populateTeeth();
     }
-
-    private void populateTeeth() {
-        for (int number = 1; number <= 32; number++) {
+    private void populateTeeth(){
+        for (int number = 1; number <= 32; number++){
             teeth.add(new Tooth(0, number, toothTypeFor(number)));
         }
     }
 
-    private ToothType toothTypeFor(int number) {
-        if (number < 1 || number > 32) {
+    private ToothType toothTypeFor(int number){
+        if (number < 1 || number > 32){
             throw new IllegalArgumentException("Tooth number must be between 1 and 32");
         }
 
         int position;
-        if (number <= 8) {
+        if (number <= 8){
             position = 9 - number;
-        } else if (number <= 16) {
+        } else if (number <= 16){
             position = number - 8;
-        } else if (number <= 24) {
+        } else if (number <= 24){
             position = 25 - number;
         } else {
             position = number - 24;
         }
 
-        if (position == 1 || position == 2) {
+        if (position == 1 || position == 2){
             return ToothType.INCISOR;
-        } else if (position == 3) {
+        } else if (position == 3){
             return ToothType.CANINE;
-        } else if (position == 4 || position == 5) {
+        } else if (position == 4 || position == 5){
             return ToothType.PREMOLAR;
         }
 
@@ -106,8 +128,8 @@ public class Patient extends Person {
         return bloodType;
     }
 
-    public String getGuardianName() {
-        return guardianName;
+    public boolean isPregnant() {
+        return isPregnant;
     }
 
     public boolean isTakingBirthControl() {
@@ -143,7 +165,7 @@ public class Patient extends Person {
         return null;
     }
 
-    public ArrayList<Tooth> getTeeth() {
+    public ArrayList <Tooth> getTeeth(){
         return new ArrayList<>(teeth); // returns a copy and not the original
     }
 
@@ -173,8 +195,8 @@ public class Patient extends Person {
         this.bloodType = bloodType;
     }
 
-    public void setGuardianName(String guardianName) {
-        this.guardianName = guardianName;
+    public void setPregnant(boolean pregnant) {
+        this.isPregnant = pregnant;
     }
 
     public void setTakingBirthControl(boolean takingBirthControl) {
@@ -201,5 +223,20 @@ public class Patient extends Person {
 
         this.discountRate = discountRate;
     }
+
+    public void setTeeth(ArrayList<Tooth> loadedTeeth) {
+        if (loadedTeeth == null || loadedTeeth.size() != 32) {
+            throw new IllegalArgumentException("A patient must have exactly 32 teeth.");
+        }
+        this.teeth = new ArrayList<>(loadedTeeth);
+    }
+
+    @Override
+    public String getRole(){
+        return "Patient";
+    }
+
+
+
 
 }

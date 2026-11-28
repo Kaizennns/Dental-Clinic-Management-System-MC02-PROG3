@@ -1,6 +1,11 @@
 package dentalclinic.model.actors;
 
+import dentalclinic.model.enums.AppointmentStatus;
+import dentalclinic.model.transactions.Appointment;
+
 import java.time.LocalDate;
+import java.time.LocalTime;
+import java.util.ArrayList;
 
 public class Dentist extends Person{
 
@@ -45,4 +50,37 @@ public class Dentist extends Person{
     public void setSpecialization(String specialization) {
         this.specialization = specialization;
     }
+
+    @Override
+    public String getRole() {
+        return "Dentist";
+    }
+
+    // Checks whether this dentist is available on the given date and time slot.
+    // 'appointmentToIgnore' excludes the appointment currently being edited (null when creating a new one).
+    public boolean isAvailable(LocalDate targetDate, LocalTime proposedStartTime, LocalTime proposedEndTime,
+                               ArrayList<Appointment> allAppointments, Appointment appointmentToIgnore) {
+
+        if (allAppointments == null){
+            return true;
+        }
+
+        for (Appointment existingAppointment : allAppointments) {
+            // Skip if its cancelled or if it is appointmentToIgnore
+            if (existingAppointment == appointmentToIgnore
+                    || existingAppointment.getAppointmentStatus() == AppointmentStatus.CANCELLED) {
+                continue;
+            }
+            // If it belongs to this dentist and is on targetDate, check if the time ranges overlap.
+            if (existingAppointment.getDentist() == this
+                    && existingAppointment.getAppointmentDate().equals(targetDate)
+                    && proposedStartTime.isBefore(existingAppointment.getEndTime())
+                    && existingAppointment.getStartTime().isBefore(proposedEndTime)) {
+                return false; // Overlaps with an active appointment
+            }
+        }
+        return true; // No conflicts found; the dentist is available
+    }
+
+
 }

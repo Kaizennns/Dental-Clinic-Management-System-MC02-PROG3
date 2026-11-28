@@ -1,10 +1,11 @@
 package dentalclinic.model.transactions;
 
-import dentalclinic.model.actors.Patient;
-import dentalclinic.model.actors.Dentist;
 import dentalclinic.model.actors.ClinicStaff;
+import dentalclinic.model.actors.Dentist;
+import dentalclinic.model.actors.Patient;
+import dentalclinic.model.enums.AppointmentStatus;
 
-import java.time.LocalDateTime;
+import java.time.LocalDate;
 import java.time.LocalTime;
 
 public class Appointment {
@@ -14,35 +15,31 @@ public class Appointment {
     private final Dentist dentist;
     private final ClinicStaff staff;
 
-    private LocalDateTime appointmentTime;
+    private LocalDate appointmentDate;
     private LocalTime startTime;
     private LocalTime endTime;
 
-    private String appointmentStatus;
+    private AppointmentStatus appointmentStatus;
     private String reasonForVisit;
     private String notes;
-
-    private final LocalDateTime createdAt;
 
     public Appointment(
             int appointmentID,
             Patient patient,
             Dentist dentist,
             ClinicStaff staff,
-            LocalDateTime appointmentTime,
+            LocalDate appointmentDate,
             LocalTime startTime,
             LocalTime endTime,
-            String appointmentStatus,
+            AppointmentStatus appointmentStatus,
             String reasonForVisit,
-            String notes,
-            LocalDateTime createdAt) {
+            String notes) {
         validateAppointment(
                 appointmentID,
                 patient,
                 dentist,
-                appointmentTime,
-                appointmentStatus,
-                createdAt);
+                appointmentDate,
+                appointmentStatus);
         validateAppointmentTime(startTime, endTime);
 
         this.appointmentID = appointmentID;
@@ -50,16 +47,13 @@ public class Appointment {
         this.dentist = dentist;
         this.staff = staff;
 
-        this.appointmentTime = appointmentTime;
+        this.appointmentDate = appointmentDate;
         this.startTime = startTime;
         this.endTime = endTime;
 
         this.appointmentStatus = appointmentStatus;
         this.reasonForVisit = reasonForVisit;
         this.notes = notes;
-
-        this.createdAt = createdAt;
-
     }
 
     public int getAppointmentID() {
@@ -78,8 +72,8 @@ public class Appointment {
         return staff;
     }
 
-    public LocalDateTime getAppointmentTime() {
-        return appointmentTime;
+    public LocalDate getAppointmentDate() {
+        return appointmentDate;
     }
 
     public LocalTime getStartTime() {
@@ -90,7 +84,7 @@ public class Appointment {
         return endTime;
     }
 
-    public String getAppointmentStatus() {
+    public AppointmentStatus getAppointmentStatus() {
         return appointmentStatus;
     }
 
@@ -102,20 +96,15 @@ public class Appointment {
         return notes;
     }
 
-    public LocalDateTime getCreatedAt() {
-        return createdAt;
-    }
-
-    public void setAppointmentTime(LocalDateTime appointmentTime) {
+    public void setAppointmentDate(LocalDate appointmentDate) {
         validateAppointment(
                 appointmentID,
                 patient,
                 dentist,
-                appointmentTime,
-                appointmentStatus,
-                createdAt);
+                appointmentDate,
+                appointmentStatus);
 
-        this.appointmentTime = appointmentTime;
+        this.appointmentDate = appointmentDate;
     }
 
     public void setStartTime(LocalTime startTime) {
@@ -128,14 +117,13 @@ public class Appointment {
         this.endTime = endTime;
     }
 
-    public void setAppointmentStatus(String appointmentStatus) {
+    public void setAppointmentStatus(AppointmentStatus appointmentStatus) {
         validateAppointment(
                 appointmentID,
                 patient,
                 dentist,
-                appointmentTime,
-                appointmentStatus,
-                createdAt);
+                appointmentDate,
+                appointmentStatus);
 
         this.appointmentStatus = appointmentStatus;
     }
@@ -152,9 +140,8 @@ public class Appointment {
             int appointmentID,
             Patient patient,
             Dentist dentist,
-            LocalDateTime appointmentTime,
-            String appointmentStatus,
-            LocalDateTime createdAt) {
+            LocalDate appointmentDate,
+            AppointmentStatus appointmentStatus) {
 
         if (appointmentID <= 0) {
             throw new IllegalArgumentException("Appointment ID must be positive.");
@@ -168,26 +155,34 @@ public class Appointment {
             throw new IllegalArgumentException("Dentist is required.");
         }
 
-        if (appointmentTime == null) {
-            throw new IllegalArgumentException("Appointment time is required.");
+        if (appointmentDate == null) {
+            throw new IllegalArgumentException("Appointment date is required.");
         }
 
-        if (appointmentStatus == null || appointmentStatus.isBlank()) {
+        if (appointmentStatus == null) {
             throw new IllegalArgumentException("Appointment status is required.");
         }
-
-        if (createdAt == null) {
-            throw new IllegalArgumentException("Creation date is required.");
-        }
-
     }
 
     private void validateAppointmentTime(LocalTime startTime, LocalTime endTime) {
-
         if (startTime != null && endTime != null && !endTime.isAfter(startTime)) {
             throw new IllegalArgumentException(
                     "End time must be later than start time.");
         }
     }
 
+    public boolean overlapsWith(LocalDate targetDate, LocalTime proposedStart, LocalTime proposedEnd) {
+        // Ignore cancelled bookings (they free up the slot) and guard against incomplete input arguments
+        if (this.appointmentStatus == AppointmentStatus.CANCELLED || targetDate == null || proposedStart == null || proposedEnd == null) {
+            return false;
+        }
+
+        // Bookings on different calendar dates cannot collide
+        if (!this.appointmentDate.equals(targetDate)) {
+            return false;
+        }
+
+        return proposedStart.isBefore(this.endTime) && proposedEnd.isAfter(this.startTime);
+    }
 }
+

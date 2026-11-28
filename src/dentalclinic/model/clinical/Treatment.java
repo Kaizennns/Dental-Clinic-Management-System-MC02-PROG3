@@ -16,6 +16,7 @@ public abstract class Treatment implements Billable {
     private String treatmentDescription;
     private String notes;
 
+
     // Protected because we have an abstract parent
     // Constructor 1: without notes
     protected Treatment(int treatmentID, String treatmentName, LocalDate treatmentDate,
@@ -74,7 +75,7 @@ public abstract class Treatment implements Billable {
         return notes;
     }
 
-    // ---- Setters (with validation)
+    // ---- Setters --- (with validation)
 
     public void setTreatmentName(String treatmentName) {
         if (treatmentName == null || treatmentName.isBlank()) {

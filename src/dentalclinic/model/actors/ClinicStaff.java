@@ -2,7 +2,7 @@ package dentalclinic.model.actors;
 
 import java.time.LocalDate;
 
-public class ClinicStaff extends Person {
+public class ClinicStaff extends Person{
 
     private LocalDate hiredate;
     private String role;
@@ -18,7 +18,8 @@ public class ClinicStaff extends Person {
             LocalDate dateOfBirth,
             String sex,
             LocalDate hiredate,
-            String role) {
+            String role
+    ) {
 
         super(personID, firstName, middleName, lastName, contactNumber, email, dateOfBirth, sex);
         this.hiredate = hiredate;
@@ -26,31 +27,36 @@ public class ClinicStaff extends Person {
     }
 
     // --- GETTERS ---
-    public LocalDate getHiredate() {
+    public LocalDate getHiredate(){
         return hiredate;
     }
 
-    public String getRole() {
+    @Override
+    public String getRole(){
         return role;
     }
 
+
     // --- SETTERS ---
-    public void setHiredate(LocalDate hiredate) {
-        if (hiredate == null) {
+    public void setHiredate(LocalDate hiredate){
+        if (hiredate == null){
             throw new IllegalArgumentException("Hire date is required");
         }
 
-        if (hiredate.isAfter(LocalDate.now())) {
+        if (hiredate.isAfter(LocalDate.now())){
             throw new IllegalArgumentException("Hire date cannot be in the future");
         }
-        this.hiredate = hiredate;
     }
 
-    public void setRole(String role) {
-        if (role == null || role.isBlank()) {
+    public void setRole(String role){
+        if (role == null || role.isBlank()){
             throw new IllegalArgumentException("Role is required");
         }
         this.role = role;
     }
+
+
+
+
 
 }
