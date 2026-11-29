@@ -242,6 +242,7 @@ CREATE TABLE medicalcondition (
                                   medicalConditionID  INT AUTO_INCREMENT PRIMARY KEY,
                                   medicalHistoryID    INT          NOT NULL,
                                   conditionName       VARCHAR(100) NOT NULL,
+                                  severity            VARCHAR(30),
                                   diagnosisDate       DATE,
                                   conditionStatus     VARCHAR(30),
                                   notes               TEXT,
