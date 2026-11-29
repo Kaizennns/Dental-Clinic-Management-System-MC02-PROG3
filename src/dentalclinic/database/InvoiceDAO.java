@@ -1,9 +1,9 @@
-package dentalclinic.dao;
+package dentalclinic.database;
 
-import dentalclinic.database.DatabaseConnection;
 import dentalclinic.model.actors.Dentist;
 import dentalclinic.model.actors.Patient;
 import dentalclinic.model.clinical.DentalRecord;
+import dentalclinic.model.enums.InvoiceStatus;
 import dentalclinic.model.enums.VisitType;
 import dentalclinic.model.transactions.Invoice;
 
@@ -40,7 +40,7 @@ public class InvoiceDAO {
             psmt.setDouble(5, invoice.getDiscountPercentage());
             psmt.setDouble(6, invoice.getDiscountAmount());
             psmt.setDouble(7, invoice.getTotalAmount());
-            psmt.setString(8, invoice.getInvoiceStatus());
+            psmt.setString(8, invoice.getInvoiceStatus().name());
 
             if (invoice.getDueDate() != null) {
                 psmt.setDate(9, java.sql.Date.valueOf(invoice.getDueDate()));
@@ -65,7 +65,7 @@ public class InvoiceDAO {
     public ArrayList<Invoice> getAllInvoices() throws SQLException {
         Connection connection = null;
         PreparedStatement psmt = null;
-        ResultSet rs = null;
+        ResultSet resultSet = null;
         ArrayList<Invoice> list = new ArrayList<>();
 
         String query = "SELECT i.*, " +
@@ -88,69 +88,69 @@ public class InvoiceDAO {
         try {
             connection = DatabaseConnection.getConnection();
             psmt = connection.prepareStatement(query);
-            rs = psmt.executeQuery();
+            resultSet = psmt.executeQuery();
 
-            while (rs.next()) {
-                java.sql.Date pDobSql = rs.getDate("p_dob");
+            while (resultSet.next()) {
+                java.sql.Date pDobSql = resultSet.getDate("p_dob");
                 Patient patient = new Patient(
-                        rs.getInt("patientID"),
-                        rs.getString("p_first"),
-                        rs.getString("p_mid"),
-                        rs.getString("p_last"),
-                        rs.getString("p_contact"),
-                        rs.getString("p_email"),
+                        resultSet.getInt("patientID"),
+                        resultSet.getString("p_first"),
+                        resultSet.getString("p_mid"),
+                        resultSet.getString("p_last"),
+                        resultSet.getString("p_contact"),
+                        resultSet.getString("p_email"),
                         (pDobSql != null) ? pDobSql.toLocalDate() : null,
-                        rs.getString("p_sex"),
-                        rs.getString("p_addr"),
-                        rs.getString("p_city"),
-                        rs.getString("p_prov"),
-                        rs.getString("p_zip"),
-                        rs.getString("p_occ"),
-                        rs.getString("p_blood"),
-                        rs.getString("p_ec_name"),
-                        rs.getString("p_ec_num")
+                        resultSet.getString("p_sex"),
+                        resultSet.getString("p_addr"),
+                        resultSet.getString("p_city"),
+                        resultSet.getString("p_prov"),
+                        resultSet.getString("p_zip"),
+                        resultSet.getString("p_occ"),
+                        resultSet.getString("p_blood"),
+                        resultSet.getString("p_ec_name"),
+                        resultSet.getString("p_ec_num")
                 );
 
-                java.sql.Date dDobSql = rs.getDate("d_dob");
+                java.sql.Date dDobSql = resultSet.getDate("d_dob");
                 Dentist dentist = new Dentist(
-                        rs.getInt("dentistID"),
-                        rs.getString("d_first"),
-                        rs.getString("d_mid"),
-                        rs.getString("d_last"),
-                        rs.getString("d_contact"),
-                        rs.getString("d_email"),
+                        resultSet.getInt("dentistID"),
+                        resultSet.getString("d_first"),
+                        resultSet.getString("d_mid"),
+                        resultSet.getString("d_last"),
+                        resultSet.getString("d_contact"),
+                        resultSet.getString("d_email"),
                         (dDobSql != null) ? dDobSql.toLocalDate() : null,
-                        rs.getString("d_sex"),
-                        rs.getString("licenseNumber"),
-                        rs.getString("specialization")
+                        resultSet.getString("d_sex"),
+                        resultSet.getString("licenseNumber"),
+                        resultSet.getString("specialization")
                 );
 
                 DentalRecord record = new DentalRecord(
-                        rs.getInt("recordID"),
+                        resultSet.getInt("recordID"),
                         patient,
                         dentist,
-                        rs.getString("bloodPressure"),
-                        VisitType.valueOf(rs.getString("visitType").toUpperCase()),
-                        rs.getString("clinicalNotes")
+                        resultSet.getString("bloodPressure"),
+                        VisitType.valueOf(resultSet.getString("visitType").toUpperCase()),
+                        resultSet.getString("clinicalNotes")
                 );
 
-                java.sql.Date dueSql = rs.getDate("dueDate");
+                java.sql.Date dueSql = resultSet.getDate("dueDate");
                 LocalDate dueDate = (dueSql != null) ? dueSql.toLocalDate() : null;
 
                 Invoice invoice = new Invoice(
-                        rs.getInt("invoiceID"),
+                        resultSet.getInt("invoiceID"),
                         patient,
                         record,
-                        rs.getDate("invoiceDate").toLocalDate(),
-                        rs.getDouble("subtotal"),
-                        rs.getDouble("discountPercentage"),
-                        rs.getString("invoiceStatus"),
+                        resultSet.getDate("invoiceDate").toLocalDate(),
+                        resultSet.getDouble("subtotal"),
+                        resultSet.getDouble("discountPercentage"),
+                        InvoiceStatus.fromDb(resultSet.getString("invoiceStatus")),
                         dueDate
                 );
                 list.add(invoice);
             }
         } finally {
-            if (rs != null) rs.close();
+            if (resultSet != null) resultSet.close();
             if (psmt != null) psmt.close();
             if (connection != null) connection.close();
         }
@@ -174,7 +174,7 @@ public class InvoiceDAO {
             psmt.setDouble(2, invoice.getDiscountPercentage());
             psmt.setDouble(3, invoice.getDiscountAmount());
             psmt.setDouble(4, invoice.getTotalAmount());
-            psmt.setString(5, invoice.getInvoiceStatus());
+            psmt.setString(5, invoice.getInvoiceStatus().name());
 
             if (invoice.getDueDate() != null) {
                 psmt.setDate(6, java.sql.Date.valueOf(invoice.getDueDate()));

@@ -4,10 +4,16 @@ import dentalclinic.model.interfaces.Billable;
 import dentalclinic.model.enums.TreatmentStatus;
 
 import java.time.LocalDate;
+import java.util.ArrayList;
 
 // This is Abstract which means you cannot instantiate objects from it directly
 // or call its constructor directly
 public abstract class Treatment implements Billable {
+
+    // Positions of the type-specific columns in the treatment table:
+    // 0 restorationClass, 1 withBase, 2 cleaningType, 3 hasNicotineStains,
+    // 4 extractionCategory, 5 extraAnesthesiaCount, 6 requiresSuturing
+    public static final int SUBTYPE_COLUMN_COUNT = 7;
 
     private final int treatmentID;
     private String treatmentName;
@@ -16,17 +22,19 @@ public abstract class Treatment implements Billable {
     private String treatmentDescription;
     private String notes;
 
+    private ArrayList<Tooth> treatedTeeth = new ArrayList<>();
+
 
     // Protected because we have an abstract parent
     // Constructor 1: without notes
     protected Treatment(int treatmentID, String treatmentName, LocalDate treatmentDate,
-            String treatmentDescription) {
+                        String treatmentDescription) {
         this(treatmentID, treatmentName, treatmentDate, treatmentDescription, "");
     }
 
     // Constructor 2: with notes
     protected Treatment(int treatmentID, String treatmentName, LocalDate treatmentDate,
-            String treatmentDescription, String notes) {
+                        String treatmentDescription, String notes) {
         this.treatmentID = treatmentID;
         this.treatmentName = treatmentName;
         this.treatmentDate = treatmentDate;
@@ -36,8 +44,22 @@ public abstract class Treatment implements Billable {
     }
 
     public abstract double computeCost();
-
     public abstract String getTypeName();
+
+    // Each subclass returns its own values in the column positions listed above.
+    // Columns that belong to other subtypes stay null. This lets the DAO save any
+    // treatment through the parent type, with no instanceof.
+    public abstract Object[] getSubtypeColumnValues();
+
+    public void addTooth(Tooth tooth) {
+        if (tooth == null) {
+            throw new IllegalArgumentException("Tooth is required.");
+        }
+        if (treatedTeeth.contains(tooth)) {
+            throw new IllegalArgumentException("This tooth is already part of this treatment.");
+        }
+        treatedTeeth.add(tooth);
+    }
 
     // --- Billable ---
     @Override
@@ -75,6 +97,10 @@ public abstract class Treatment implements Billable {
         return notes;
     }
 
+    public ArrayList<Tooth> getTreatedTeeth() {
+        return new ArrayList<>(treatedTeeth);   // a copy, never the original list
+    }
+
     // ---- Setters --- (with validation)
 
     public void setTreatmentName(String treatmentName) {
@@ -105,5 +131,4 @@ public abstract class Treatment implements Billable {
     public void setNotes(String notes) {
         this.notes = notes;
     }
-
 }

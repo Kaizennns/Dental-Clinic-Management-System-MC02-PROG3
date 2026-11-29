@@ -2,11 +2,15 @@ package dentalclinic.model.transactions;
 
 import dentalclinic.model.actors.Patient;
 import dentalclinic.model.clinical.DentalRecord;
+import dentalclinic.model.enums.InvoiceStatus;
+import dentalclinic.model.interfaces.Billable;
 import dentalclinic.model.interfaces.Discountable;
 
 import java.time.LocalDate;
 
-public class Invoice extends Transaction implements Discountable {
+// Implements Billable (also implemented by Treatment, a different hierarchy)
+// and Discountable, so the shared-interface requirement is met.
+public class Invoice extends Transaction implements Discountable, Billable {
 
     private final Patient patient;
     private final DentalRecord dentalRecord;
@@ -15,7 +19,7 @@ public class Invoice extends Transaction implements Discountable {
     private double discountPercentage;
     private double discountAmount;
     private double totalAmount;
-    private String invoiceStatus;
+    private InvoiceStatus invoiceStatus;
     private LocalDate dueDate;
 
     public Invoice(
@@ -25,7 +29,7 @@ public class Invoice extends Transaction implements Discountable {
             LocalDate invoiceDate,
             double subtotal,
             double discountPercentage,
-            String invoiceStatus,
+            InvoiceStatus invoiceStatus,
             LocalDate dueDate) {
 
         super(invoiceID, invoiceDate);
@@ -52,6 +56,27 @@ public class Invoice extends Transaction implements Discountable {
         return totalAmount;
     }
 
+    // --- Billable ---
+    @Override
+    public double getCost() {
+        return totalAmount;
+    }
+
+    @Override
+    public String getBillLabel() {
+        return "Invoice #" + getTransactionID();
+    }
+
+    // Amount still owed, given how much has already been paid
+    public double computeBalance(double totalPaid) {
+        return Math.max(0, totalAmount - totalPaid);
+    }
+
+    // Business rule helper: true when a new payment would push the total paid above the invoice total
+    public boolean isOverpayment(double newPayment, double totalPaid) {
+        return newPayment > computeBalance(totalPaid) + 0.005; // small tolerance for rounding
+    }
+
     public Patient getPatient() {
         return patient;
     }
@@ -68,6 +93,7 @@ public class Invoice extends Transaction implements Discountable {
         return discountPercentage;
     }
 
+    @Override
     public double getDiscountAmount() {
         return discountAmount;
     }
@@ -76,7 +102,7 @@ public class Invoice extends Transaction implements Discountable {
         return totalAmount;
     }
 
-    public String getInvoiceStatus() {
+    public InvoiceStatus getInvoiceStatus() {
         return invoiceStatus;
     }
 
@@ -114,7 +140,7 @@ public class Invoice extends Transaction implements Discountable {
         this.totalAmount = subtotal - this.discountAmount;
     }
 
-    public void setInvoiceStatus(String invoiceStatus) {
+    public void setInvoiceStatus(InvoiceStatus invoiceStatus) {
 
         validateInvoice(
                 patient,
@@ -145,7 +171,7 @@ public class Invoice extends Transaction implements Discountable {
             DentalRecord dentalRecord,
             double subtotal,
             double discountPercentage,
-            String invoiceStatus,
+            InvoiceStatus invoiceStatus,
             LocalDate dueDate) {
 
         if (patient == null) {
@@ -166,10 +192,9 @@ public class Invoice extends Transaction implements Discountable {
             throw new IllegalArgumentException("Discount percentage must be between 0 and 100.");
         }
 
-        if (invoiceStatus == null || invoiceStatus.isBlank()) {
-            throw new IllegalArgumentException("Invoice status cannot be empty.");
+        if (invoiceStatus == null) {
+            throw new IllegalArgumentException("Invoice status is required.");
         }
-
     }
 
     @Override

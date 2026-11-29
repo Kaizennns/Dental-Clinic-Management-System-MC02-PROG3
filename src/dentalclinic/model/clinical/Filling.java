@@ -57,6 +57,14 @@ public class Filling extends Treatment {
         return "Filling";
     }
 
+    @Override
+    public Object[] getSubtypeColumnValues() {
+        Object[] values = new Object[SUBTYPE_COLUMN_COUNT];
+        values[0] = restorationClass.name();
+        values[1] = withBase;
+        return values;
+    }
+
     // --- Getters & Setters ---
     public RestorationClass getRestorationClass() {
         return restorationClass;

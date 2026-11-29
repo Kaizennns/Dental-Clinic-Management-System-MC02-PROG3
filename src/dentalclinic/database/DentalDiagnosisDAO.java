@@ -1,5 +1,4 @@
-package dentalclinic.dao;
-
+package dentalclinic.database;
 import dentalclinic.database.DatabaseConnection;
 import dentalclinic.model.clinical.DentalDiagnosis;
 import dentalclinic.model.enums.DiagnosisStatus;

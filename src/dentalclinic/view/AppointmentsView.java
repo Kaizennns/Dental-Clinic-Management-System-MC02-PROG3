@@ -1,9 +1,11 @@
 package dentalclinic.view;
 
+import dentalclinic.model.enums.AppointmentStatus;   // CHANGED (new import)
 import javafx.geometry.Pos;
 import javafx.scene.control.*;
 import javafx.scene.layout.*;
 
+import java.util.Arrays;                              // CHANGED (new import)
 import java.util.function.Consumer;
 
 // Shows the clinic's appointments schedule
@@ -45,8 +47,9 @@ public class AppointmentsView {
         searchField = UiStyle.searchField("Search appointments");
         HBox.setHgrow(searchField, Priority.ALWAYS);
 
+        // CHANGED: filter options come from the enum
         statusFilter = UiStyle.filterBox("All statuses",
-                "Pending", "Confirmed", "In Progress", "Completed", "Cancelled", "No-Show");
+                Arrays.stream(AppointmentStatus.values()).map(Enum::name).toArray(String[]::new));
 
         searchRow.getChildren().addAll(searchField, statusFilter);
 

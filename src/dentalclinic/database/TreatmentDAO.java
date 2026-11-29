@@ -1,7 +1,12 @@
-package dentalclinic.dao;
+package dentalclinic.database;
 
-import dentalclinic.database.DatabaseConnection;
+import dentalclinic.model.clinical.Cleaning;
+import dentalclinic.model.clinical.Extraction;
+import dentalclinic.model.clinical.Filling;
 import dentalclinic.model.clinical.Treatment;
+import dentalclinic.model.enums.CleaningType;
+import dentalclinic.model.enums.ExtractionCategory;
+import dentalclinic.model.enums.RestorationClass;
 import dentalclinic.model.enums.TreatmentStatus;
 
 import java.sql.*;
@@ -22,8 +27,10 @@ public class TreatmentDAO {
 
         String query = "INSERT INTO treatment (" +
                 "recordID, treatmentName, treatmentType, treatmentStatus, treatmentDate, " +
-                "treatmentDescription, cost, notes" +
-                ") VALUES (?, ?, ?, ?, ?, ?, ?, ?);";
+                "treatmentDescription, cost, notes, " +
+                "restorationClass, withBase, cleaningType, hasNicotineStains, " +
+                "extractionCategory, extraAnesthesiaCount, requiresSuturing" +
+                ") VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?);";
 
         try {
             connection = DatabaseConnection.getConnection();
@@ -44,6 +51,9 @@ public class TreatmentDAO {
             psmt.setString(6, treatment.getTreatmentDescription());
             psmt.setDouble(7, treatment.getCost());
             psmt.setString(8, treatment.getNotes());
+
+            // Parameters 9 to 15 are the columns that belong to one specific treatment type
+            bindSubtypeFields(psmt, 9, treatment);
 
             if (psmt.executeUpdate() > 0) {
                 resultSet = psmt.getGeneratedKeys();
@@ -68,7 +78,7 @@ public class TreatmentDAO {
     public ArrayList<Treatment> getTreatmentsByRecordId(int recordID) throws SQLException {
         Connection connection = null;
         PreparedStatement psmt = null;
-        ResultSet rs = null;
+        ResultSet resultSet = null;
         ArrayList<Treatment> list = new ArrayList<>();
 
         String query = "SELECT * FROM treatment WHERE recordID = ? ORDER BY treatmentDate DESC;";
@@ -77,42 +87,39 @@ public class TreatmentDAO {
             connection = DatabaseConnection.getConnection();
             psmt = connection.prepareStatement(query);
             psmt.setInt(1, recordID);
-            rs = psmt.executeQuery();
+            resultSet = psmt.executeQuery();
 
-            while (rs.next()) {
-                int id = rs.getInt("treatmentID");
-                String name = rs.getString("treatmentName");
-                String typeName = rs.getString("treatmentType");
-
-                java.sql.Date dateSql = rs.getDate("treatmentDate");
+            while (resultSet.next()) {
+                java.sql.Date dateSql = resultSet.getDate("treatmentDate");
                 LocalDate date = (dateSql != null) ? dateSql.toLocalDate() : LocalDate.now();
 
-                String desc = rs.getString("treatmentDescription");
-                String notes = rs.getString("notes");
-                double savedCost = rs.getDouble("cost");
-
-                String statusStr = rs.getString("treatmentStatus");
+                String statusStr = resultSet.getString("treatmentStatus");
                 TreatmentStatus status = (statusStr != null && !statusStr.isBlank())
                         ? TreatmentStatus.valueOf(statusStr.trim().toUpperCase())
                         : TreatmentStatus.PLANNED;
 
-                Treatment t = new Treatment(id, name, date, desc, notes) {
-                    @Override
-                    public double computeCost() {
-                        return savedCost;
-                    }
+                Treatment treatment = buildTreatment(
+                        resultSet.getInt("treatmentID"),
+                        resultSet.getString("treatmentName"),
+                        resultSet.getString("treatmentType"),
+                        date,
+                        resultSet.getString("treatmentDescription"),
+                        resultSet.getString("notes"),
+                        status,
+                        resultSet.getDouble("cost"),
+                        resultSet.getString("restorationClass"),
+                        getNullableBoolean(resultSet, "withBase"),
+                        resultSet.getString("cleaningType"),
+                        getNullableBoolean(resultSet, "hasNicotineStains"),
+                        resultSet.getString("extractionCategory"),
+                        getNullableInt(resultSet, "extraAnesthesiaCount"),
+                        getNullableBoolean(resultSet, "requiresSuturing"));
 
-                    @Override
-                    public String getTypeName() {
-                        return (typeName != null) ? typeName : "General";
-                    }
-                };
-                t.setTreatmentStatus(status);
-                list.add(t);
+                list.add(treatment);
             }
         } finally {
-            if (rs != null) {
-                rs.close();
+            if (resultSet != null) {
+                resultSet.close();
             }
             if (psmt != null) {
                 psmt.close();
@@ -134,7 +141,9 @@ public class TreatmentDAO {
 
         String query = "UPDATE treatment SET " +
                 "treatmentName = ?, treatmentStatus = ?, treatmentDate = ?, " +
-                "treatmentDescription = ?, cost = ?, notes = ? " +
+                "treatmentDescription = ?, cost = ?, notes = ?, " +
+                "restorationClass = ?, withBase = ?, cleaningType = ?, hasNicotineStains = ?, " +
+                "extractionCategory = ?, extraAnesthesiaCount = ?, requiresSuturing = ? " +
                 "WHERE treatmentID = ?;";
 
         try {
@@ -154,7 +163,11 @@ public class TreatmentDAO {
             psmt.setString(4, treatment.getTreatmentDescription());
             psmt.setDouble(5, treatment.getCost());
             psmt.setString(6, treatment.getNotes());
-            psmt.setInt(7, treatment.getTreatmentID());
+
+            // Parameters 7 to 13 are the type-specific columns
+            bindSubtypeFields(psmt, 7, treatment);
+
+            psmt.setInt(14, treatment.getTreatmentID());
 
             return psmt.executeUpdate() > 0;
         } finally {
@@ -208,5 +221,81 @@ public class TreatmentDAO {
                 connection.close();
             }
         }
+    }
+
+    // Each Treatment supplies its own type-specific column values,
+    // so this method never needs to check which subclass it was given.
+    private void bindSubtypeFields(PreparedStatement psmt, int start, Treatment treatment) throws SQLException {
+        Object[] values = treatment.getSubtypeColumnValues(); // polymorphic call
+
+        for (int columnIndex = 0; columnIndex < Treatment.SUBTYPE_COLUMN_COUNT; columnIndex++) {
+            psmt.setObject(start + columnIndex, values[columnIndex]); // a null value is stored as SQL NULL
+        }
+    }
+
+    // Rebuilds the right Treatment subclass from one database row.
+    // Choosing which class to construct from the stored type name is fine; the cost is still
+    // computed by the subclass itself (computeCost), not by a switch.
+    // Old rows saved before the type-specific columns existed fall back to a plain Treatment
+    // that only knows its saved cost, so nothing crashes.
+    static Treatment buildTreatment(int id, String name, String typeName, LocalDate date,
+                                    String description, String notes, TreatmentStatus status,
+                                    double savedCost,
+                                    String restorationClass, Boolean withBase,
+                                    String cleaningType, Boolean hasNicotineStains,
+                                    String extractionCategory, Integer extraAnesthesiaCount,
+                                    Boolean requiresSuturing) {
+
+        Treatment treatment = null;
+
+        if ("Filling".equals(typeName) && restorationClass != null) {
+            treatment = new Filling(id, name, date, description, notes,
+                    RestorationClass.valueOf(restorationClass.trim().toUpperCase()),
+                    Boolean.TRUE.equals(withBase));
+
+        } else if ("Cleaning".equals(typeName) && cleaningType != null) {
+            treatment = new Cleaning(id, name, date, description, notes,
+                    CleaningType.valueOf(cleaningType.trim().toUpperCase()),
+                    Boolean.TRUE.equals(hasNicotineStains));
+
+        } else if ("Extraction".equals(typeName) && extractionCategory != null) {
+            treatment = new Extraction(id, name, date, description, notes,
+                    ExtractionCategory.valueOf(extractionCategory.trim().toUpperCase()),
+                    extraAnesthesiaCount != null ? extraAnesthesiaCount : 0,
+                    Boolean.TRUE.equals(requiresSuturing));
+        }
+
+        if (treatment == null) {
+            final String fallbackType = (typeName != null) ? typeName : "General";
+            treatment = new Treatment(id, name, date, description, notes) {
+                @Override
+                public double computeCost() {
+                    return savedCost;
+                }
+
+                @Override
+                public String getTypeName() {
+                    return fallbackType;
+                }
+
+                @Override
+                public Object[] getSubtypeColumnValues() {
+                    return new Object[SUBTYPE_COLUMN_COUNT]; // fallback type has no type-specific columns
+                }
+            };
+        }
+
+        treatment.setTreatmentStatus(status);
+        return treatment;
+    }
+
+    private Boolean getNullableBoolean(ResultSet resultSet, String column) throws SQLException {
+        boolean value = resultSet.getBoolean(column);
+        return resultSet.wasNull() ? null : value;
+    }
+
+    private Integer getNullableInt(ResultSet resultSet, String column) throws SQLException {
+        int value = resultSet.getInt(column);
+        return resultSet.wasNull() ? null : value;
     }
 }

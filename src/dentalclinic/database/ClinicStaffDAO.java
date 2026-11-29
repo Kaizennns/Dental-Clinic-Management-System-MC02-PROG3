@@ -1,6 +1,5 @@
-package dentalclinic.dao;
+package dentalclinic.database;
 
-import dentalclinic.database.DatabaseConnection;
 import dentalclinic.model.actors.ClinicStaff;
 
 import java.sql.*;
@@ -9,7 +8,13 @@ import java.util.ArrayList;
 
 public class ClinicStaffDAO {
 
+    // Saves a new clinic staff member as a row in the clinicstaff table
+    // Returns the staffID that MySQL generated, or -1 if no ID came back
     public int insert(ClinicStaff staff) throws SQLException {
+        if (staff == null) {
+            throw new IllegalArgumentException("Staff cannot be null.");
+        }
+
         Connection connection = null;
         PreparedStatement psmt = null;
         ResultSet resultSet = null;
@@ -59,7 +64,7 @@ public class ClinicStaffDAO {
             if (psmt != null) {
                 psmt.close();
             }
-            if (connection != null){
+            if (connection != null) {
                 connection.close();
             }
         }

@@ -34,34 +34,47 @@ public class AppointmentDAO {
             psmt = connection.prepareStatement(query);
             resultSet = psmt.executeQuery();
 
-            while (resultSet.next()){
+            while (resultSet.next()) {
 
-                // Read columns from the current row using by the column names
                 int appointmentID = resultSet.getInt("appointmentID");
 
-                Patient patient = findPatient(patients, resultSet.getInt("patientID"));
-                Dentist dentist = findDentist(dentists, resultSet.getInt("dentistID"));
-                ClinicStaff staff = findStaff(staffs, resultSet.getInt("staffID"));
+                // One bad row must not stop the whole list from loading
+                try {
+                    Patient patient = findPatient(patients, resultSet.getInt("patientID"));
+                    Dentist dentist = findDentist(dentists, resultSet.getInt("dentistID"));
 
-                LocalDate date = resultSet.getDate("appointmentDate").toLocalDate();
-                LocalTime startTime = resultSet.getTime("startTime").toLocalTime();
-                LocalTime endTime = resultSet.getTime("endTime").toLocalTime();
+                    // Staff is optional: getInt returns 0 for SQL NULL, and findStaff then returns null
+                    ClinicStaff staff = findStaff(staffs, resultSet.getInt("staffID"));
 
-                String reasonForVisit = resultSet.getString("reasonForVisit");
-                String notes = resultSet.getString("notes"); // can be null
-                AppointmentStatus appointmentStatus = AppointmentStatus.valueOf(
-                            resultSet.getString("appointmentStatus").toUpperCase());
+                    java.sql.Date sqlDate = resultSet.getDate("appointmentDate");
+                    java.sql.Time sqlStart = resultSet.getTime("startTime");
+                    java.sql.Time sqlEnd = resultSet.getTime("endTime");
 
-                appointments.add(new Appointment(appointmentID,
-                                                 patient,
-                                                 dentist,
-                                                 staff,
-                                                 date,
-                                                 startTime,
-                                                 endTime,
-                                                 appointmentStatus,
-                                                 reasonForVisit,
-                                                 notes));
+                    if (patient == null || dentist == null
+                            || sqlDate == null || sqlStart == null || sqlEnd == null) {
+                        System.err.println("Skipping appointment " + appointmentID
+                                + ": missing patient, dentist, date or time.");
+                        continue;
+                    }
+
+                    AppointmentStatus appointmentStatus = AppointmentStatus.valueOf(
+                            resultSet.getString("appointmentStatus").trim().toUpperCase());
+
+                    appointments.add(new Appointment(appointmentID,
+                            patient,
+                            dentist,
+                            staff,
+                            sqlDate.toLocalDate(),
+                            sqlStart.toLocalTime(),
+                            sqlEnd.toLocalTime(),
+                            appointmentStatus,
+                            resultSet.getString("reasonForVisit"),
+                            resultSet.getString("notes")));
+
+                } catch (IllegalArgumentException | NullPointerException exception) {
+                    // Bad data in one row (unknown status text, end before start, and so on)
+                    System.err.println("Skipping appointment " + appointmentID + ": " + exception.getMessage());
+                }
             }
         } finally {
             if (resultSet != null){

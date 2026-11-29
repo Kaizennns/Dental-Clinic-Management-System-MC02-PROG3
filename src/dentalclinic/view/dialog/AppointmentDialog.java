@@ -1,5 +1,6 @@
 package dentalclinic.view.dialog;
 
+import dentalclinic.model.enums.AppointmentStatus;   // CHANGED (new import)
 import dentalclinic.view.UiStyle;
 import javafx.scene.control.*;
 import javafx.scene.layout.GridPane;
@@ -53,8 +54,11 @@ public class AppointmentDialog extends Dialog<ButtonType> {
         reasonForVisitField.setPromptText("Reason for visit");
 
         appointmentStatusBox = new ComboBox<>();
-        appointmentStatusBox.getItems().addAll("Pending", "Confirmed", "In Progress", "Completed", "Cancelled", "No-Show");
-        appointmentStatusBox.setValue("Pending");
+        // CHANGED: options come straight from the enum, so the UI and the database can never disagree
+        for (AppointmentStatus status : AppointmentStatus.values()) {
+            appointmentStatusBox.getItems().add(status.name());
+        }
+        appointmentStatusBox.setValue(AppointmentStatus.SCHEDULED.name());
         appointmentStatusBox.setMaxWidth(Double.MAX_VALUE);
 
         notesArea = new TextArea();

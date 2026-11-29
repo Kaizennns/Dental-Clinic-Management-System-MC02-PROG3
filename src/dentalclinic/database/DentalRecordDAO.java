@@ -1,9 +1,7 @@
-package dentalclinic.dao;
+package dentalclinic.database;
 
-import dentalclinic.database.DatabaseConnection;
 import dentalclinic.model.actors.Dentist;
 import dentalclinic.model.actors.Patient;
-import dentalclinic.model.clinical.DentalDiagnosis;
 import dentalclinic.model.clinical.DentalRecord;
 import dentalclinic.model.enums.VisitType;
 
@@ -178,45 +176,5 @@ public class DentalRecordDAO {
             if (psmt != null) psmt.close();
             if (connection != null) connection.close();
         }
-    }
-
-    public int addDiagnosis(int dentalRecordID, DentalDiagnosis diagnosis) throws SQLException {
-        Connection connection = null;
-        PreparedStatement psmt = null;
-        ResultSet resultSet = null;
-        int generatedID = -1;
-
-        String query = "INSERT INTO dentaldiagnosis (" +
-                "dentalRecordID, conditionName, diagnosisDate, severity, dianosisNotes, diagnosisStatus" +
-                ") VALUES (?, ?, ?, ?, ?, ?);";
-
-        try {
-            connection = DatabaseConnection.getConnection();
-            psmt = connection.prepareStatement(query, Statement.RETURN_GENERATED_KEYS);
-
-            psmt.setInt(1, dentalRecordID);
-            psmt.setString(2, diagnosis.getConditionName());
-
-            LocalDate diagDate = (diagnosis.getDiagnosisDate() != null)
-                    ? diagnosis.getDiagnosisDate()
-                    : LocalDate.now();
-            psmt.setDate(3, java.sql.Date.valueOf(diagDate));
-
-            psmt.setString(4, diagnosis.getSeverity().name());
-            psmt.setString(5, diagnosis.getDiagnosisNotes());
-            psmt.setString(6, diagnosis.getDiagnosisStatus().name());
-
-            if (psmt.executeUpdate() > 0) {
-                resultSet = psmt.getGeneratedKeys();
-                if (resultSet.next()) {
-                    generatedID = resultSet.getInt(1);
-                }
-            }
-        } finally {
-            if (resultSet != null) resultSet.close();
-            if (psmt != null) psmt.close();
-            if (connection != null) connection.close();
-        }
-        return generatedID;
     }
 }

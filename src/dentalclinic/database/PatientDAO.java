@@ -1,6 +1,7 @@
 package dentalclinic.database;
 
 import dentalclinic.model.actors.Patient;
+import dentalclinic.model.clinical.Tooth;
 import dentalclinic.model.history.MedicalHistory;
 
 import java.sql.*;
@@ -19,7 +20,8 @@ public class PatientDAO {
 
         String query = "SELECT p.*, " +
                 "m.medicalHistoryID, m.familyMedicalHistory, m.isSmoking, " +
-                "m.isDrinkingAlcohol, m.isPregnant, m.additionalNotes " +
+                "m.isDrinkingAlcohol, m.isPregnant, m.isNursing, m.isTakingBirthControl, " +
+                "m.additionalNotes " +
                 "FROM patient p " +
                 "LEFT JOIN medicalhistory m ON p.patientID = m.patientID;";
 
@@ -56,6 +58,8 @@ public class PatientDAO {
                 boolean isSmoking = resultSet.getBoolean("isSmoking");
                 boolean isDrinkingAlcohol = resultSet.getBoolean("isDrinkingAlcohol");
                 boolean isPregnant = resultSet.getBoolean("isPregnant");
+                boolean isNursing = resultSet.getBoolean("isNursing");
+                boolean isTakingBirthControl = resultSet.getBoolean("isTakingBirthControl");
                 String additionalNotes = resultSet.getString("additionalNotes");
 
                 // Instantiate Patient (which also creates MedicalHistory inside its constructor)
@@ -81,6 +85,8 @@ public class PatientDAO {
                         isSmoking,
                         isDrinkingAlcohol,
                         isPregnant,
+                        isNursing,
+                        isTakingBirthControl,
                         additionalNotes
                 );
 
@@ -101,6 +107,8 @@ public class PatientDAO {
         return patients;
     }
 
+    // Prefer insertWithHistory(): calling insert() and insertMedicalHistory() separately is not atomic.
+    @Deprecated
     public int insert(Patient patient) throws SQLException {
 
         Connection connection = null;
@@ -170,8 +178,9 @@ public class PatientDAO {
         int generatedHistoryID = -1;
 
         String query = "INSERT INTO medicalhistory (" +
-                "patientID, familyMedicalHistory, isSmoking, isDrinkingAlcohol, isPregnant, additionalNotes" +
-                ") VALUES (?, ?, ?, ?, ?, ?);";
+                "patientID, familyMedicalHistory, isSmoking, isDrinkingAlcohol, isPregnant, " +
+                "isNursing, isTakingBirthControl, additionalNotes" +
+                ") VALUES (?, ?, ?, ?, ?, ?, ?, ?);";
 
         try {
             connection = DatabaseConnection.getConnection();
@@ -182,7 +191,9 @@ public class PatientDAO {
             psmt.setBoolean(3, history != null && history.getSmokingStatus());
             psmt.setBoolean(4, history != null && history.getAlcoholUse());
             psmt.setBoolean(5, history != null && history.getIsPregnant());
-            psmt.setString(6, history != null ? history.getAdditionalNotes() : "");
+            psmt.setBoolean(6, history != null && history.getIsNursing());
+            psmt.setBoolean(7, history != null && history.getIsTakingBirthControl());
+            psmt.setString(8, history != null ? history.getAdditionalNotes() : "");
 
             int affectedRows = psmt.executeUpdate();
             if (affectedRows > 0) {
@@ -206,11 +217,9 @@ public class PatientDAO {
         return generatedHistoryID;
     }
 
+    // Updates the patient and the medical history in ONE transaction:
+    // either both are saved, or neither is.
     public boolean update(Patient patient) throws SQLException {
-
-        Connection connection = null;
-        PreparedStatement psmtPatient = null;
-        PreparedStatement psmtHistory = null;
 
         String updatePatientSql = "UPDATE patient SET " +
                 "first_name = ?, middle_name = ?, last_name = ?, sex = ?, " +
@@ -220,63 +229,160 @@ public class PatientDAO {
                 "WHERE patientID = ?;";
 
         String updateHistorySql = "UPDATE medicalhistory SET " +
-                "familyMedicalHistory = ?, isSmoking = ?, isDrinkingAlcohol = ?, isPregnant = ?, additionalNotes = ? " +
+                "familyMedicalHistory = ?, isSmoking = ?, isDrinkingAlcohol = ?, isPregnant = ?, " +
+                "isNursing = ?, isTakingBirthControl = ?, additionalNotes = ? " +
                 "WHERE patientID = ?;";
 
-        try {
-            connection = DatabaseConnection.getConnection();
-            psmtPatient = connection.prepareStatement(updatePatientSql);
+        try (Connection connection = DatabaseConnection.getConnection()) {
+            connection.setAutoCommit(false);   // start the transaction
+            try {
+                boolean patientUpdated;
 
-            psmtPatient.setString(1, patient.getFirstName());
-            psmtPatient.setString(2, patient.getMiddleName());
-            psmtPatient.setString(3, patient.getLastName());
-            psmtPatient.setString(4, patient.getSex());
-            psmtPatient.setString(5, patient.getContactNumber());
-            psmtPatient.setString(6, patient.getEmail());
+                try (PreparedStatement psmt = connection.prepareStatement(updatePatientSql)) {
+                    bindPatientFields(psmt, patient);
+                    psmt.setInt(16, patient.getPersonID());
+                    patientUpdated = psmt.executeUpdate() > 0;
+                }
 
-            if (patient.getDateOfBirth() != null) {
-                psmtPatient.setDate(7, java.sql.Date.valueOf(patient.getDateOfBirth()));
-            } else {
-                psmtPatient.setNull(7, java.sql.Types.DATE);
-            }
-
-            psmtPatient.setString(8, patient.getOccupation());
-            psmtPatient.setString(9, patient.getAddress());
-            psmtPatient.setString(10, patient.getCity());
-            psmtPatient.setString(11, patient.getProvince());
-            psmtPatient.setString(12, patient.getZipCode());
-            psmtPatient.setString(13, patient.getBloodType());
-            psmtPatient.setString(14, patient.getEmergencyContactName());
-            psmtPatient.setString(15, patient.getEmergencyContactNumber());
-            psmtPatient.setInt(16, patient.getPersonID());
-
-            int rowsUpdated = psmtPatient.executeUpdate();
-
-            if (patient.getMedicalHistory() != null) {
                 MedicalHistory history = patient.getMedicalHistory();
-                psmtHistory = connection.prepareStatement(updateHistorySql);
-                psmtHistory.setString(1, history.getFamilyMedicalHistory());
-                psmtHistory.setBoolean(2, history.getSmokingStatus());
-                psmtHistory.setBoolean(3, history.getAlcoholUse());
-                psmtHistory.setBoolean(4, history.getIsPregnant());
-                psmtHistory.setString(5, history.getAdditionalNotes());
-                psmtHistory.setInt(6, patient.getPersonID());
-                psmtHistory.executeUpdate();
-            }
+                if (history != null) {
+                    try (PreparedStatement psmt = connection.prepareStatement(updateHistorySql)) {
+                        psmt.setString(1, history.getFamilyMedicalHistory());
+                        psmt.setBoolean(2, history.getSmokingStatus());
+                        psmt.setBoolean(3, history.getAlcoholUse());
+                        psmt.setBoolean(4, history.getIsPregnant());
+                        psmt.setBoolean(5, history.getIsNursing());
+                        psmt.setBoolean(6, history.getIsTakingBirthControl());
+                        psmt.setString(7, history.getAdditionalNotes());
+                        psmt.setInt(8, patient.getPersonID());
+                        psmt.executeUpdate();
+                    }
+                }
 
-            return rowsUpdated > 0;
+                connection.commit();           // both succeeded
+                return patientUpdated;
 
-        } finally {
-            if (psmtHistory != null) {
-                psmtHistory.close();
-            }
-            if (psmtPatient != null) {
-                psmtPatient.close();
-            }
-            if (connection != null) {
-                connection.close();
+            } catch (SQLException | RuntimeException exception) {
+                connection.rollback();         // undo everything
+                throw exception;
             }
         }
+    }
+
+    // Saves a NEW patient, their medical history and their 32 teeth in ONE transaction.
+    // Returns the new patientID. If anything fails, nothing is saved.
+    public int insertWithHistory(Patient patient) throws SQLException {
+
+        String patientSql = "INSERT INTO patient (" +
+                "first_name, middle_name, last_name, sex, contact_number, email, " +
+                "dateOfBirth, occupation, address, city, province, zip_code, " +
+                "bloodType, emergencyContactName, emergencyContactNumber" +
+                ") VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?);";
+
+        String historySql = "INSERT INTO medicalhistory (" +
+                "patientID, familyMedicalHistory, isSmoking, isDrinkingAlcohol, isPregnant, " +
+                "isNursing, isTakingBirthControl, additionalNotes" +
+                ") VALUES (?, ?, ?, ?, ?, ?, ?, ?);";
+
+        String toothSql = "INSERT INTO tooth (" +
+                "patientID, toothNumber, toothType, toothCondition, notes" +
+                ") VALUES (?, ?, ?, ?, ?);";
+
+        try (Connection connection = DatabaseConnection.getConnection()) {
+            connection.setAutoCommit(false);   // start the transaction
+            try {
+                int patientID;
+
+                try (PreparedStatement psmt = connection.prepareStatement(patientSql, Statement.RETURN_GENERATED_KEYS)) {
+                    bindPatientFields(psmt, patient);
+                    psmt.executeUpdate();
+
+                    try (ResultSet keys = psmt.getGeneratedKeys()) {
+                        if (!keys.next()) {
+                            throw new SQLException("No patientID was generated.");
+                        }
+                        patientID = keys.getInt(1);
+                    }
+                }
+
+                MedicalHistory history = patient.getMedicalHistory();
+                try (PreparedStatement psmt = connection.prepareStatement(historySql)) {
+                    psmt.setInt(1, patientID);
+                    psmt.setString(2, history != null ? history.getFamilyMedicalHistory() : "");
+                    psmt.setBoolean(3, history != null && history.getSmokingStatus());
+                    psmt.setBoolean(4, history != null && history.getAlcoholUse());
+                    psmt.setBoolean(5, history != null && history.getIsPregnant());
+                    psmt.setBoolean(6, history != null && history.getIsNursing());
+                    psmt.setBoolean(7, history != null && history.getIsTakingBirthControl());
+                    psmt.setString(8, history != null ? history.getAdditionalNotes() : "");
+                    psmt.executeUpdate();
+                }
+
+                try (PreparedStatement psmt = connection.prepareStatement(toothSql)) {
+                    for (Tooth tooth : patient.getTeeth()) {
+                        psmt.setInt(1, patientID);
+                        psmt.setInt(2, tooth.getToothNumber());
+                        psmt.setString(3, tooth.getToothType().name());
+                        psmt.setString(4, tooth.getToothCondition().name());
+                        psmt.setString(5, tooth.getNotes());
+                        psmt.addBatch();
+                    }
+                    psmt.executeBatch();
+                }
+
+                connection.commit();           // everything succeeded
+                return patientID;
+
+            } catch (SQLException | RuntimeException exception) {
+                connection.rollback();         // undo everything
+                throw exception;
+            }
+        }
+    }
+
+    // Referential integrity helper: true if the patient is referenced by an appointment,
+    // dental record or invoice. Call this BEFORE delete() so the UI can warn the user
+    // instead of showing a raw foreign-key error.
+    public boolean hasLinkedRecords(int patientID) throws SQLException {
+        String sql = "SELECT " +
+                "(SELECT COUNT(*) FROM appointment  WHERE patientID = ?) + " +
+                "(SELECT COUNT(*) FROM dentalrecord WHERE patientID = ?) + " +
+                "(SELECT COUNT(*) FROM invoice      WHERE patientID = ?) AS total";
+
+        try (Connection connection = DatabaseConnection.getConnection();
+             PreparedStatement psmt = connection.prepareStatement(sql)) {
+            psmt.setInt(1, patientID);
+            psmt.setInt(2, patientID);
+            psmt.setInt(3, patientID);
+            try (ResultSet resultSet = psmt.executeQuery()) {
+                return resultSet.next() && resultSet.getInt("total") > 0;
+            }
+        }
+    }
+
+    // Shared by insertWithHistory and update: parameters 1 to 15 are the same in both statements
+    private void bindPatientFields(PreparedStatement psmt, Patient patient) throws SQLException {
+        psmt.setString(1, patient.getFirstName());
+        psmt.setString(2, patient.getMiddleName());
+        psmt.setString(3, patient.getLastName());
+        psmt.setString(4, patient.getSex());
+        psmt.setString(5, patient.getContactNumber());
+        psmt.setString(6, patient.getEmail());
+
+        if (patient.getDateOfBirth() != null) {
+            psmt.setDate(7, java.sql.Date.valueOf(patient.getDateOfBirth()));
+        } else {
+            psmt.setNull(7, Types.DATE);
+        }
+
+        psmt.setString(8, patient.getOccupation());
+        psmt.setString(9, patient.getAddress());
+        psmt.setString(10, patient.getCity());
+        psmt.setString(11, patient.getProvince());
+        psmt.setString(12, patient.getZipCode());
+        psmt.setString(13, patient.getBloodType());
+        psmt.setString(14, patient.getEmergencyContactName());
+        psmt.setString(15, patient.getEmergencyContactNumber());
     }
 
     public boolean delete(int patientID) throws SQLException {
