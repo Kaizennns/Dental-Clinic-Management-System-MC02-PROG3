@@ -1,5 +1,4 @@
-package dentalclinic.dao;
-
+package dentalclinic.database;
 import dentalclinic.database.DatabaseConnection;
 import dentalclinic.model.transactions.Invoice;
 import dentalclinic.model.transactions.Payment;
