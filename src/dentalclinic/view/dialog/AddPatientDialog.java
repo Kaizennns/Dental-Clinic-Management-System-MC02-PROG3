@@ -192,26 +192,70 @@ public class AddPatientDialog extends Dialog<ButtonType> {
         return tf;
     }
 
-    public ButtonType getRegisterBtnType() { return registerBtnType; }
-    public TextField getFirstNameField() { return firstNameField; }
-    public TextField getMiddleNameField() { return middleNameField; }
-    public TextField getLastNameField() { return lastNameField; }
-    public ComboBox<String> getSexBox() { return sexBox; }
-    public DatePicker getDobPicker() { return dobPicker; }
-    public ComboBox<String> getBloodTypeBox() { return bloodTypeBox; }
-    public TextField getContactNumberField() { return contactNumberField; }
-    public TextField getEmailField() { return emailField; }
-    public TextField getOccupationField() { return occupationField; }
-    public TextField getStreetAddressField() { return streetAddressField; }
-    public TextField getCityField() { return cityField; }
-    public TextField getProvinceZipField() { return provinceZipField; }
-    public TextField getGuardianNameField() { return guardianNameField; }
-    public TextField getEmergencyContactField() { return emergencyContactField; }
-    public TextField getEmergencyPhoneField() { return emergencyPhoneField; }
-    public CheckBox getIsPregnantCheck() { return isPregnantCheck; }
-    public CheckBox getIsTakingBirthControlCheck() { return isTakingBirthControlCheck; }
-    public CheckBox getIsNursingCheck() { return isNursingCheck; }
-    public ComboBox<String> getSmokingStatusBox() { return smokingStatusBox; }
-    public ComboBox<String> getAlcoholUseBox() { return alcoholUseBox; }
-    public TextField getFamilyHistoryNotesField() { return familyHistoryNotesField; }
+    public ButtonType getRegisterBtnType() {
+        return registerBtnType;
+    }
+    public TextField getFirstNameField() {
+        return firstNameField;
+    }
+    public TextField getMiddleNameField() {
+        return middleNameField;
+    }
+    public TextField getLastNameField() {
+        return lastNameField;
+    }
+    public ComboBox<String> getSexBox() {
+        return sexBox;
+    }
+    public DatePicker getDobPicker() {
+        return dobPicker;
+    }
+    public ComboBox<String> getBloodTypeBox() {
+        return bloodTypeBox;
+    }
+    public TextField getContactNumberField() {
+        return contactNumberField;
+    }
+    public TextField getEmailField() {
+        return emailField;
+    }
+    public TextField getOccupationField() {
+        return occupationField;
+    }
+    public TextField getStreetAddressField() {
+        return streetAddressField;
+    }
+    public TextField getCityField() {
+        return cityField;
+    }
+    public TextField getProvinceZipField() {
+        return provinceZipField;
+    }
+    public TextField getGuardianNameField() {
+        return guardianNameField;
+    }
+    public TextField getEmergencyContactField() {
+        return emergencyContactField;
+    }
+    public TextField getEmergencyPhoneField() {
+        return emergencyPhoneField;
+    }
+    public CheckBox getIsPregnantCheck() {
+        return isPregnantCheck;
+    }
+    public CheckBox getIsTakingBirthControlCheck() {
+        return isTakingBirthControlCheck;
+    }
+    public CheckBox getIsNursingCheck() {
+        return isNursingCheck;
+    }
+    public ComboBox<String> getSmokingStatusBox() {
+        return smokingStatusBox;
+    }
+    public ComboBox<String> getAlcoholUseBox() {
+        return alcoholUseBox;
+    }
+    public TextField getFamilyHistoryNotesField() {
+        return familyHistoryNotesField;
+    }
 }

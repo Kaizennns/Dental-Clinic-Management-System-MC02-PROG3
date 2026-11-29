@@ -11,7 +11,7 @@ public class Payment extends Transaction {
     private String referenceNumber;
 
     public Payment(int paymentID, Invoice invoice, LocalDate paymentDate,
-            double amount, String paymentMethod, String paymentStatus, String referenceNumber) {
+                   double amount, String paymentMethod, String paymentStatus, String referenceNumber) {
 
         super(paymentID, paymentDate);
         validatePayment(invoice, amount, paymentMethod, paymentStatus);

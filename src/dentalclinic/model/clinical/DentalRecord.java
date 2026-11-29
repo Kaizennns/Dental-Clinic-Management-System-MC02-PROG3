@@ -5,11 +5,13 @@ import dentalclinic.model.actors.Patient;
 import dentalclinic.model.enums.TreatmentStatus;
 import dentalclinic.model.enums.VisitType;
 
+import java.time.LocalDate;
 import java.util.ArrayList;
 
 public class DentalRecord {
 
     private final int dentalRecordID;
+    private LocalDate recordDate;
     private String bloodPressure;
     private VisitType visitType;
     private String clinicalNotes;
@@ -20,7 +22,7 @@ public class DentalRecord {
 
     // Constructor
     public DentalRecord(int dentalRecordID, Patient patient, Dentist dentist, String bloodPressure,
-            VisitType visitType, String clinicalNotes) {
+                        VisitType visitType, String clinicalNotes) {
 
         this.dentalRecordID = dentalRecordID;
         this.patient = patient;
@@ -28,6 +30,8 @@ public class DentalRecord {
         this.bloodPressure = bloodPressure;
         this.visitType = visitType;
         this.clinicalNotes = clinicalNotes;
+
+        this.recordDate = LocalDate.now();
         this.dentalDiagnoses = new ArrayList<>();
         this.treatments = new ArrayList<>();
     }
@@ -53,11 +57,11 @@ public class DentalRecord {
         if (treatments.contains(treatment)) {
             throw new IllegalArgumentException("This treatment is already in the record");
         }
+
         treatments.add(treatment);
     }
 
-    // Total of every treatment that was not cancelled. Invoice can use this as its
-    // subtotal.
+    // Total of every treatment that was not cancelled. Invoice can use this as its subtotal.
     public double computeTotalCost() {
         double total = 0;
         for (Treatment treatment : treatments) {
@@ -82,6 +86,10 @@ public class DentalRecord {
         return dentist;
     }
 
+    public LocalDate getRecordDate() {
+        return recordDate;
+    }
+
     public VisitType getVisitType() {
         return visitType;
     }
@@ -95,11 +103,32 @@ public class DentalRecord {
     }
 
     public ArrayList<DentalDiagnosis> getDiagnoses() {
-        return new ArrayList<>(dentalDiagnoses); // a copy, never the original list
+        return new ArrayList<>(dentalDiagnoses);      // a copy, never the original list
     }
 
     public ArrayList<Treatment> getTreatments() {
-        return new ArrayList<>(treatments); // a copy, never the original list
+        return new ArrayList<>(treatments);           // a copy, never the original list
     }
 
+    // ---- SETTERS ----
+
+    public void setRecordDate(LocalDate recordDate) {
+        this.recordDate = recordDate;
+    }
+
+    public void setBloodPressure(String bloodPressure) {
+        this.bloodPressure = bloodPressure;
+    }
+
+    public void setVisitType(VisitType visitType) {
+        this.visitType = visitType;
+    }
+
+    public void setClinicalNotes(String clinicalNotes) {
+        this.clinicalNotes = clinicalNotes;
+    }
+
+    public void setDentist(Dentist dentist) {
+        this.dentist = dentist;
+    }
 }

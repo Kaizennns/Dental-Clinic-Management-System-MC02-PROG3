@@ -1,22 +1,24 @@
 package dentalclinic.view;
 
-import javafx.geometry.Insets;
 import javafx.geometry.Pos;
 import javafx.scene.control.*;
 import javafx.scene.layout.*;
 
 import java.util.function.Consumer;
 
+// Shows the clinic's patient directory and records
 public class PatientsView {
 
     private VBox root;
-    private Button addPatientBtn;
+    private ComboBox<String> bloodTypeFilter;
+    private ComboBox<String> sexFilter;
     private TextField searchField;
-    private Label patientCountLabel;
+    private Button addPatientBtn;
     private TableView<String> patientsTable;
 
     // Callbacks handled by PatientsController when row buttons are clicked
     private Consumer<String> onClinicalProfileAction;
+    private Consumer<String> onEditAction;
     private Consumer<String> onDeleteAction;
 
     public PatientsView() {
@@ -37,37 +39,45 @@ public class PatientsView {
 
         header.getChildren().addAll(title, headerSpacer, addPatientBtn);
 
-        // Search box with the number of patients shown
         HBox searchRow = new HBox(10);
         searchRow.setAlignment(Pos.CENTER_LEFT);
 
-        searchField = UiStyle.searchField("Search by name, ID, blood type or city");
+        searchField = UiStyle.searchField("Search patients");
         HBox.setHgrow(searchField, Priority.ALWAYS);
 
-        patientCountLabel = UiStyle.muted("0 patients");
+        sexFilter = UiStyle.filterBox("All sexes", "Male", "Female");
+        bloodTypeFilter = UiStyle.filterBox("All blood types",
+                "O+", "O-", "A+", "A-", "B+", "B-", "AB+", "AB-");
 
-        searchRow.getChildren().addAll(searchField, patientCountLabel);
+        searchRow.getChildren().addAll(searchField, sexFilter, bloodTypeFilter);
 
         patientsTable = new TableView<>();
         patientsTable.setColumnResizePolicy(TableView.CONSTRAINED_RESIZE_POLICY);
-        patientsTable.setPlaceholder(new Label("No patients found."));
+        patientsTable.setPlaceholder(new Label("No patients registered."));
         VBox.setVgrow(patientsTable, Priority.ALWAYS);
 
-        // Actions column: Clinical Profile and Delete buttons, handled by PatientsController
         TableColumn<String, Void> actionsCol = new TableColumn<>("Actions");
-        actionsCol.setMinWidth(185);
+        actionsCol.setMinWidth(240);
         actionsCol.setCellFactory(col -> new TableCell<>() {
             private final Button profileBtn = UiStyle.smallButton("Clinical Profile");
+            private final Button editBtn = UiStyle.smallButton("Edit");
             private final Button deleteBtn = MainView.createDeleteButton();
-            private final HBox actionBox = new HBox(6, profileBtn, deleteBtn);
+            private final HBox actionButtons = new HBox(6, profileBtn, editBtn, deleteBtn);
 
             {
-                actionBox.setAlignment(Pos.CENTER_LEFT);
+                actionButtons.setAlignment(Pos.CENTER);
 
                 profileBtn.setOnAction(e -> {
                     String item = getTableView().getItems().get(getIndex());
                     if (onClinicalProfileAction != null) {
                         onClinicalProfileAction.accept(item);
+                    }
+                });
+
+                editBtn.setOnAction(e -> {
+                    String item = getTableView().getItems().get(getIndex());
+                    if (onEditAction != null) {
+                        onEditAction.accept(item);
                     }
                 });
 
@@ -82,18 +92,19 @@ public class PatientsView {
             @Override
             protected void updateItem(Void item, boolean empty) {
                 super.updateItem(item, empty);
-                setGraphic(empty ? null : actionBox);
+                setGraphic(empty ? null : actionButtons);
             }
         });
 
         patientsTable.getColumns().addAll(
                 new TableColumn<>("ID"),
-                new TableColumn<>("Name"),
-                new TableColumn<>("Sex / Age"),
-                new TableColumn<>("Contact"),
-                new TableColumn<>("Blood type"),
-                new TableColumn<>("Allergies"),
-                new TableColumn<>("Medical history"),
+                new TableColumn<>("Full Name"),
+                new TableColumn<>("Sex"),
+                new TableColumn<>("Date of Birth"),
+                new TableColumn<>("Blood Type"),
+                new TableColumn<>("Contact Number"),
+                new TableColumn<>("Email"),
+                new TableColumn<>("City"),
                 actionsCol
         );
 
@@ -104,6 +115,10 @@ public class PatientsView {
         this.onClinicalProfileAction = onClinicalProfileAction;
     }
 
+    public void setOnEditAction(Consumer<String> onEditAction) {
+        this.onEditAction = onEditAction;
+    }
+
     public void setOnDeleteAction(Consumer<String> onDeleteAction) {
         this.onDeleteAction = onDeleteAction;
     }
@@ -112,16 +127,20 @@ public class PatientsView {
         return root;
     }
 
-    public Button getAddPatientBtn() {
-        return addPatientBtn;
+    public ComboBox<String> getBloodTypeFilter() {
+        return bloodTypeFilter;
+    }
+
+    public ComboBox<String> getSexFilter() {
+        return sexFilter;
     }
 
     public TextField getSearchField() {
         return searchField;
     }
 
-    public Label getPatientCountLabel() {
-        return patientCountLabel;
+    public Button getAddPatientBtn() {
+        return addPatientBtn;
     }
 
     public TableView<String> getPatientsTable() {

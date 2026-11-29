@@ -1,6 +1,7 @@
 package dentalclinic.view.dialog;
 
 import dentalclinic.view.MainView;
+import dentalclinic.view.UiStyle;
 import javafx.geometry.Insets;
 import javafx.geometry.Pos;
 import javafx.scene.control.*;
@@ -10,6 +11,9 @@ import javafx.scene.layout.VBox;
 import javafx.scene.paint.Color;
 import javafx.scene.text.Font;
 import javafx.scene.text.FontWeight;
+
+import java.util.function.Consumer;
+import java.util.function.Supplier;
 
 public class PatientClinicalProfileDialog extends Dialog<ButtonType> {
 
@@ -41,9 +45,16 @@ public class PatientClinicalProfileDialog extends Dialog<ButtonType> {
     private DatePicker surgeryDatePicker;
     private Button addSurgeryBtn;
 
+    // Callbacks handled by PatientsController when a row's Delete button is clicked.
+    // The controller removes the row from the database and then from the table.
+    private Consumer<String> onDeleteAllergyAction;
+    private Consumer<String> onDeleteConditionAction;
+    private Consumer<String> onDeleteMedicationAction;
+    private Consumer<String> onDeleteSurgeryAction;
+
     public PatientClinicalProfileDialog() {
         setTitle("Patient Clinical Profile & Medical History");
-        setHeaderText("Detailed Clinical Record, Allergies, Conditions, Medications & Surgeries");
+        setHeaderText("Allergies, medical conditions, medications and past surgeries");
         getDialogPane().getButtonTypes().add(ButtonType.CLOSE);
 
         buildProfileDialog();
@@ -53,18 +64,20 @@ public class PatientClinicalProfileDialog extends Dialog<ButtonType> {
         VBox container = new VBox(14);
         container.setPadding(new Insets(14));
         container.setPrefSize(840, 480);
+        container.setStyle(UiStyle.PAGE);
 
         VBox summaryCard = new VBox(4);
         summaryCard.setPadding(new Insets(12, 16, 12, 16));
-        summaryCard.setStyle("-fx-background-color: #F8FAFC; -fx-border-color: #E2E8F0; -fx-border-radius: 8; -fx-background-radius: 8;");
+        summaryCard.setStyle("-fx-background-color: white; -fx-border-color: " + UiStyle.BORDER
+                + "; -fx-border-radius: 8; -fx-background-radius: 8;");
 
         patientHeaderLabel = new Label("Patient Clinical Summary");
         patientHeaderLabel.setFont(Font.font("Arial", FontWeight.BOLD, 15));
-        patientHeaderLabel.setTextFill(Color.web("#0F172A"));
+        patientHeaderLabel.setTextFill(Color.web(UiStyle.TEXT));
 
-        historySummaryLabel = new Label("MedicalHistory ID: — | Blood Type: — | Smoking: — | Alcohol: — | Pregnancy: —");
+        historySummaryLabel = new Label("Blood Type: — | Smoking: — | Alcohol: — | Pregnancy: —");
         historySummaryLabel.setFont(Font.font("Arial", 12));
-        historySummaryLabel.setTextFill(Color.web("#475569"));
+        historySummaryLabel.setTextFill(Color.web(UiStyle.MUTED));
 
         summaryCard.getChildren().addAll(patientHeaderLabel, historySummaryLabel);
 
@@ -81,11 +94,15 @@ public class PatientClinicalProfileDialog extends Dialog<ButtonType> {
 
         container.getChildren().addAll(summaryCard, tabPane);
         getDialogPane().setContent(container);
+
+        // Close-only dialog, so there is no primary button
+        UiStyle.styleDialog(this, null);
     }
 
     private Tab buildAllergyTab() {
         VBox box = new VBox(10);
         box.setPadding(new Insets(12));
+        box.setStyle(UiStyle.PAGE);
 
         allergenField = new TextField();
         allergenField.setPromptText("Allergen (e.g. Penicillin)");
@@ -114,7 +131,7 @@ public class PatientClinicalProfileDialog extends Dialog<ButtonType> {
                 new TableColumn<>("Reaction"),
                 new TableColumn<>("Date Identified"),
                 new TableColumn<>("Notes"),
-                createDeleteColumn()
+                createDeleteColumn(() -> onDeleteAllergyAction)
         );
 
         box.getChildren().addAll(formRow, allergyTable);
@@ -124,6 +141,7 @@ public class PatientClinicalProfileDialog extends Dialog<ButtonType> {
     private Tab buildConditionTab() {
         VBox box = new VBox(10);
         box.setPadding(new Insets(12));
+        box.setStyle(UiStyle.PAGE);
 
         conditionNameField = new TextField();
         conditionNameField.setPromptText("Condition Name (e.g. Hypertension)");
@@ -150,7 +168,7 @@ public class PatientClinicalProfileDialog extends Dialog<ButtonType> {
                 new TableColumn<>("Diagnosis Date"),
                 new TableColumn<>("Condition Status"),
                 new TableColumn<>("Notes"),
-                createDeleteColumn()
+                createDeleteColumn(() -> onDeleteConditionAction)
         );
 
         box.getChildren().addAll(formRow, conditionTable);
@@ -160,6 +178,7 @@ public class PatientClinicalProfileDialog extends Dialog<ButtonType> {
     private Tab buildMedicationTab() {
         VBox box = new VBox(10);
         box.setPadding(new Insets(12));
+        box.setStyle(UiStyle.PAGE);
 
         medicationNameField = new TextField();
         medicationNameField.setPromptText("Medication Name (e.g. Amoxicillin)");
@@ -180,7 +199,7 @@ public class PatientClinicalProfileDialog extends Dialog<ButtonType> {
                 new TableColumn<>("Medication ID"),
                 new TableColumn<>("Medication Name"),
                 new TableColumn<>("Dosage"),
-                createDeleteColumn()
+                createDeleteColumn(() -> onDeleteMedicationAction)
         );
 
         box.getChildren().addAll(formRow, medicationTable);
@@ -190,6 +209,7 @@ public class PatientClinicalProfileDialog extends Dialog<ButtonType> {
     private Tab buildSurgeryTab() {
         VBox box = new VBox(10);
         box.setPadding(new Insets(12));
+        box.setStyle(UiStyle.PAGE);
 
         procedureNameField = new TextField();
         procedureNameField.setPromptText("Surgery / Procedure Name");
@@ -208,7 +228,7 @@ public class PatientClinicalProfileDialog extends Dialog<ButtonType> {
                 new TableColumn<>("Surgery ID"),
                 new TableColumn<>("Procedure Name"),
                 new TableColumn<>("Surgery Date"),
-                createDeleteColumn()
+                createDeleteColumn(() -> onDeleteSurgeryAction)
         );
 
         box.getChildren().addAll(formRow, surgeryTable);
@@ -216,19 +236,22 @@ public class PatientClinicalProfileDialog extends Dialog<ButtonType> {
     }
 
     private Button createPrimaryMiniBtn(String text) {
-        Button btn = new Button(text);
-        btn.setStyle("-fx-background-color: #3B82F6; -fx-text-fill: white; -fx-font-weight: bold; -fx-padding: 6 12; -fx-background-radius: 6;");
-        return btn;
+        return UiStyle.primaryButton(text);
     }
 
-    private TableColumn<String, Void> createDeleteColumn() {
+    // Delete click is passed on to the controller. The handler is looked up at click time,
+    // so the setters below can be called after the dialog is built.
+    private TableColumn<String, Void> createDeleteColumn(Supplier<Consumer<String>> handler) {
         TableColumn<String, Void> col = new TableColumn<>("Actions");
         col.setCellFactory(c -> new TableCell<>() {
             private final Button deleteBtn = MainView.createDeleteButton();
             {
                 deleteBtn.setOnAction(e -> {
                     String item = getTableView().getItems().get(getIndex());
-                    getTableView().getItems().remove(item);
+                    Consumer<String> action = handler.get();
+                    if (action != null) {
+                        action.accept(item);
+                    }
                 });
             }
 
@@ -241,27 +264,111 @@ public class PatientClinicalProfileDialog extends Dialog<ButtonType> {
         return col;
     }
 
-    public Label getPatientHeaderLabel() { return patientHeaderLabel; }
-    public Label getHistorySummaryLabel() { return historySummaryLabel; }
-    public TableView<String> getAllergyTable() { return allergyTable; }
-    public TextField getAllergenField() { return allergenField; }
-    public ComboBox<String> getAllergySeverityBox() { return allergySeverityBox; }
-    public TextField getReactionField() { return reactionField; }
-    public DatePicker getAllergyDatePicker() { return allergyDatePicker; }
-    public TextField getAllergyNotesField() { return allergyNotesField; }
-    public Button getAddAllergyBtn() { return addAllergyBtn; }
-    public TableView<String> getConditionTable() { return conditionTable; }
-    public TextField getConditionNameField() { return conditionNameField; }
-    public DatePicker getConditionDatePicker() { return conditionDatePicker; }
-    public ComboBox<String> getConditionStatusBox() { return conditionStatusBox; }
-    public TextField getConditionNotesField() { return conditionNotesField; }
-    public Button getAddConditionBtn() { return addConditionBtn; }
-    public TableView<String> getMedicationTable() { return medicationTable; }
-    public TextField getMedicationNameField() { return medicationNameField; }
-    public TextField getDosageField() { return dosageField; }
-    public Button getAddMedicationBtn() { return addMedicationBtn; }
-    public TableView<String> getSurgeryTable() { return surgeryTable; }
-    public TextField getProcedureNameField() { return procedureNameField; }
-    public DatePicker getSurgeryDatePicker() { return surgeryDatePicker; }
-    public Button getAddSurgeryBtn() { return addSurgeryBtn; }
+    public void setOnDeleteAllergyAction(Consumer<String> action) {
+        this.onDeleteAllergyAction = action;
+    }
+
+    public void setOnDeleteConditionAction(Consumer<String> action) {
+        this.onDeleteConditionAction = action;
+    }
+
+    public void setOnDeleteMedicationAction(Consumer<String> action) {
+        this.onDeleteMedicationAction = action;
+    }
+
+    public void setOnDeleteSurgeryAction(Consumer<String> action) {
+        this.onDeleteSurgeryAction = action;
+    }
+
+    public Label getPatientHeaderLabel() {
+        return patientHeaderLabel;
+    }
+
+    public Label getHistorySummaryLabel() {
+        return historySummaryLabel;
+    }
+
+    public TableView<String> getAllergyTable() {
+        return allergyTable;
+    }
+
+    public TextField getAllergenField() {
+        return allergenField;
+    }
+
+    public ComboBox<String> getAllergySeverityBox() {
+        return allergySeverityBox;
+    }
+
+    public TextField getReactionField() {
+        return reactionField;
+    }
+
+    public DatePicker getAllergyDatePicker() {
+        return allergyDatePicker;
+    }
+
+    public TextField getAllergyNotesField() {
+        return allergyNotesField;
+    }
+
+    public Button getAddAllergyBtn() {
+        return addAllergyBtn;
+    }
+
+    public TableView<String> getConditionTable() {
+        return conditionTable;
+    }
+
+    public TextField getConditionNameField() {
+        return conditionNameField;
+    }
+
+    public DatePicker getConditionDatePicker() {
+        return conditionDatePicker;
+    }
+
+    public ComboBox<String> getConditionStatusBox() {
+        return conditionStatusBox;
+    }
+
+    public TextField getConditionNotesField() {
+        return conditionNotesField;
+    }
+
+    public Button getAddConditionBtn() {
+        return addConditionBtn;
+    }
+
+    public TableView<String> getMedicationTable() {
+        return medicationTable;
+    }
+
+    public TextField getMedicationNameField() {
+        return medicationNameField;
+    }
+
+    public TextField getDosageField() {
+        return dosageField;
+    }
+
+    public Button getAddMedicationBtn() {
+        return addMedicationBtn;
+    }
+
+    public TableView<String> getSurgeryTable() {
+        return surgeryTable;
+    }
+
+    public TextField getProcedureNameField() {
+        return procedureNameField;
+    }
+
+    public DatePicker getSurgeryDatePicker() {
+        return surgeryDatePicker;
+    }
+
+    public Button getAddSurgeryBtn() {
+        return addSurgeryBtn;
+    }
 }
