@@ -257,8 +257,6 @@ CREATE TABLE medication (
                             dosage            VARCHAR(50),
                             frequency         VARCHAR(100),
                             startDate         DATE,
-                            endDate           DATE,
-                            medicationStatus  VARCHAR(30),
                             notes             TEXT,
 
                             CONSTRAINT fk_medication_history FOREIGN KEY (medicalHistoryID)
