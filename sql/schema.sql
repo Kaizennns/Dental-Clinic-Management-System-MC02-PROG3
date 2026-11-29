@@ -180,7 +180,7 @@ CREATE TABLE invoice (
                          discountPercentage  DECIMAL(5,2)   NOT NULL DEFAULT 0.00,
                          discountAmount      DECIMAL(10,2)  NOT NULL DEFAULT 0.00,
                          totalAmount         DECIMAL(10,2)  NOT NULL DEFAULT 0.00,
-                         invoiceStatus       VARCHAR(20)    NOT NULL DEFAULT 'Unpaid',
+                         invoiceStatus       VARCHAR(20)    NOT NULL DEFAULT 'UNPAID',
                          dueDate             DATE,
 
                          CONSTRAINT fk_invoice_patient FOREIGN KEY (patientID) REFERENCES patient (patientID),
@@ -196,11 +196,11 @@ CREATE TABLE payment (
                          paymentDate      DATE           NOT NULL,
                          amount           DECIMAL(10,2)  NOT NULL,
                          paymentMethod    VARCHAR(30)    NOT NULL,
-                         paymentStatus    VARCHAR(20)    NOT NULL DEFAULT 'Completed',
+                         paymentStatus    VARCHAR(20)    NOT NULL DEFAULT 'COMPLETED',
                          referenceNumber  VARCHAR(50),
 
                          CONSTRAINT fk_payment_invoice FOREIGN KEY (invoiceID) REFERENCES invoice (invoiceID),
-                         CONSTRAINT chk_payment_amount CHECK (amount >= 0)
+                         CONSTRAINT chk_payment_amount CHECK (amount > 0)
 );
 
 
