@@ -46,6 +46,7 @@ public class ClinicStaff extends Person{
         if (hiredate.isAfter(LocalDate.now())){
             throw new IllegalArgumentException("Hire date cannot be in the future");
         }
+        this.hiredate = hiredate;
     }
 
     public void setRole(String role){

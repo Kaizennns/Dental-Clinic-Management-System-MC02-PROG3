@@ -7,7 +7,7 @@ import java.time.LocalDate;
 public class Cleaning extends Treatment{
 
     private CleaningType cleaningType;
-    boolean hasNicotineStains;
+    private boolean hasNicotineStains;
 
     // Constructor 1: without notes (matches Treatment Constructor 1)
     public Cleaning(int treatmentID, String treatmentName, LocalDate treatmentDate,

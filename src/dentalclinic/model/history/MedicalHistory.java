@@ -14,17 +14,22 @@ public class MedicalHistory {
     private String familyMedicalHistory;
     private boolean isSmoking;
     private boolean isDrinkingAlcohol;
+    private boolean isNursing;
+    private boolean isTakingBirthControl;
     private boolean isPregnant;
     private String additionalNotes;
 
-    // CONSTRUCTOR (with notes)
+    // Constructor with notes
     public MedicalHistory(int medicalHistoryID, String familyMedicalHistory, boolean isSmoking,
-                          boolean isDrinkingAlcohol, boolean isPregnant, String additionalNotes){
+                          boolean isDrinkingAlcohol, boolean isPregnant, boolean isNursing,
+                          boolean isTakingBirthControl, String additionalNotes) {
         this.medicalHistoryID = medicalHistoryID;
         this.familyMedicalHistory = familyMedicalHistory;
         this.isSmoking = isSmoking;
         this.isDrinkingAlcohol = isDrinkingAlcohol;
         this.isPregnant = isPregnant;
+        this.isNursing = isNursing;
+        this.isTakingBirthControl = isTakingBirthControl;
         this.additionalNotes = additionalNotes;
 
         this.conditions = new ArrayList<>();
@@ -33,9 +38,23 @@ public class MedicalHistory {
         this.surgeries = new ArrayList<>();
     }
 
+    // Constructor without notes
     public MedicalHistory(int medicalHistoryID, String familyMedicalHistory, boolean isSmoking,
-                          boolean isDrinkingAlcohol, boolean isPregnant){
-        this(medicalHistoryID, familyMedicalHistory, isSmoking, isDrinkingAlcohol, isPregnant, "");
+                          boolean isDrinkingAlcohol, boolean isPregnant, boolean isNursing,
+                          boolean isTakingBirthControl) {
+        this.medicalHistoryID = medicalHistoryID;
+        this.familyMedicalHistory = familyMedicalHistory;
+        this.isSmoking = isSmoking;
+        this.isDrinkingAlcohol = isDrinkingAlcohol;
+        this.isPregnant = isPregnant;
+        this.isNursing = isNursing;
+        this.isTakingBirthControl = isTakingBirthControl;
+        this.additionalNotes = "";
+
+        this.conditions = new ArrayList<>();
+        this.allergies = new ArrayList<>();
+        this.medications = new ArrayList<>();
+        this.surgeries = new ArrayList<>();
     }
 
 
@@ -98,26 +117,40 @@ public class MedicalHistory {
     public boolean getSmokingStatus() {
         return isSmoking;
     }
+
     public boolean getAlcoholUse() {
         return isDrinkingAlcohol;
     }
     public String getAdditionalNotes() {
         return additionalNotes;
     }
+
     public ArrayList<MedicalCondition> getConditions() {
         return new ArrayList<>(conditions);
     }
+
     public ArrayList<Allergy> getAllergies() {
         return new ArrayList<>(allergies);
     }
+
     public ArrayList<Medication> getMedications() {
         return new ArrayList<>(medications);
     }
+
     public ArrayList<PatientPastSurgery> getSurgeries() {
         return new ArrayList<>(surgeries);
     }
+
     public int getMedicalHistoryID() {
         return medicalHistoryID;
+    }
+
+    public boolean getIsNursing() {
+        return isNursing;
+    }
+
+    public boolean getIsTakingBirthControl() {
+        return isTakingBirthControl;
     }
 
     // --- SETTERS ---
@@ -142,5 +175,11 @@ public class MedicalHistory {
         this.additionalNotes = additionalNotes;
     }
 
+    public void setNursing(boolean isNursing) {
+        this.isNursing = isNursing;
+    }
 
+    public void setTakingBirthControl(boolean isTakingBirthControl) {
+        this.isTakingBirthControl = isTakingBirthControl;
+    }
 }

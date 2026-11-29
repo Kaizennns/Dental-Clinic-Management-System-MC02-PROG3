@@ -72,7 +72,7 @@ public class Dentist extends Person{
                 continue;
             }
             // If it belongs to this dentist and is on targetDate, check if the time ranges overlap.
-            if (existingAppointment.getDentist() == this
+            if (existingAppointment.getDentist().getPersonID() == this.getPersonID()
                     && existingAppointment.getAppointmentDate().equals(targetDate)
                     && proposedStartTime.isBefore(existingAppointment.getEndTime())
                     && existingAppointment.getStartTime().isBefore(proposedEndTime)) {

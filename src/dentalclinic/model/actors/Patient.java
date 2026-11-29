@@ -14,9 +14,6 @@ public class Patient extends Person {
     private String province;
     private String zipCode;
     private String bloodType;
-    private boolean isPregnant;
-    private boolean isTakingBirthControl;
-    private boolean isNursing;
     private String emergencyContactName;
     private String emergencyContactNumber;
     private double discountRate;
@@ -33,7 +30,7 @@ public class Patient extends Person {
         this(personID, firstName, middleName, lastName, contactNumber, email,
                 dateOfBirth, sex, address, city, province, zipCode,
                 occupation, bloodType, emergencyContactName, emergencyContactNumber,
-                0, "", false, false, false, "");
+                0, "", false, false, false, false, false, "");
     }
 
     // Overloaded constructor for EXISTING patients loaded from MySQL
@@ -44,7 +41,8 @@ public class Patient extends Person {
                    String emergencyContactName, String emergencyContactNumber,
                    int medicalHistoryID, String familyMedicalHistory,
                    boolean isSmoking, boolean isDrinkingAlcohol,
-                   boolean isPregnant, String additionalNotes) {
+                   boolean isPregnant, boolean isNursing, boolean isTakingBirthControl,
+                   String additionalNotes) {
 
         super(personID, firstName, middleName, lastName, contactNumber, email,
                 dateOfBirth, sex);
@@ -58,17 +56,19 @@ public class Patient extends Person {
         this.emergencyContactName = emergencyContactName;
         this.emergencyContactNumber = emergencyContactNumber;
         this.discountRate = 0.0;
-        this.isPregnant = isPregnant;
 
         // Composition: MedicalHistory is instantiated directly inside Patient
+        // and now owns all the health flags (smoking, alcohol, pregnant, nursing, birth control)
         this.medicalHistory = new MedicalHistory(
                 medicalHistoryID, familyMedicalHistory, isSmoking,
-                isDrinkingAlcohol, isPregnant, additionalNotes
+                isDrinkingAlcohol, isPregnant, isNursing, isTakingBirthControl,
+                additionalNotes
         );
 
         this.teeth = new ArrayList<>();
         populateTeeth();
     }
+
     private void populateTeeth(){
         for (int number = 1; number <= 32; number++){
             teeth.add(new Tooth(0, number, toothTypeFor(number)));
@@ -128,18 +128,6 @@ public class Patient extends Person {
         return bloodType;
     }
 
-    public boolean isPregnant() {
-        return isPregnant;
-    }
-
-    public boolean isTakingBirthControl() {
-        return isTakingBirthControl;
-    }
-
-    public boolean isNursing() {
-        return isNursing;
-    }
-
     public String getEmergencyContactName() {
         return emergencyContactName;
     }
@@ -165,7 +153,7 @@ public class Patient extends Person {
         return null;
     }
 
-    public ArrayList <Tooth> getTeeth(){
+    public ArrayList<Tooth> getTeeth(){
         return new ArrayList<>(teeth); // returns a copy and not the original
     }
 
@@ -193,18 +181,6 @@ public class Patient extends Person {
 
     public void setBloodType(String bloodType) {
         this.bloodType = bloodType;
-    }
-
-    public void setPregnant(boolean pregnant) {
-        this.isPregnant = pregnant;
-    }
-
-    public void setTakingBirthControl(boolean takingBirthControl) {
-        this.isTakingBirthControl = takingBirthControl;
-    }
-
-    public void setNursing(boolean nursing) {
-        this.isNursing = nursing;
     }
 
     public void setEmergencyContactName(String emergencyContactName) {
@@ -235,8 +211,4 @@ public class Patient extends Person {
     public String getRole(){
         return "Patient";
     }
-
-
-
-
 }
