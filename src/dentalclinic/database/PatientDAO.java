@@ -19,7 +19,8 @@ public class PatientDAO {
 
         String query = "SELECT p.*, " +
                 "m.medicalHistoryID, m.familyMedicalHistory, m.isSmoking, " +
-                "m.isDrinkingAlcohol, m.isPregnant, m.additionalNotes " +
+                "m.isDrinkingAlcohol, m.isPregnant, m.isNursing, m.isTakingBirthControl, " +
+                "m.additionalNotes " +
                 "FROM patient p " +
                 "LEFT JOIN medicalhistory m ON p.patientID = m.patientID;";
 
@@ -56,6 +57,8 @@ public class PatientDAO {
                 boolean isSmoking = resultSet.getBoolean("isSmoking");
                 boolean isDrinkingAlcohol = resultSet.getBoolean("isDrinkingAlcohol");
                 boolean isPregnant = resultSet.getBoolean("isPregnant");
+                boolean isNursing = resultSet.getBoolean("isNursing");
+                boolean isTakingBirthControl = resultSet.getBoolean("isTakingBirthControl");
                 String additionalNotes = resultSet.getString("additionalNotes");
 
                 // Instantiate Patient (which also creates MedicalHistory inside its constructor)
@@ -81,6 +84,8 @@ public class PatientDAO {
                         isSmoking,
                         isDrinkingAlcohol,
                         isPregnant,
+                        isNursing,
+                        isTakingBirthControl,
                         additionalNotes
                 );
 
@@ -170,8 +175,9 @@ public class PatientDAO {
         int generatedHistoryID = -1;
 
         String query = "INSERT INTO medicalhistory (" +
-                "patientID, familyMedicalHistory, isSmoking, isDrinkingAlcohol, isPregnant, additionalNotes" +
-                ") VALUES (?, ?, ?, ?, ?, ?);";
+                "patientID, familyMedicalHistory, isSmoking, isDrinkingAlcohol, isPregnant, " +
+                "isNursing, isTakingBirthControl, additionalNotes" +
+                ") VALUES (?, ?, ?, ?, ?, ?, ?, ?);";
 
         try {
             connection = DatabaseConnection.getConnection();
@@ -182,7 +188,9 @@ public class PatientDAO {
             psmt.setBoolean(3, history != null && history.getSmokingStatus());
             psmt.setBoolean(4, history != null && history.getAlcoholUse());
             psmt.setBoolean(5, history != null && history.getIsPregnant());
-            psmt.setString(6, history != null ? history.getAdditionalNotes() : "");
+            psmt.setBoolean(6, history != null && history.getIsNursing());
+            psmt.setBoolean(7, history != null && history.getIsTakingBirthControl());
+            psmt.setString(8, history != null ? history.getAdditionalNotes() : "");
 
             int affectedRows = psmt.executeUpdate();
             if (affectedRows > 0) {
@@ -220,7 +228,8 @@ public class PatientDAO {
                 "WHERE patientID = ?;";
 
         String updateHistorySql = "UPDATE medicalhistory SET " +
-                "familyMedicalHistory = ?, isSmoking = ?, isDrinkingAlcohol = ?, isPregnant = ?, additionalNotes = ? " +
+                "familyMedicalHistory = ?, isSmoking = ?, isDrinkingAlcohol = ?, isPregnant = ?, " +
+                "isNursing = ?, isTakingBirthControl = ?, additionalNotes = ? " +
                 "WHERE patientID = ?;";
 
         try {
@@ -259,8 +268,10 @@ public class PatientDAO {
                 psmtHistory.setBoolean(2, history.getSmokingStatus());
                 psmtHistory.setBoolean(3, history.getAlcoholUse());
                 psmtHistory.setBoolean(4, history.getIsPregnant());
-                psmtHistory.setString(5, history.getAdditionalNotes());
-                psmtHistory.setInt(6, patient.getPersonID());
+                psmtHistory.setBoolean(5, history.getIsNursing());
+                psmtHistory.setBoolean(6, history.getIsTakingBirthControl());
+                psmtHistory.setString(7, history.getAdditionalNotes());
+                psmtHistory.setInt(8, patient.getPersonID());
                 psmtHistory.executeUpdate();
             }
 
