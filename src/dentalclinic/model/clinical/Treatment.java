@@ -10,6 +10,11 @@ import java.util.ArrayList;
 // or call its constructor directly
 public abstract class Treatment implements Billable {
 
+    // Positions of the type-specific columns in the treatment table:
+    // 0 restorationClass, 1 withBase, 2 cleaningType, 3 hasNicotineStains,
+    // 4 extractionCategory, 5 extraAnesthesiaCount, 6 requiresSuturing
+    public static final int SUBTYPE_COLUMN_COUNT = 7;
+
     private final int treatmentID;
     private String treatmentName;
     private TreatmentStatus treatmentStatus;
@@ -25,7 +30,6 @@ public abstract class Treatment implements Billable {
     protected Treatment(int treatmentID, String treatmentName, LocalDate treatmentDate,
                         String treatmentDescription) {
         this(treatmentID, treatmentName, treatmentDate, treatmentDescription, "");
-        this.treatmentStatus = TreatmentStatus.PLANNED;
     }
 
     // Constructor 2: with notes
@@ -42,6 +46,11 @@ public abstract class Treatment implements Billable {
     public abstract double computeCost();
     public abstract String getTypeName();
 
+    // Each subclass returns its own values in the column positions listed above.
+    // Columns that belong to other subtypes stay null. This lets the DAO save any
+    // treatment through the parent type, with no instanceof.
+    public abstract Object[] getSubtypeColumnValues();
+
     public void addTooth(Tooth tooth) {
         if (tooth == null) {
             throw new IllegalArgumentException("Tooth is required.");
@@ -54,7 +63,7 @@ public abstract class Treatment implements Billable {
 
     // --- Billable ---
     @Override
-    public double getCost(){
+    public double getCost() {
         return computeCost();
     }
 
@@ -64,27 +73,27 @@ public abstract class Treatment implements Billable {
     }
 
     // --- GETTERS ---
-    public int getTreatmentID(){
+    public int getTreatmentID() {
         return treatmentID;
     }
 
-    public String getTreatmentName(){
+    public String getTreatmentName() {
         return treatmentName;
     }
 
-    public TreatmentStatus getTreatmentStatus(){
+    public TreatmentStatus getTreatmentStatus() {
         return treatmentStatus;
     }
 
-    public LocalDate getTreatmentDate(){
+    public LocalDate getTreatmentDate() {
         return treatmentDate;
     }
 
-    public String getTreatmentDescription(){
+    public String getTreatmentDescription() {
         return treatmentDescription;
     }
 
-    public String getNotes(){
+    public String getNotes() {
         return notes;
     }
 

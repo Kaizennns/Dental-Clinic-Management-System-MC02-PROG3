@@ -1,5 +1,7 @@
 package dentalclinic.model.transactions;
 
+import dentalclinic.model.enums.PaymentStatus;
+
 import java.time.LocalDate;
 
 public class Payment extends Transaction {
@@ -7,11 +9,11 @@ public class Payment extends Transaction {
     private final Invoice invoice;
     private double amount;
     private String paymentMethod;
-    private String paymentStatus;
+    private PaymentStatus paymentStatus;
     private String referenceNumber;
 
     public Payment(int paymentID, Invoice invoice, LocalDate paymentDate,
-                   double amount, String paymentMethod, String paymentStatus, String referenceNumber) {
+                   double amount, String paymentMethod, PaymentStatus paymentStatus, String referenceNumber) {
 
         super(paymentID, paymentDate);
         validatePayment(invoice, amount, paymentMethod, paymentStatus);
@@ -26,20 +28,20 @@ public class Payment extends Transaction {
             Invoice invoice,
             double amount,
             String paymentMethod,
-            String paymentStatus) {
+            PaymentStatus paymentStatus) {
         if (invoice == null) {
             throw new IllegalArgumentException("Invoice cannot be null.");
         }
-        if (!Double.isFinite(amount) || amount < 0) {
-            throw new IllegalArgumentException("Payment amount must be a valid non-negative number.");
+        if (!Double.isFinite(amount) || amount <= 0) {
+            throw new IllegalArgumentException("Payment amount must be greater than zero.");
         }
 
         if (paymentMethod == null || paymentMethod.isBlank()) {
             throw new IllegalArgumentException("Payment method cannot be empty.");
         }
 
-        if (paymentStatus == null || paymentStatus.isBlank()) {
-            throw new IllegalArgumentException("Payment status cannot be empty.");
+        if (paymentStatus == null) {
+            throw new IllegalArgumentException("Payment status is required.");
         }
 
     }
@@ -57,7 +59,7 @@ public class Payment extends Transaction {
         return paymentMethod;
     }
 
-    public String getPaymentStatus() {
+    public PaymentStatus getPaymentStatus() {
         return paymentStatus;
     }
 
@@ -75,7 +77,7 @@ public class Payment extends Transaction {
         this.paymentMethod = paymentMethod;
     }
 
-    public void setPaymentStatus(String paymentStatus) {
+    public void setPaymentStatus(PaymentStatus paymentStatus) {
         validatePayment(invoice, amount, paymentMethod, paymentStatus);
         this.paymentStatus = paymentStatus;
     }

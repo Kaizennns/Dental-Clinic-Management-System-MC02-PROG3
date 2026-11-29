@@ -4,8 +4,6 @@ import dentalclinic.model.enums.ExtractionCategory;
 import dentalclinic.model.enums.ToothCondition;
 import dentalclinic.model.enums.TreatmentStatus;
 
-import dentalclinic.model.enums.ExtractionCategory;
-
 import java.time.LocalDate;
 
 public class Extraction extends Treatment {
@@ -46,8 +44,8 @@ public class Extraction extends Treatment {
     }
 
     @Override
-    public double computeCost(){
-        double base = switch (extractionCategory){
+    public double computeCost() {
+        double base = switch (extractionCategory) {
 
             case SIMPLE_ANTERIOR -> 800.0;
             case SIMPLE_POSTERIOR -> 1000.0;
@@ -60,12 +58,21 @@ public class Extraction extends Treatment {
     }
 
     @Override
-    public String getTypeName(){
+    public String getTypeName() {
         return "Extraction";
     }
 
+    @Override
+    public Object[] getSubtypeColumnValues() {
+        Object[] values = new Object[SUBTYPE_COLUMN_COUNT];
+        values[4] = extractionCategory.name();
+        values[5] = extraAnesthesiaCount;
+        values[6] = requiresSuturing;
+        return values;
+    }
+
     // GETTER
-    public ExtractionCategory getExtractionCategory(){
+    public ExtractionCategory getExtractionCategory() {
         return extractionCategory;
     }
 
@@ -78,7 +85,7 @@ public class Extraction extends Treatment {
     }
 
     // SETTER
-    public void setExtractionCategory(ExtractionCategory extractionCategory){
+    public void setExtractionCategory(ExtractionCategory extractionCategory) {
         if (extractionCategory == null) {
             throw new IllegalArgumentException("Extraction category is required.");
         }
@@ -89,8 +96,8 @@ public class Extraction extends Treatment {
         this.requiresSuturing = requiresSuturing;
     }
 
-    public void setExtraAnesthesiaCount(int extraAnesthesiaCount){
-        if (extraAnesthesiaCount < 0){
+    public void setExtraAnesthesiaCount(int extraAnesthesiaCount) {
+        if (extraAnesthesiaCount < 0) {
             throw new IllegalArgumentException("Extra anesthesia count cannot be negative");
         }
 

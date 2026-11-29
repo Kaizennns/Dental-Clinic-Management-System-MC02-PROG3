@@ -4,7 +4,7 @@ import dentalclinic.model.enums.CleaningType;
 
 import java.time.LocalDate;
 
-public class Cleaning extends Treatment{
+public class Cleaning extends Treatment {
 
     private CleaningType cleaningType;
     private boolean hasNicotineStains;
@@ -30,26 +30,34 @@ public class Cleaning extends Treatment{
     }
 
     @Override
-    public double computeCost(){
+    public double computeCost() {
 
-        double base = switch (cleaningType){
+        double base = switch (cleaningType) {
 
             case LIGHT -> 800.00;
             case MODERATE -> 1000.0;
-            case HEAVY -> 1500;
+            case HEAVY -> 1500.0;
 
         };
 
-        return base + (hasNicotineStains ? 500 : 0.00);
+        return base + (hasNicotineStains ? 500.0 : 0.00);
     }
 
     @Override
-    public String getTypeName(){
+    public String getTypeName() {
         return "Cleaning";
     }
 
+    @Override
+    public Object[] getSubtypeColumnValues() {
+        Object[] values = new Object[SUBTYPE_COLUMN_COUNT];
+        values[2] = cleaningType.name();
+        values[3] = hasNicotineStains;
+        return values;
+    }
+
     // GETTERS
-    public boolean hasNicotineStatus() {
+    public boolean hasNicotineStains() {
         return hasNicotineStains;
     }
 
@@ -58,7 +66,7 @@ public class Cleaning extends Treatment{
     }
 
     // SETTERS
-    public void setNicotineStatus(boolean hasNicotineStains) {
+    public void setNicotineStains(boolean hasNicotineStains) {
         this.hasNicotineStains = hasNicotineStains;
     }
 

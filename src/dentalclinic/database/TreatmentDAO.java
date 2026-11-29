@@ -78,7 +78,7 @@ public class TreatmentDAO {
     public ArrayList<Treatment> getTreatmentsByRecordId(int recordID) throws SQLException {
         Connection connection = null;
         PreparedStatement psmt = null;
-        ResultSet rs = null;
+        ResultSet resultSet = null;
         ArrayList<Treatment> list = new ArrayList<>();
 
         String query = "SELECT * FROM treatment WHERE recordID = ? ORDER BY treatmentDate DESC;";
@@ -87,39 +87,39 @@ public class TreatmentDAO {
             connection = DatabaseConnection.getConnection();
             psmt = connection.prepareStatement(query);
             psmt.setInt(1, recordID);
-            rs = psmt.executeQuery();
+            resultSet = psmt.executeQuery();
 
-            while (rs.next()) {
-                java.sql.Date dateSql = rs.getDate("treatmentDate");
+            while (resultSet.next()) {
+                java.sql.Date dateSql = resultSet.getDate("treatmentDate");
                 LocalDate date = (dateSql != null) ? dateSql.toLocalDate() : LocalDate.now();
 
-                String statusStr = rs.getString("treatmentStatus");
+                String statusStr = resultSet.getString("treatmentStatus");
                 TreatmentStatus status = (statusStr != null && !statusStr.isBlank())
                         ? TreatmentStatus.valueOf(statusStr.trim().toUpperCase())
                         : TreatmentStatus.PLANNED;
 
                 Treatment treatment = buildTreatment(
-                        rs.getInt("treatmentID"),
-                        rs.getString("treatmentName"),
-                        rs.getString("treatmentType"),
+                        resultSet.getInt("treatmentID"),
+                        resultSet.getString("treatmentName"),
+                        resultSet.getString("treatmentType"),
                         date,
-                        rs.getString("treatmentDescription"),
-                        rs.getString("notes"),
+                        resultSet.getString("treatmentDescription"),
+                        resultSet.getString("notes"),
                         status,
-                        rs.getDouble("cost"),
-                        rs.getString("restorationClass"),
-                        getNullableBoolean(rs, "withBase"),
-                        rs.getString("cleaningType"),
-                        getNullableBoolean(rs, "hasNicotineStains"),
-                        rs.getString("extractionCategory"),
-                        getNullableInt(rs, "extraAnesthesiaCount"),
-                        getNullableBoolean(rs, "requiresSuturing"));
+                        resultSet.getDouble("cost"),
+                        resultSet.getString("restorationClass"),
+                        getNullableBoolean(resultSet, "withBase"),
+                        resultSet.getString("cleaningType"),
+                        getNullableBoolean(resultSet, "hasNicotineStains"),
+                        resultSet.getString("extractionCategory"),
+                        getNullableInt(resultSet, "extraAnesthesiaCount"),
+                        getNullableBoolean(resultSet, "requiresSuturing"));
 
                 list.add(treatment);
             }
         } finally {
-            if (rs != null) {
-                rs.close();
+            if (resultSet != null) {
+                resultSet.close();
             }
             if (psmt != null) {
                 psmt.close();
@@ -223,25 +223,13 @@ public class TreatmentDAO {
         }
     }
 
+    // Each Treatment supplies its own type-specific column values,
+    // so this method never needs to check which subclass it was given.
     private void bindSubtypeFields(PreparedStatement psmt, int start, Treatment treatment) throws SQLException {
-        psmt.setNull(start, Types.VARCHAR);
-        psmt.setNull(start + 1, Types.BOOLEAN);
-        psmt.setNull(start + 2, Types.VARCHAR);
-        psmt.setNull(start + 3, Types.BOOLEAN);
-        psmt.setNull(start + 4, Types.VARCHAR);
-        psmt.setNull(start + 5, Types.INTEGER);
-        psmt.setNull(start + 6, Types.BOOLEAN);
+        Object[] values = treatment.getSubtypeColumnValues(); // polymorphic call
 
-        if (treatment instanceof Filling filling) {
-            psmt.setString(start, filling.getRestorationClass().name());
-            psmt.setBoolean(start + 1, filling.isWithBase());
-        } else if (treatment instanceof Cleaning cleaning) {
-            psmt.setString(start + 2, cleaning.getCleaningType().name());
-            psmt.setBoolean(start + 3, cleaning.hasNicotineStatus());
-        } else if (treatment instanceof Extraction extraction) {
-            psmt.setString(start + 4, extraction.getExtractionCategory().name());
-            psmt.setInt(start + 5, extraction.getExtraAnesthesiaCount());
-            psmt.setBoolean(start + 6, extraction.isRequiresSuturing());
+        for (int columnIndex = 0; columnIndex < Treatment.SUBTYPE_COLUMN_COUNT; columnIndex++) {
+            psmt.setObject(start + columnIndex, values[columnIndex]); // a null value is stored as SQL NULL
         }
     }
 
@@ -289,6 +277,11 @@ public class TreatmentDAO {
                 public String getTypeName() {
                     return fallbackType;
                 }
+
+                @Override
+                public Object[] getSubtypeColumnValues() {
+                    return new Object[SUBTYPE_COLUMN_COUNT]; // fallback type has no type-specific columns
+                }
             };
         }
 
@@ -296,13 +289,13 @@ public class TreatmentDAO {
         return treatment;
     }
 
-    private Boolean getNullableBoolean(ResultSet rs, String column) throws SQLException {
-        boolean value = rs.getBoolean(column);
-        return rs.wasNull() ? null : value;
+    private Boolean getNullableBoolean(ResultSet resultSet, String column) throws SQLException {
+        boolean value = resultSet.getBoolean(column);
+        return resultSet.wasNull() ? null : value;
     }
 
-    private Integer getNullableInt(ResultSet rs, String column) throws SQLException {
-        int value = rs.getInt(column);
-        return rs.wasNull() ? null : value;
+    private Integer getNullableInt(ResultSet resultSet, String column) throws SQLException {
+        int value = resultSet.getInt(column);
+        return resultSet.wasNull() ? null : value;
     }
 }

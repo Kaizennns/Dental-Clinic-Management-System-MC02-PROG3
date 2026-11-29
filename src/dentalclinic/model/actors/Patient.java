@@ -47,14 +47,19 @@ public class Patient extends Person {
         super(personID, firstName, middleName, lastName, contactNumber, email,
                 dateOfBirth, sex);
 
-        this.address = address;
-        this.city = city;
-        this.province = province;
-        this.zipCode = zipCode;
-        this.occupation = occupation;
-        this.bloodType = bloodType;
-        this.emergencyContactName = emergencyContactName;
-        this.emergencyContactNumber = emergencyContactNumber;
+        // The patients table requires a date of birth (NOT NULL), so the model requires it too
+        if (dateOfBirth == null) {
+            throw new IllegalArgumentException("Date of birth is required for a patient.");
+        }
+
+        setAddress(address);
+        setCity(city);
+        setProvince(province);
+        setZipCode(zipCode);
+        setOccupation(occupation);
+        setBloodType(bloodType);
+        setEmergencyContactName(emergencyContactName);
+        setEmergencyContactNumber(emergencyContactNumber);
         this.discountRate = 0.0;
 
         // Composition: MedicalHistory is instantiated directly inside Patient
@@ -69,33 +74,33 @@ public class Patient extends Person {
         populateTeeth();
     }
 
-    private void populateTeeth(){
-        for (int number = 1; number <= 32; number++){
+    private void populateTeeth() {
+        for (int number = 1; number <= 32; number++) {
             teeth.add(new Tooth(0, number, toothTypeFor(number)));
         }
     }
 
-    private ToothType toothTypeFor(int number){
-        if (number < 1 || number > 32){
+    private ToothType toothTypeFor(int number) {
+        if (number < 1 || number > 32) {
             throw new IllegalArgumentException("Tooth number must be between 1 and 32");
         }
 
         int position;
-        if (number <= 8){
+        if (number <= 8) {
             position = 9 - number;
-        } else if (number <= 16){
+        } else if (number <= 16) {
             position = number - 8;
-        } else if (number <= 24){
+        } else if (number <= 24) {
             position = 25 - number;
         } else {
             position = number - 24;
         }
 
-        if (position == 1 || position == 2){
+        if (position == 1 || position == 2) {
             return ToothType.INCISOR;
-        } else if (position == 3){
+        } else if (position == 3) {
             return ToothType.CANINE;
-        } else if (position == 4 || position == 5){
+        } else if (position == 4 || position == 5) {
             return ToothType.PREMOLAR;
         }
 
@@ -153,42 +158,50 @@ public class Patient extends Person {
         return null;
     }
 
-    public ArrayList<Tooth> getTeeth(){
+    public ArrayList<Tooth> getTeeth() {
         return new ArrayList<>(teeth); // returns a copy and not the original
     }
 
-    // SETTERS
+    // SETTERS (validated)
 
     public void setAddress(String address) {
-        this.address = address;
+        this.address = optionalText(address);
     }
 
     public void setOccupation(String occupation) {
-        this.occupation = occupation;
+        this.occupation = optionalText(occupation);
     }
 
     public void setCity(String city) {
-        this.city = city;
+        this.city = optionalText(city);
     }
 
     public void setProvince(String province) {
-        this.province = province;
+        this.province = optionalText(province);
     }
 
     public void setZipCode(String zipCode) {
-        this.zipCode = zipCode;
+        String cleanedZipCode = optionalText(zipCode);
+        if (!cleanedZipCode.isEmpty() && !cleanedZipCode.matches("^[0-9]{3,10}$")) {
+            throw new IllegalArgumentException("Zip code must contain digits only.");
+        }
+        this.zipCode = cleanedZipCode;
     }
 
     public void setBloodType(String bloodType) {
-        this.bloodType = bloodType;
+        String cleanedBloodType = optionalText(bloodType).toUpperCase();
+        if (!cleanedBloodType.isEmpty() && !cleanedBloodType.matches("^(A|B|AB|O)[+-]$")) {
+            throw new IllegalArgumentException("Blood type must be A, B, AB or O followed by + or -.");
+        }
+        this.bloodType = cleanedBloodType;
     }
 
     public void setEmergencyContactName(String emergencyContactName) {
-        this.emergencyContactName = emergencyContactName;
+        this.emergencyContactName = optionalText(emergencyContactName);
     }
 
     public void setEmergencyContactNumber(String emergencyContactNumber) {
-        this.emergencyContactNumber = emergencyContactNumber;
+        this.emergencyContactNumber = optionalPhone(emergencyContactNumber, "Emergency contact number");
     }
 
     public void setDiscountRate(double discountRate) {
@@ -208,7 +221,13 @@ public class Patient extends Person {
     }
 
     @Override
-    public String getRole(){
+    public String getRole() {
         return "Patient";
+    }
+
+    @Override
+    public String getSummary() {
+        String place = city.isEmpty() ? "" : " | " + city;
+        return super.getSummary() + place;
     }
 }
