@@ -212,7 +212,6 @@ CREATE TABLE payment (
 CREATE TABLE medicalhistory (
                                 medicalHistoryID      INT AUTO_INCREMENT PRIMARY KEY,
                                 patientID             INT     NOT NULL UNIQUE,   -- one history per patient
-                                recordDate            DATE,                      -- optional, PatientDAO does not set it
                                 familyMedicalHistory  TEXT,
                                 isSmoking             BOOLEAN NOT NULL DEFAULT FALSE,
                                 isDrinkingAlcohol     BOOLEAN NOT NULL DEFAULT FALSE,
