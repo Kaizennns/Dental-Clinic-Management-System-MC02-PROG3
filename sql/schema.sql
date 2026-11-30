@@ -230,7 +230,6 @@ CREATE TABLE allergy (
                          allergen          VARCHAR(100) NOT NULL,
                          severity          VARCHAR(30),
                          reaction          VARCHAR(225),
-                         dateIdentified    DATE,
                          notes             TEXT,
 
                          CONSTRAINT fk_allergy_history FOREIGN KEY (medicalHistoryID)
@@ -243,7 +242,6 @@ CREATE TABLE medicalcondition (
                                   conditionName       VARCHAR(100) NOT NULL,
                                   severity            VARCHAR(30),
                                   diagnosisDate       DATE,
-                                  conditionStatus     VARCHAR(30),
                                   notes               TEXT,
 
                                   CONSTRAINT fk_condition_history FOREIGN KEY (medicalHistoryID)
