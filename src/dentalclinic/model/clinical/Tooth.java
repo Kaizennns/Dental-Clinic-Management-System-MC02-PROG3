@@ -92,6 +92,7 @@ public class Tooth {
     }
 
     // Universal numbering: 1-8 upper right, 9-16 upper left, 17-24 lower left, 25-32 lower right
+    // Determines the tooth's quadrant based on its assigned tooth number
     public String getQuadrant() {
         if (toothNumber <= 8) {
             return "Upper right";

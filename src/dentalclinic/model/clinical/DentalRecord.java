@@ -61,7 +61,8 @@ public class DentalRecord {
         treatments.add(treatment);
     }
 
-    // Total of every treatment that was not cancelled. Invoice can use this as its subtotal.
+    // Calculates the total cost of all treatments that have not been cancelled
+    // Invoice can use this as its subtotal
     public double computeTotalCost() {
         double total = 0;
         for (Treatment treatment : treatments) {

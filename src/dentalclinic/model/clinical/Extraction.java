@@ -12,7 +12,7 @@ public class Extraction extends Treatment {
     private int extraAnesthesiaCount;
     private boolean requiresSuturing;
 
-    // Constructor 1: without notes (matches Treatment Constructor 1)
+    // Constructor 1: without notes
     public Extraction(int treatmentID, String treatmentName, LocalDate treatmentDate,
                       String treatmentDescription, ExtractionCategory extractionCategory,
                       int extraAnesthesiaCount, boolean requiresSuturing) {
@@ -20,7 +20,7 @@ public class Extraction extends Treatment {
                 extractionCategory, extraAnesthesiaCount, requiresSuturing);
     }
 
-    // Constructor 2: with notes (matches Treatment Constructor 2)
+    // Constructor 2: with notes
     public Extraction(int treatmentID, String treatmentName, LocalDate treatmentDate,
                       String treatmentDescription, String notes,
                       ExtractionCategory extractionCategory, int extraAnesthesiaCount,
@@ -63,6 +63,7 @@ public class Extraction extends Treatment {
     }
 
     @Override
+    // Provides the extraction specific attribute values in their corresponding database column positions
     public Object[] getSubtypeColumnValues() {
         Object[] values = new Object[SUBTYPE_COLUMN_COUNT];
         values[4] = extractionCategory.name();

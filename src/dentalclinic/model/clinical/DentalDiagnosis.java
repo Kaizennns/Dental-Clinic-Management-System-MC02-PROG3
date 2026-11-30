@@ -130,10 +130,4 @@ public class DentalDiagnosis {
     public void setDiagnosisNotes(String diagnosisNotes) {
         this.notes = diagnosisNotes;
     }
-
-
-
-
-
-
 }

@@ -19,7 +19,6 @@ public abstract class Person {
 
         this.personID = personID; // not validated: new objects use 0 until the database assigns an ID
 
-        // Calling the setters means the validation rules live in ONE place
         setFirstName(firstName);
         setMiddleName(middleName);
         setLastName(lastName);
@@ -29,7 +28,7 @@ public abstract class Person {
         setSex(sex);
     }
 
-    // ---- Shared validation helpers (subclasses reuse these, so nothing is copied) ----
+    // Shared validation helpers (subclasses reuse these, so nothing is copied)
 
     protected static String requireText(String value, String fieldName) {
         if (value == null || value.isBlank()) {
@@ -91,7 +90,6 @@ public abstract class Person {
 
     // Concrete method that calls the abstract getRole().
     // Each subclass supplies its own role, so the text changes per type
-    // without any instanceof or switch.
     public String getSummary() {
         return getRole() + ": " + getFullName()
                 + " (ID " + personID + ", age " + getAge() + ")";
@@ -141,15 +139,14 @@ public abstract class Person {
         }
     }
 
-    // Period - built-in class in Java
     public int getAge() {
         if (dateOfBirth == null) {
             return 0;
         }
 
+        // Calculates someone's current age in full years based on their date of birth and today's date
         return Period.between(dateOfBirth, LocalDate.now()).getYears();
     }
 
-    // No body implementation since it's abstract
     public abstract String getRole();
 }

@@ -171,6 +171,7 @@ public class Appointment {
         }
     }
 
+    // To check if a proposed appointment time overlaps with this appointment
     public boolean overlapsWith(LocalDate targetDate, LocalTime proposedStart, LocalTime proposedEnd) {
         // Ignore cancelled bookings (they free up the slot) and guard against incomplete input arguments
         if (this.appointmentStatus == AppointmentStatus.CANCELLED || targetDate == null || proposedStart == null || proposedEnd == null) {

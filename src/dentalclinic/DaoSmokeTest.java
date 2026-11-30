@@ -19,7 +19,7 @@ import java.util.ArrayList;
 public class DaoSmokeTest {
 
     // set to true to also test insert / update / delete (it cleans up after itself)
-    private static final boolean RUN_WRITE_TESTS = false;
+    private static final boolean RUN_WRITE_TESTS = true;
 
     // one test = one block of code that may throw
     interface Check {

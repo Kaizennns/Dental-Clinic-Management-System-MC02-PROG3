@@ -198,12 +198,15 @@ public class Invoice extends Transaction implements Discountable, Billable {
     }
 
     @Override
+    // Calculates the discount amount based on the given subtotal and discount percentage
     public double calculateDiscount(double subtotal, double discountPercentage) {
 
+        // Ensure the subtotal is a valid, non-negative finite number
         if (!Double.isFinite(subtotal) || subtotal < 0) {
             throw new IllegalArgumentException("Invalid subtotal.");
         }
 
+        // Ensure the discount percentage is a valid number between 0 and 100.
         if (!Double.isFinite(discountPercentage)
                 || discountPercentage < 0
                 || discountPercentage > 100) {

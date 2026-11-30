@@ -223,13 +223,14 @@ public class TreatmentDAO {
         }
     }
 
-    // Each Treatment supplies its own type-specific column values,
-    // so this method never needs to check which subclass it was given.
+    // Assigns each treatment's subtype-specific values to their corresponding SQL parameter placeholders
+    // Uses null for columns that do not apply to the current treatment type
     private void bindSubtypeFields(PreparedStatement psmt, int start, Treatment treatment) throws SQLException {
-        Object[] values = treatment.getSubtypeColumnValues(); // polymorphic call
+        // returns an array containing the values for that specific treatment's subtype columns in fixed slot order
+        Object[] values = treatment.getSubtypeColumnValues();
 
         for (int columnIndex = 0; columnIndex < Treatment.SUBTYPE_COLUMN_COUNT; columnIndex++) {
-            psmt.setObject(start + columnIndex, values[columnIndex]); // a null value is stored as SQL NULL
+            psmt.setObject(start + columnIndex, values[columnIndex]); // Fills each ? slot with its value (or SQL NULL if null)
         }
     }
 

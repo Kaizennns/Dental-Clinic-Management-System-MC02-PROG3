@@ -9,7 +9,7 @@ public class Cleaning extends Treatment {
     private CleaningType cleaningType;
     private boolean hasNicotineStains;
 
-    // Constructor 1: without notes (matches Treatment Constructor 1)
+    // Constructor 1: without notes
     public Cleaning(int treatmentID, String treatmentName, LocalDate treatmentDate,
                     String treatmentDescription, CleaningType cleaningType, boolean hasNicotineStains) {
         this(treatmentID, treatmentName, treatmentDate, treatmentDescription, "", cleaningType, hasNicotineStains);
@@ -49,6 +49,7 @@ public class Cleaning extends Treatment {
     }
 
     @Override
+    // Provides the cleaning specific attribute values in their corresponding database column positions
     public Object[] getSubtypeColumnValues() {
         Object[] values = new Object[SUBTYPE_COLUMN_COUNT];
         values[2] = cleaningType.name();

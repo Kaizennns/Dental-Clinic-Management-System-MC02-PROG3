@@ -58,6 +58,7 @@ public class Filling extends Treatment {
     }
 
     @Override
+    // Provides the filling specific attribute values in their corresponding database column positions
     public Object[] getSubtypeColumnValues() {
         Object[] values = new Object[SUBTYPE_COLUMN_COUNT];
         values[0] = restorationClass.name();

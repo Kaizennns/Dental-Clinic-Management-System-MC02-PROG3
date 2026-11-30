@@ -46,9 +46,9 @@ public abstract class Treatment implements Billable {
     public abstract double computeCost();
     public abstract String getTypeName();
 
-    // Each subclass returns its own values in the column positions listed above.
-    // Columns that belong to other subtypes stay null. This lets the DAO save any
-    // treatment through the parent type, with no instanceof.
+    // To collect the specific attributes of a treatment subclass into an array so they can be saved into the database
+    // and are placed in their corresponding database column positions
+    // Unused positions are left null
     public abstract Object[] getSubtypeColumnValues();
 
     public void addTooth(Tooth tooth) {
