@@ -18,7 +18,8 @@ CREATE TABLE patient (
                          zip_code                VARCHAR(10),
                          bloodType               VARCHAR(5),
                          emergencyContactName    VARCHAR(100),
-                         emergencyContactNumber  VARCHAR(20)
+                         emergencyContactNumber  VARCHAR(20),
+                         discountRate            DECIMAL(5,2) NOT NULL DEFAULT 0.00
 );
 
 CREATE TABLE dentist (
@@ -211,7 +212,6 @@ CREATE TABLE payment (
 CREATE TABLE medicalhistory (
                                 medicalHistoryID      INT AUTO_INCREMENT PRIMARY KEY,
                                 patientID             INT     NOT NULL UNIQUE,   -- one history per patient
-                                recordDate            DATE,                      -- optional, PatientDAO does not set it
                                 familyMedicalHistory  TEXT,
                                 isSmoking             BOOLEAN NOT NULL DEFAULT FALSE,
                                 isDrinkingAlcohol     BOOLEAN NOT NULL DEFAULT FALSE,
@@ -241,6 +241,7 @@ CREATE TABLE medicalcondition (
                                   medicalConditionID  INT AUTO_INCREMENT PRIMARY KEY,
                                   medicalHistoryID    INT          NOT NULL,
                                   conditionName       VARCHAR(100) NOT NULL,
+                                  severity            VARCHAR(30),
                                   diagnosisDate       DATE,
                                   conditionStatus     VARCHAR(30),
                                   notes               TEXT,
@@ -256,8 +257,6 @@ CREATE TABLE medication (
                             dosage            VARCHAR(50),
                             frequency         VARCHAR(100),
                             startDate         DATE,
-                            endDate           DATE,
-                            medicationStatus  VARCHAR(30),
                             notes             TEXT,
 
                             CONSTRAINT fk_medication_history FOREIGN KEY (medicalHistoryID)

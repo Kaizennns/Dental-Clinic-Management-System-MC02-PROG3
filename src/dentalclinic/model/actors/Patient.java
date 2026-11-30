@@ -5,8 +5,9 @@ import dentalclinic.model.history.MedicalHistory;
 import java.time.LocalDate;
 import java.util.ArrayList;
 import dentalclinic.model.enums.ToothType;
+import dentalclinic.model.interfaces.Discountable;
 
-public class Patient extends Person {
+public class Patient extends Person implements Discountable {
 
     private String address;
     private String occupation;
@@ -30,10 +31,10 @@ public class Patient extends Person {
         this(personID, firstName, middleName, lastName, contactNumber, email,
                 dateOfBirth, sex, address, city, province, zipCode,
                 occupation, bloodType, emergencyContactName, emergencyContactNumber,
-                0, "", false, false, false, false, false, "");
+                0, "", false, false, false, false, false, "", 0.0);
     }
 
-    // Overloaded constructor for EXISTING patients loaded from MySQL
+    // Constructor for EXISTING patients loaded from MySQL
     public Patient(int personID, String firstName, String middleName, String lastName,
                    String contactNumber, String email, LocalDate dateOfBirth, String sex,
                    String address, String city, String province, String zipCode,
@@ -42,12 +43,11 @@ public class Patient extends Person {
                    int medicalHistoryID, String familyMedicalHistory,
                    boolean isSmoking, boolean isDrinkingAlcohol,
                    boolean isPregnant, boolean isNursing, boolean isTakingBirthControl,
-                   String additionalNotes) {
+                   String additionalNotes, double discountRate) {
 
         super(personID, firstName, middleName, lastName, contactNumber, email,
                 dateOfBirth, sex);
 
-        // The patients table requires a date of birth (NOT NULL), so the model requires it too
         if (dateOfBirth == null) {
             throw new IllegalArgumentException("Date of birth is required for a patient.");
         }
@@ -60,10 +60,10 @@ public class Patient extends Person {
         setBloodType(bloodType);
         setEmergencyContactName(emergencyContactName);
         setEmergencyContactNumber(emergencyContactNumber);
-        this.discountRate = 0.0;
 
-        // Composition: MedicalHistory is instantiated directly inside Patient
-        // and now owns all the health flags (smoking, alcohol, pregnant, nursing, birth control)
+        // Load the patient's actual discount rate
+        setDiscountRate(discountRate);
+
         this.medicalHistory = new MedicalHistory(
                 medicalHistoryID, familyMedicalHistory, isSmoking,
                 isDrinkingAlcohol, isPregnant, isNursing, isTakingBirthControl,
@@ -229,5 +229,15 @@ public class Patient extends Person {
     public String getSummary() {
         String place = city.isEmpty() ? "" : " | " + city;
         return super.getSummary() + place;
+    }
+
+    @Override
+    public double calculateDiscount(double subtotal, double discountPercentage) {
+        return subtotal * (discountPercentage / 100);
+    }
+
+    @Override
+    public double getDiscountAmount() {
+        return getDiscountRate();
     }
 }

@@ -51,6 +51,7 @@ public class PatientDAO {
                 String bloodType = resultSet.getString("bloodType");
                 String emergencyContactName = resultSet.getString("emergencyContactName");
                 String emergencyContactNumber = resultSet.getString("emergencyContactNumber");
+                double discountRate = resultSet.getDouble("discountRate");
 
                 // Read columns from medicalhistory table (via LEFT JOIN)
                 int medicalHistoryID = resultSet.getInt("medicalHistoryID");
@@ -62,7 +63,7 @@ public class PatientDAO {
                 boolean isTakingBirthControl = resultSet.getBoolean("isTakingBirthControl");
                 String additionalNotes = resultSet.getString("additionalNotes");
 
-                // Instantiate Patient (which also creates MedicalHistory inside its constructor)
+                // Instantiate Patient (which initializes MedicalHistory and the 32 teeth)
                 Patient patient = new Patient(
                         patientID,
                         firstName,
@@ -87,7 +88,8 @@ public class PatientDAO {
                         isPregnant,
                         isNursing,
                         isTakingBirthControl,
-                        additionalNotes
+                        additionalNotes,
+                        discountRate
                 );
 
                 patients.add(patient);
@@ -119,34 +121,13 @@ public class PatientDAO {
         String query = "INSERT INTO patient (" +
                 "first_name, middle_name, last_name, sex, contact_number, email, " +
                 "dateOfBirth, occupation, address, city, province, zip_code, " +
-                "bloodType, emergencyContactName, emergencyContactNumber" +
-                ") VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?);";
+                "bloodType, emergencyContactName, emergencyContactNumber, discountRate" +
+                ") VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?);";
 
         try {
             connection = DatabaseConnection.getConnection();
             psmt = connection.prepareStatement(query, Statement.RETURN_GENERATED_KEYS);
-
-            psmt.setString(1, patient.getFirstName());
-            psmt.setString(2, patient.getMiddleName());
-            psmt.setString(3, patient.getLastName());
-            psmt.setString(4, patient.getSex());
-            psmt.setString(5, patient.getContactNumber());
-            psmt.setString(6, patient.getEmail());
-
-            if (patient.getDateOfBirth() != null) {
-                psmt.setDate(7, java.sql.Date.valueOf(patient.getDateOfBirth()));
-            } else {
-                psmt.setNull(7, java.sql.Types.DATE);
-            }
-
-            psmt.setString(8, patient.getOccupation());
-            psmt.setString(9, patient.getAddress());
-            psmt.setString(10, patient.getCity());
-            psmt.setString(11, patient.getProvince());
-            psmt.setString(12, patient.getZipCode());
-            psmt.setString(13, patient.getBloodType());
-            psmt.setString(14, patient.getEmergencyContactName());
-            psmt.setString(15, patient.getEmergencyContactNumber());
+            bindPatientFields(psmt, patient);
 
             int affectedRows = psmt.executeUpdate();
             if (affectedRows > 0) {
@@ -225,7 +206,8 @@ public class PatientDAO {
                 "first_name = ?, middle_name = ?, last_name = ?, sex = ?, " +
                 "contact_number = ?, email = ?, dateOfBirth = ?, occupation = ?, " +
                 "address = ?, city = ?, province = ?, zip_code = ?, " +
-                "bloodType = ?, emergencyContactName = ?, emergencyContactNumber = ? " +
+                "bloodType = ?, emergencyContactName = ?, emergencyContactNumber = ?, " +
+                "discountRate = ? " +
                 "WHERE patientID = ?;";
 
         String updateHistorySql = "UPDATE medicalhistory SET " +
@@ -234,13 +216,13 @@ public class PatientDAO {
                 "WHERE patientID = ?;";
 
         try (Connection connection = DatabaseConnection.getConnection()) {
-            connection.setAutoCommit(false);   // start the transaction
+            connection.setAutoCommit(false);
             try {
                 boolean patientUpdated;
 
                 try (PreparedStatement psmt = connection.prepareStatement(updatePatientSql)) {
                     bindPatientFields(psmt, patient);
-                    psmt.setInt(16, patient.getPersonID());
+                    psmt.setInt(17, patient.getPersonID());
                     patientUpdated = psmt.executeUpdate() > 0;
                 }
 
@@ -259,11 +241,11 @@ public class PatientDAO {
                     }
                 }
 
-                connection.commit();           // both succeeded
+                connection.commit();
                 return patientUpdated;
 
             } catch (SQLException | RuntimeException exception) {
-                connection.rollback();         // undo everything
+                connection.rollback();
                 throw exception;
             }
         }
@@ -276,8 +258,8 @@ public class PatientDAO {
         String patientSql = "INSERT INTO patient (" +
                 "first_name, middle_name, last_name, sex, contact_number, email, " +
                 "dateOfBirth, occupation, address, city, province, zip_code, " +
-                "bloodType, emergencyContactName, emergencyContactNumber" +
-                ") VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?);";
+                "bloodType, emergencyContactName, emergencyContactNumber, discountRate" +
+                ") VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?);";
 
         String historySql = "INSERT INTO medicalhistory (" +
                 "patientID, familyMedicalHistory, isSmoking, isDrinkingAlcohol, isPregnant, " +
@@ -289,7 +271,7 @@ public class PatientDAO {
                 ") VALUES (?, ?, ?, ?, ?);";
 
         try (Connection connection = DatabaseConnection.getConnection()) {
-            connection.setAutoCommit(false);   // start the transaction
+            connection.setAutoCommit(false);
             try {
                 int patientID;
 
@@ -330,11 +312,11 @@ public class PatientDAO {
                     psmt.executeBatch();
                 }
 
-                connection.commit();           // everything succeeded
+                connection.commit();
                 return patientID;
 
             } catch (SQLException | RuntimeException exception) {
-                connection.rollback();         // undo everything
+                connection.rollback();
                 throw exception;
             }
         }
@@ -360,7 +342,7 @@ public class PatientDAO {
         }
     }
 
-    // Shared by insertWithHistory and update: parameters 1 to 15 are the same in both statements
+    // Shared by insert, insertWithHistory, and update: parameters 1 to 16 are identical
     private void bindPatientFields(PreparedStatement psmt, Patient patient) throws SQLException {
         psmt.setString(1, patient.getFirstName());
         psmt.setString(2, patient.getMiddleName());
@@ -383,6 +365,7 @@ public class PatientDAO {
         psmt.setString(13, patient.getBloodType());
         psmt.setString(14, patient.getEmergencyContactName());
         psmt.setString(15, patient.getEmergencyContactNumber());
+        psmt.setDouble(16, patient.getDiscountRate());
     }
 
     public boolean delete(int patientID) throws SQLException {

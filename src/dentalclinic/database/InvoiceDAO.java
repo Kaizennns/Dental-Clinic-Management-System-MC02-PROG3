@@ -162,27 +162,31 @@ public class InvoiceDAO {
         PreparedStatement psmt = null;
 
         String query = "UPDATE invoice SET " +
-                "subtotal = ?, discountPercentage = ?, discountAmount = ?, totalAmount = ?, " +
-                "invoiceStatus = ?, dueDate = ? " +
+                "invoiceDate = ?, subtotal = ?, discountPercentage = ?, discountAmount = ?, " +
+                "totalAmount = ?, invoiceStatus = ?, dueDate = ? " +
                 "WHERE invoiceID = ?;";
 
         try {
             connection = DatabaseConnection.getConnection();
             psmt = connection.prepareStatement(query);
 
-            psmt.setDouble(1, invoice.getSubtotal());
-            psmt.setDouble(2, invoice.getDiscountPercentage());
-            psmt.setDouble(3, invoice.getDiscountAmount());
-            psmt.setDouble(4, invoice.getTotalAmount());
-            psmt.setString(5, invoice.getInvoiceStatus().name());
+            LocalDate invDate = (invoice.getTransactionDate() != null)
+                    ? invoice.getTransactionDate()
+                    : LocalDate.now();
+            psmt.setDate(1, java.sql.Date.valueOf(invDate));
+            psmt.setDouble(2, invoice.getSubtotal());
+            psmt.setDouble(3, invoice.getDiscountPercentage());
+            psmt.setDouble(4, invoice.getDiscountAmount());
+            psmt.setDouble(5, invoice.getTotalAmount());
+            psmt.setString(6, invoice.getInvoiceStatus().name());
 
             if (invoice.getDueDate() != null) {
-                psmt.setDate(6, java.sql.Date.valueOf(invoice.getDueDate()));
+                psmt.setDate(7, java.sql.Date.valueOf(invoice.getDueDate()));
             } else {
-                psmt.setNull(6, java.sql.Types.DATE);
+                psmt.setNull(7, java.sql.Types.DATE);
             }
 
-            psmt.setInt(7, invoice.getTransactionID());
+            psmt.setInt(8, invoice.getTransactionID());
 
             return psmt.executeUpdate() > 0;
         } finally {
