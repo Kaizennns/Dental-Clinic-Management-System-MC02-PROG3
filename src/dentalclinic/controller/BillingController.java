@@ -8,27 +8,122 @@ import java.util.ArrayList;
 import java.util.List;
 import dentalclinic.view.dialog.InvoiceDialog;
 import dentalclinic.view.dialog.PaymentDialog;
+import dentalclinic.database.InvoiceDAO;
+import dentalclinic.database.PaymentDAO;
+import dentalclinic.model.transactions.Invoice;
+import dentalclinic.model.transactions.Payment;
+import dentalclinic.model.transactions.Transaction;
+
+import dentalclinic.model.actors.Patient;
+import dentalclinic.model.actors.Dentist;
+import dentalclinic.model.clinical.DentalRecord;
+
+import dentalclinic.model.enums.InvoiceStatus;
+import dentalclinic.model.enums.PaymentStatus;
+
+import dentalclinic.database.PatientDAO;
+import dentalclinic.database.DentalRecordDAO;
+
+import java.sql.SQLException;
+import java.time.LocalDate;
 
 public class BillingController {
 
-    private final PaymentsView view;
+   private final PaymentsView view;
 
-    private final List<String> invoices = new ArrayList<>();
-    private final List<String> payments = new ArrayList<>();
+// Database access objects
+private final InvoiceDAO invoiceDAO = new InvoiceDAO();
+private final PaymentDAO paymentDAO = new PaymentDAO();
+private final PatientDAO patientDAO = new PatientDAO();
+private final DentalRecordDAO dentalRecordDAO = new DentalRecordDAO();
 
-    public BillingController(PaymentsView view) {
-        this.view = view;
+// Data loaded from the database
+private final List<Invoice> invoices = new ArrayList<>();
+private final List<Payment> payments = new ArrayList<>();
+private final List<Patient> patients = new ArrayList<>();
+private final List<DentalRecord> dentalRecords = new ArrayList<>();
 
-        view.getNewInvoiceBtn().setOnAction(e -> handleCreateInvoice());
+// Table display data
+private final List<String> invoiceRows = new ArrayList<>();
+private final List<String> paymentRows = new ArrayList<>();
 
-        view.getRecordPaymentBtn().setOnAction(e -> handleRecordPayment());
+   public BillingController(PaymentsView view) {
+    this.view = view;
 
-        view.setOnDeleteInvoiceAction(this::handleDeleteInvoice);
+    view.getNewInvoiceBtn().setOnAction(e -> handleCreateInvoice());
 
-        view.setOnDeletePaymentAction(this::handleDeletePayment);
+    view.getRecordPaymentBtn().setOnAction(e -> handleRecordPayment());
 
-        view.getPatientFilter().setOnAction(e -> handleFilter());
+    view.setOnDeleteInvoiceAction(this::handleDeleteInvoice);
+
+    view.setOnDeletePaymentAction(this::handleDeletePayment);
+
+    view.getPatientFilter().setOnAction(e -> handleFilter());
+
+    loadBillingData();
+}
+
+
+private void loadBillingData() {
+    try {
+        // Clear old data
+        invoices.clear();
+        payments.clear();
+        patients.clear();
+        dentalRecords.clear();
+
+        invoiceRows.clear();
+        paymentRows.clear();
+
+        // Load patients, dental records, and invoices
+        patients.addAll(patientDAO.getAllPatients());
+        dentalRecords.addAll(dentalRecordDAO.getAllDentalRecords());
+        invoices.addAll(invoiceDAO.getAllInvoices());
+
+        // Load payments for every invoice
+        for (Invoice invoice : invoices) {
+            payments.addAll(paymentDAO.getPaymentsByInvoice(invoice));
+        }
+
+        // Convert database objects into table rows
+        for (Invoice invoice : invoices) {
+            String row = invoice.getTransactionID()
+                    + " | " + invoice.getPatient().getFirstName()
+                    + " " + invoice.getPatient().getLastName()
+                    + " | " + invoice.getDentalRecord().getRecordID()
+                    + " | " + invoice.getTransactionDate()
+                    + " | " + invoice.getDueDate()
+                    + " | " + String.format("%.2f", invoice.getSubtotal())
+                    + " | " + String.format("%.2f", invoice.getDiscountAmount())
+                    + " | " + String.format("%.2f", invoice.getTotalAmount())
+                    + " | " + invoice.getInvoiceStatus();
+
+            invoiceRows.add(row);
+        }
+
+        for (Payment payment : payments) {
+            String row = payment.getTransactionID()
+                    + " | " + payment.getInvoice().getTransactionID()
+                    + " | " + payment.getTransactionDate()
+                    + " | " + String.format("%.2f", payment.getAmount())
+                    + " | " + payment.getPaymentMethod()
+                    + " | " + payment.getReferenceNumber()
+                    + " | " + payment.getPaymentStatus();
+
+            paymentRows.add(row);
+        }
+
+        handleFilter();
+
+    } catch (SQLException e) {
+        e.printStackTrace();
+
+        new Alert(
+            Alert.AlertType.ERROR,
+            "Unable to load billing data from the database."
+        ).showAndWait();
     }
+}
 
     private void handleCreateInvoice() {
     InvoiceDialog dialog = new InvoiceDialog();
@@ -50,15 +145,14 @@ public class BillingController {
             java.time.LocalDate dueDate =
                 dialog.getDueDatePicker().getValue();
 
-            String subtotal = dialog.getSubtotalField().getText();
-            String discount = dialog.getDiscountAmountField().getText();
-            String total = dialog.getTotalAmountField().getText();
-            String status = dialog.getInvoiceStatusBox().getValue();
+        double subtotalAmount = dialog.getSubtotal().doubleValue();
+        double discountAmount = dialog.getDiscount().doubleValue();
+        double totalAmount = dialog.getTotalAmount().doubleValue();
+        String status = dialog.getInvoiceStatusBox().getValue();
 
-            if (patient == null || record == null
-                    || invoiceDate == null || dueDate == null
-                    || status == null || subtotal.isBlank()
-                    || discount.isBlank() || total.isBlank()) {
+           if (patient == null || record == null
+        || invoiceDate == null || dueDate == null
+        || status == null) {
 
                 new Alert(Alert.AlertType.WARNING,
                     "Please complete all required fields."
@@ -67,38 +161,93 @@ public class BillingController {
             }
 
             try {
-                double subtotalAmount = Double.parseDouble(subtotal);
-                double discountAmount = Double.parseDouble(discount);
-                double totalAmount = Double.parseDouble(total);
+                
 
                 if (subtotalAmount < 0 || discountAmount < 0
                         || totalAmount < 0 || dueDate.isBefore(invoiceDate)) {
                     throw new IllegalArgumentException();
                 }
 
-                String invoice = (invoices.size() + 1)
-                        + " | " + patient
-                        + " | " + record
-                        + " | " + invoiceDate
-                        + " | " + dueDate
-                        + " | " + String.format("%.2f", subtotalAmount)
-                        + " | " + String.format("%.2f", discountAmount)
-                        + " | " + String.format("%.2f", totalAmount)
-                        + " | " + status;
+if (subtotalAmount < 0 || discountAmount < 0
+        || totalAmount < 0 || dueDate.isBefore(invoiceDate)
+        || discountAmount > subtotalAmount) {
+    throw new IllegalArgumentException();
+}
 
-                invoices.add(invoice);
+Patient selectedPatient = patients.stream()
+        .filter(p -> (p.getFirstName() + " " + p.getLastName()).equals(patient))
+        .findFirst()
+        .orElse(null);
 
-                handleFilter();
+DentalRecord selectedRecord = dentalRecords.stream()
+        .filter(r -> String.valueOf(r.getRecordID()).equals(record))
+        .findFirst()
+        .orElse(null);
 
-                new Alert(Alert.AlertType.INFORMATION,
-                    "Invoice created successfully!"
-                ).showAndWait();
+if (selectedPatient == null || selectedRecord == null) {
+    new Alert(Alert.AlertType.ERROR,
+            "Please select a valid patient and dental record.").showAndWait();
+    return;
+}
+
+double discountPercentage = subtotalAmount == 0
+        ? 0
+        : (discountAmount / subtotalAmount) * 100;
+
+InvoiceStatus invoiceStatus;
+
+switch (status) {
+    case "Unpaid":
+        invoiceStatus = InvoiceStatus.UNPAID;
+        break;
+    case "Partially Paid":
+        invoiceStatus = InvoiceStatus.PARTIALLY_PAID;
+        break;
+    case "Paid":
+        invoiceStatus = InvoiceStatus.PAID;
+        break;
+    default:
+        new Alert(Alert.AlertType.ERROR,
+                "The selected invoice status is not supported yet.").showAndWait();
+        return;
+}
+
+Invoice newInvoice = new Invoice(
+        1,
+        selectedPatient,
+        selectedRecord,
+        invoiceDate,
+        subtotalAmount,
+        discountPercentage,
+        invoiceStatus,
+        dueDate
+);
+
+int generatedID = invoiceDAO.insert(newInvoice);
+
+if (generatedID > 0) {
+    loadBillingData();
+    new Alert(Alert.AlertType.INFORMATION,
+            "Invoice created successfully!").showAndWait();
+} else {
+    new Alert(Alert.AlertType.ERROR,
+            "Failed to create invoice.").showAndWait();
+}
+
 
            } catch (IllegalArgumentException ex) {
                 new Alert(Alert.AlertType.WARNING,
                     "Please enter valid amounts and dates."
                 ).showAndWait();
             }
+
+            catch (SQLException ex) {
+    ex.printStackTrace();
+
+    new Alert(Alert.AlertType.ERROR,
+            "Unable to save invoice to the database.")
+            .showAndWait();
+}
         }
     });
 }
@@ -109,10 +258,9 @@ public class BillingController {
     // Temporary invoice choices
     List<String> invoiceIds = new ArrayList<>();
 
-    for (String invoice : invoices) {
-        String[] details = invoice.split(" \\| ");
-        invoiceIds.add(details[0]);
-    }
+    for (Invoice invoice : invoices) {
+    invoiceIds.add(String.valueOf(invoice.getTransactionID()));
+}
 
     dialog.getInvoiceBox().getItems().addAll(invoiceIds);
 
@@ -140,61 +288,144 @@ public class BillingController {
             try {
                 double amount = Double.parseDouble(amountText);
 
+                Invoice selectedInvoice = invoices.stream()
+        .filter(invoice -> String.valueOf(invoice.getTransactionID())
+                .equals(invoiceId))
+        .findFirst()
+        .orElse(null);
+
+    if (selectedInvoice == null) {
+        new Alert(Alert.AlertType.ERROR,
+            "Selected invoice could not be found.").showAndWait();
+    return;
+}
+
                 if (amount <= 0) {
                     throw new IllegalArgumentException();
                 }
 
-                String payment = (payments.size() + 1)
-                        + " | " + invoiceId
-                        + " | " + paymentDate
-                        + " | " + String.format("%.2f", amount)
-                        + " | " + method
-                        + " | " + (reference.isBlank()
-                            ? "Not provided" : reference)
-                        + " | " + status;
+                
 
-                payments.add(payment);
+               PaymentStatus paymentStatus;
 
-                handleFilter();
+switch (status) {
+    case "Completed":
+        paymentStatus = PaymentStatus.COMPLETED;
+        break;
+    case "Pending":
+        paymentStatus = PaymentStatus.PENDING;
+        break;
+    case "Refunded":
+        paymentStatus = PaymentStatus.REFUNDED;
+        break;
+    default:
+        throw new IllegalArgumentException();
+}
 
-                new Alert(Alert.AlertType.INFORMATION,
-                    "Payment recorded successfully!"
-                ).showAndWait();
+Payment newPayment = new Payment(
+        1,
+        selectedInvoice,
+        paymentDate,
+        amount,
+        method,
+        paymentStatus,
+        reference.isBlank() ? null : reference
+);
+
+int generatedID = paymentDAO.recordPayment(newPayment);
+
+if (generatedID > 0) {
+    loadBillingData();
+
+    new Alert(Alert.AlertType.INFORMATION,
+            "Payment recorded successfully!").showAndWait();
+} else {
+    new Alert(Alert.AlertType.ERROR,
+            "Failed to record payment.").showAndWait();
+}
 
             } catch (IllegalArgumentException ex) {
                 new Alert(Alert.AlertType.WARNING,
                     "Please enter a valid payment amount."
                 ).showAndWait();
             }
+
+            catch (SQLException ex) {
+    ex.printStackTrace();
+
+    new Alert(Alert.AlertType.ERROR,
+            "Unable to save payment to the database.")
+            .showAndWait();
+}
+
+   
         }
     });
 }
 
-    private void handleDeleteInvoice(String invoiceInfo) {
-        invoices.remove(invoiceInfo);
+   private void handleDeleteInvoice(String invoiceInfo) {
+    try {
+        int invoiceID = Integer.parseInt(invoiceInfo.split(" \\| ")[0]);
 
-        handleFilter();
+        boolean deleted = invoiceDAO.delete(invoiceID);
 
-        new Alert(Alert.AlertType.INFORMATION,
-                "Invoice deleted successfully!").showAndWait();
+        if (deleted) {
+            loadBillingData();
+
+            new Alert(Alert.AlertType.INFORMATION,
+                    "Invoice deleted successfully!").showAndWait();
+        } else {
+            new Alert(Alert.AlertType.ERROR,
+                    "Invoice could not be deleted.").showAndWait();
+        }
+
+    } catch (NumberFormatException ex) {
+        new Alert(Alert.AlertType.ERROR,
+                "Invalid invoice ID.").showAndWait();
+
+    } catch (SQLException ex) {
+        ex.printStackTrace();
+
+        new Alert(Alert.AlertType.ERROR,
+                "Unable to delete invoice from the database.").showAndWait();
     }
+}
 
     private void handleDeletePayment(String paymentInfo) {
-        payments.remove(paymentInfo);
+    try {
+        int paymentID = Integer.parseInt(paymentInfo.split(" \\| ")[0]);
 
-        handleFilter();
+        boolean deleted = paymentDAO.delete(paymentID);
 
-        new Alert(Alert.AlertType.INFORMATION,
-                "Payment deleted successfully!").showAndWait();
+        if (deleted) {
+            loadBillingData();
+
+            new Alert(Alert.AlertType.INFORMATION,
+                    "Payment deleted successfully!").showAndWait();
+        } else {
+            new Alert(Alert.AlertType.ERROR,
+                    "Payment could not be deleted.").showAndWait();
+        }
+
+    } catch (NumberFormatException ex) {
+        new Alert(Alert.AlertType.ERROR,
+                "Invalid payment ID.").showAndWait();
+
+    } catch (SQLException ex) {
+        ex.printStackTrace();
+
+        new Alert(Alert.AlertType.ERROR,
+                "Unable to delete payment from the database.").showAndWait();
     }
+}
 
     private void handleFilter() {
         String selectedPatient = view.getPatientFilter().getValue();
 
         if (selectedPatient == null
                 || selectedPatient.equalsIgnoreCase("All patients")) {
-            view.getInvoicesTable().getItems().setAll(invoices);
-            view.getPaymentsTable().getItems().setAll(payments);
+            view.getInvoicesTable().getItems().setAll(invoiceRows);
+            view.getPaymentsTable().getItems().setAll(paymentRows);
             return;
         }
 
@@ -203,24 +434,34 @@ public class BillingController {
 
         List<String> matchingInvoiceIds = new ArrayList<>();
 
-        for (String invoice : invoices) {
-            String[] details = invoice.split(" \\| ");
+        for (Invoice invoice : invoices) {
+    if ((invoice.getPatient().getFirstName() + " "
+            + invoice.getPatient().getLastName())
+            .equalsIgnoreCase(selectedPatient)) {
 
-            if (details.length > 1
-                    && details[1].equalsIgnoreCase(selectedPatient)) {
-                filteredInvoices.add(invoice);
-                matchingInvoiceIds.add(details[0]);
-            }
-        }
+        filteredInvoices.add(invoiceRows.stream()
+                .filter(row -> row.startsWith(
+                        invoice.getTransactionID() + " | "))
+                .findFirst()
+                .orElse(""));
 
-        for (String payment : payments) {
-            String[] details = payment.split(" \\| ");
+        matchingInvoiceIds.add(
+                String.valueOf(invoice.getTransactionID()));
+    }
+}
 
-            if (details.length > 1
-                    && matchingInvoiceIds.contains(details[1])) {
-                filteredPayments.add(payment);
-            }
-        }
+        for (Payment payment : payments) {
+    String invoiceID = String.valueOf(
+            payment.getInvoice().getTransactionID());
+
+    if (matchingInvoiceIds.contains(invoiceID)) {
+        filteredPayments.add(paymentRows.stream()
+                .filter(row -> row.startsWith(
+                        payment.getTransactionID() + " | "))
+                .findFirst()
+                .orElse(""));
+    }
+}
 
         view.getInvoicesTable().getItems().setAll(filteredInvoices);
         view.getPaymentsTable().getItems().setAll(filteredPayments);
