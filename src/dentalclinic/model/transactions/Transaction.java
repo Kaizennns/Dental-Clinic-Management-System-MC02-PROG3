@@ -33,7 +33,8 @@ public abstract class Transaction {
 
     private void validateTransaction(int transactionID, LocalDate transactionDate) {
 
-        if (transactionID <= 0) {
+        // 0 means "not saved yet": the database assigns the real ID on insert
+        if (transactionID < 0) {
             throw new IllegalArgumentException("Transaction ID must be positive.");
         }
 

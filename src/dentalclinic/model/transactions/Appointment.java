@@ -142,8 +142,9 @@ public class Appointment {
             Dentist dentist,
             LocalDate appointmentDate,
             AppointmentStatus appointmentStatus) {
+        // 0 means "not saved yet": the database assigns the real ID on insert
 
-        if (appointmentID <= 0) {
+        if (appointmentID < 0) {
             throw new IllegalArgumentException("Appointment ID must be positive.");
         }
 
