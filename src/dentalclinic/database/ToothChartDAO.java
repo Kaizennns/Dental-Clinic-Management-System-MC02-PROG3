@@ -7,13 +7,12 @@ import java.sql.SQLException;
 import java.sql.Statement;
 import java.time.LocalDate;
 import java.util.ArrayList;
-import java.util.List;
 
 // Reads the diagnoses and treatments linked to one tooth (used by the tooth chart inspector)
 public class ToothChartDAO {
 
     // Each row: {conditionName, diagnosisDate, severity, diagnosisStatus, diagnosisNotes}, newest first
-    public List<String[]> getDiagnosesForTooth(int toothID) throws SQLException {
+    public ArrayList<String[]> getDiagnosesForTooth(int toothID) throws SQLException {
         String query = "SELECT d.conditionName, d.diagnosisDate, d.severity, "
                 + "d.diagnosisStatus, d.diagnosisNotes "
                 + "FROM diagnosis_affects_tooth dat "
@@ -21,7 +20,7 @@ public class ToothChartDAO {
                 + "WHERE dat.toothID = ? "
                 + "ORDER BY d.diagnosisDate DESC, d.diagnosisID DESC;";
 
-        List<String[]> rows = new ArrayList<>();
+        ArrayList<String[]> rows = new ArrayList<>();
 
         try (Connection connection = DatabaseConnection.getConnection();
              PreparedStatement psmt = connection.prepareStatement(query)) {
@@ -44,7 +43,7 @@ public class ToothChartDAO {
     }
 
     // Each row: {treatmentName, treatmentStatus, treatmentDate, treatmentDescription}, newest first
-    public List<String[]> getTreatmentsForTooth(int toothID) throws SQLException {
+    public ArrayList<String[]> getTreatmentsForTooth(int toothID) throws SQLException {
         String query = "SELECT t.treatmentName, t.treatmentStatus, t.treatmentDate, "
                 + "t.treatmentDescription "
                 + "FROM tooth_receives_treatment trt "
@@ -52,7 +51,7 @@ public class ToothChartDAO {
                 + "WHERE trt.toothID = ? "
                 + "ORDER BY t.treatmentDate DESC, t.treatmentID DESC;";
 
-        List<String[]> rows = new ArrayList<>();
+        ArrayList<String[]> rows = new ArrayList<>();
 
         try (Connection connection = DatabaseConnection.getConnection();
              PreparedStatement psmt = connection.prepareStatement(query)) {

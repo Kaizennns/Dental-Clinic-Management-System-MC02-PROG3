@@ -583,8 +583,8 @@ public class DentalRecordController {
         }
 
         try {
-            List<String[]> diagnoses = toothChartDAO.getDiagnosesForTooth(tooth.getToothID());
-            List<String[]> treatments = toothChartDAO.getTreatmentsForTooth(tooth.getToothID());
+            ArrayList<String[]> diagnoses = toothChartDAO.getDiagnosesForTooth(tooth.getToothID());
+            ArrayList<String[]> treatments = toothChartDAO.getTreatmentsForTooth(tooth.getToothID());
 
             String toothNotes = tooth.getNotes() == null ? "" : tooth.getNotes().trim();
             String conditionText = tooth.getToothCondition().name().charAt(0)
