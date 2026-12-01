@@ -9,8 +9,7 @@
     <version>1.0-SNAPSHOT</version>
 
     <properties>
-        <!-- JavaFX 25 needs JDK 23 or newer.
-             On JDK 21 instead: set release to 21 and javafx.version to 21.0.5 -->
+        <!-- JDK 21 setup. For JDK 23+ instead: set release to 23 and javafx.version to 25 -->
         <maven.compiler.release>23</maven.compiler.release>
         <javafx.version>25</javafx.version>
         <mysql.version>9.1.0</mysql.version>

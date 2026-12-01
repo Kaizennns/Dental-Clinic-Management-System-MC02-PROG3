@@ -200,7 +200,7 @@ private void handleAddPatient() {
             );
 
             MedicalHistoryController controller =
-                new MedicalHistoryController(dialog, patient);
+                    new MedicalHistoryController(dialog, patient);
 
             dialog.showAndWait();
 
