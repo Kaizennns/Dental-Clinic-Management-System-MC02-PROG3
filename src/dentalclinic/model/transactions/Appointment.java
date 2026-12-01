@@ -166,9 +166,11 @@ public class Appointment {
     }
 
     private void validateAppointmentTime(LocalTime startTime, LocalTime endTime) {
-        if (startTime != null && endTime != null && !endTime.isAfter(startTime)) {
-            throw new IllegalArgumentException(
-                    "End time must be later than start time.");
+        if (startTime == null || endTime == null) {
+            throw new IllegalArgumentException("Start time and end time are required.");
+        }
+        if (!endTime.isAfter(startTime)) {
+            throw new IllegalArgumentException("End time must be later than start time.");
         }
     }
 
