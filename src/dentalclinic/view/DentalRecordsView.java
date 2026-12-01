@@ -1,5 +1,6 @@
 package dentalclinic.view;
 
+import dentalclinic.model.enums.ToothCondition;
 import dentalclinic.model.enums.ToothType;
 import javafx.geometry.Insets;
 import javafx.geometry.Pos;
@@ -11,6 +12,7 @@ import javafx.scene.text.Font;
 import javafx.scene.text.FontWeight;
 
 import java.util.HashMap;
+import java.util.List;
 import java.util.Map;
 import java.util.function.Consumer;
 
@@ -39,11 +41,18 @@ public class DentalRecordsView {
     private final Map<Integer, Button> toothButtons = new HashMap<>();
     private int selectedTooth = 1;
 
+    // Condition of each tooth for the patient currently shown in the chart
+    private final Map<Integer, ToothCondition> toothConditions = new HashMap<>();
+
     // Inspector labels that change when a tooth is selected
     private Label toothBadge;
     private Label toothName;
     private Label toothMeta;
     private Label notesLabel;
+    private Label chartTitle;
+    private Label diagnosisLabel;
+    private Label dateLabel;
+    private VBox procListBox;
     private Label procSectionLabel;
 
     private Consumer<Integer> onToothSelected;
@@ -101,7 +110,7 @@ public class DentalRecordsView {
         HBox cardHeader = new HBox(12);
         cardHeader.setAlignment(Pos.CENTER_LEFT);
 
-        Label chartTitle = UiStyle.sectionTitle("Tooth chart");
+        chartTitle = UiStyle.sectionTitle("Tooth chart");
 
         Region spacer = new Region();
         HBox.setHgrow(spacer, Priority.ALWAYS);
@@ -193,14 +202,14 @@ public class DentalRecordsView {
         findingBox.setStyle("-fx-background-color: #F6F4EF; -fx-background-radius: 6;");
 
         HBox findingHeader = new HBox();
-        Label diagnosisLabel = new Label("No recorded diagnosis");
+        diagnosisLabel = new Label("No recorded diagnosis");
         diagnosisLabel.setFont(Font.font("Arial", FontWeight.BOLD, 13));
         diagnosisLabel.setTextFill(Color.web(UiStyle.TEXT));
 
         Region findingSpacer = new Region();
         HBox.setHgrow(findingSpacer, Priority.ALWAYS);
 
-        Label dateLabel = UiStyle.muted("No date");
+        dateLabel = UiStyle.muted("No date");
         findingHeader.getChildren().addAll(diagnosisLabel, findingSpacer, dateLabel);
 
         notesLabel = UiStyle.muted("No findings logged for tooth 1.");
@@ -212,7 +221,7 @@ public class DentalRecordsView {
         procSectionLabel.setFont(Font.font("Arial", FontWeight.BOLD, 13));
         procSectionLabel.setTextFill(Color.web(UiStyle.TEXT));
 
-        VBox procListBox = new VBox(6);
+        procListBox = new VBox(6);
         procListBox.setPadding(new Insets(10));
         procListBox.setStyle("-fx-background-color: #F6F4EF; -fx-background-radius: 6;");
 
@@ -323,16 +332,42 @@ public class DentalRecordsView {
         return btn;
     }
 
-    // Selected tooth is teal, every other tooth is white
+    // Selected tooth is teal. Other teeth are colored by condition:
+    // decayed = red, filled = orange, healthy = grey, missing = faded
     private void applyToothStyle(int toothNumber) {
         Button btn = toothButtons.get(toothNumber);
         boolean selected = toothNumber == selectedTooth;
+        ToothCondition condition = toothConditions.get(toothNumber);
+
+        String fill = "white";
+        String accent = "transparent";
+
+        if (condition != null) {
+            switch (condition) {
+                case DECAYED -> {
+                    fill = "#FBE4E1";
+                    accent = COLOR_HIGH;
+                }
+                case FILLED -> {
+                    fill = "#FCF0DC";
+                    accent = COLOR_TREATED;
+                }
+                case MISSING -> {
+                    fill = "#E4E4E4";
+                    accent = "#8A8A8A";
+                }
+                default -> accent = COLOR_HEALTHY;
+            }
+        }
 
         if (selected) {
-            btn.setStyle("-fx-background-color: #2A9D8F; -fx-background-radius: 6; -fx-padding: 4 2;");
-        } else {
-            btn.setStyle("-fx-background-color: white; -fx-background-radius: 6; -fx-padding: 4 2;");
+            fill = "#2A9D8F";
         }
+
+        btn.setStyle("-fx-background-color: " + fill + "; -fx-background-radius: 6;"
+                + " -fx-border-color: " + accent + "; -fx-border-width: 0 0 4 0;"
+                + " -fx-border-radius: 6; -fx-padding: 4 2;");
+        btn.setOpacity(condition == ToothCondition.MISSING ? 0.6 : 1.0);
 
         VBox content = (VBox) btn.getGraphic();
         Label numLabel = (Label) content.getChildren().get(0);
@@ -353,8 +388,64 @@ public class DentalRecordsView {
         toothName.setText(POSITION_NAMES[positionOf(toothNumber)]);
         toothMeta.setText("FDI " + fdiNumber(toothNumber) + ", "
                 + toothTypeFor(toothNumber).name().toLowerCase() + ", " + quadrantName(toothNumber));
-        notesLabel.setText("No findings logged for tooth " + toothNumber + ".");
         procSectionLabel.setText("Procedures on tooth " + toothNumber);
+        showToothDetails("No recorded diagnosis", "No date",
+                "No findings logged for tooth " + toothNumber + ".", List.of());
+    }
+
+    // Shows a patient's teeth on the chart, colored by each tooth's condition
+    public void showChart(String patientName, Map<Integer, ToothCondition> conditions) {
+        chartTitle.setText("Tooth chart: " + patientName);
+        toothConditions.clear();
+        toothConditions.putAll(conditions);
+        refreshChartStyles();
+    }
+
+    // Back to a neutral chart when no patient is selected
+    public void clearChart() {
+        chartTitle.setText("Tooth chart");
+        toothConditions.clear();
+        refreshChartStyles();
+        showToothDetails("No recorded diagnosis", "No date",
+                "Select a patient to see tooth details.", List.of());
+    }
+
+    private void refreshChartStyles() {
+        for (int t = 1; t <= 32; t++) {
+            applyToothStyle(t);
+
+            ToothCondition condition = toothConditions.get(t);
+            Button btn = toothButtons.get(t);
+
+            if (condition == null) {
+                btn.setTooltip(null);
+            } else {
+                String name = condition.name().charAt(0)
+                        + condition.name().substring(1).toLowerCase();
+                btn.setTooltip(new Tooltip("Tooth " + t + ": " + name));
+            }
+        }
+    }
+
+    // Fills the inspector on the right with the selected tooth's findings and procedures
+    public void showToothDetails(String diagnosis, String date, String notes,
+                                 List<String> procedures) {
+        diagnosisLabel.setText(diagnosis);
+        dateLabel.setText(date);
+        notesLabel.setText(notes);
+
+        procListBox.getChildren().clear();
+
+        if (procedures == null || procedures.isEmpty()) {
+            procListBox.getChildren().add(UiStyle.muted("No procedures recorded."));
+            return;
+        }
+
+        for (String procedure : procedures) {
+            Label line = UiStyle.muted(procedure);
+            line.setWrapText(true);
+            procListBox.getChildren().add(line);
+        }
     }
 
     public int getSelectedTooth() {
