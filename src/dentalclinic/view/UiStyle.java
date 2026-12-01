@@ -202,4 +202,19 @@ public final class UiStyle {
     public static String dentistName(String firstName, String lastName) {
         return "Dr. " + personName(firstName, lastName);
     }
+
+    // A table column for tables whose rows are strings like "1 | Ana Cruz | 2025-01-01".
+    // The column shows the piece of the row at the given position.
+    public static javafx.scene.control.TableColumn<String, String> pipeColumn(String heading, int index) {
+        javafx.scene.control.TableColumn<String, String> col = new javafx.scene.control.TableColumn<>(heading);
+        col.setCellValueFactory(cell -> {
+            String[] parts = cell.getValue().split(" \\| ", -1);
+            String value = index < parts.length ? parts[index].trim() : "";
+            if (value.equals("null")) {
+                value = "";
+            }
+            return new javafx.beans.property.SimpleStringProperty(value);
+        });
+        return col;
+    }
 }

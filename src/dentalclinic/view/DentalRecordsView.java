@@ -277,14 +277,14 @@ public class DentalRecordsView {
         });
 
         recordsTable.getColumns().addAll(
-                new TableColumn<>("Record ID"),
-                new TableColumn<>("Patient"),
-                new TableColumn<>("Dentist"),
-                new TableColumn<>("Visit type"),
-                new TableColumn<>("Blood pressure"),
-                new TableColumn<>("Tooth"),
-                new TableColumn<>("Diagnosis"),
-                new TableColumn<>("Notes"),
+                UiStyle.pipeColumn("Record ID", 0),
+                UiStyle.pipeColumn("Patient", 1),
+                UiStyle.pipeColumn("Dentist", 2),
+                UiStyle.pipeColumn("Visit type", 3),
+                UiStyle.pipeColumn("Blood pressure", 4),
+                UiStyle.pipeColumn("Record date", 5),
+                UiStyle.pipeColumn("Diagnosis", 6),
+                UiStyle.pipeColumn("Notes", 7),
                 actionsCol
         );
 

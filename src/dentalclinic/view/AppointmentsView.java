@@ -91,14 +91,14 @@ public class AppointmentsView {
         });
 
         appointmentsTable.getColumns().addAll(
-                new TableColumn<>("ID"),
-                new TableColumn<>("Patient"),
-                new TableColumn<>("Dentist"),
-                new TableColumn<>("Staff"),
-                new TableColumn<>("Date and time"),
-                new TableColumn<>("Reason"),
-                new TableColumn<>("Notes"),
-                new TableColumn<>("Status"),
+                UiStyle.pipeColumn("ID", 0),
+                UiStyle.pipeColumn("Patient", 1),
+                UiStyle.pipeColumn("Dentist", 2),
+                UiStyle.pipeColumn("Staff", 3),
+                UiStyle.pipeColumn("Date and time", 4),
+                UiStyle.pipeColumn("Reason", 5),
+                UiStyle.pipeColumn("Notes", 6),
+                UiStyle.pipeColumn("Status", 7),
                 actionsCol
         );
 

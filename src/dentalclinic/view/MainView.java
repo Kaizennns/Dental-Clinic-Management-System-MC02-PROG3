@@ -1,5 +1,11 @@
 package dentalclinic.view;
 
+import dentalclinic.controller.AppointmentController;
+import dentalclinic.controller.BillingController;
+import dentalclinic.controller.DentalRecordController;
+import dentalclinic.controller.PatientController;
+import dentalclinic.controller.TreatmentController;
+
 import javafx.application.Application;
 import javafx.geometry.Insets;
 import javafx.geometry.Pos;
@@ -70,11 +76,11 @@ public class MainView extends Application {
         btnPayments = createNavButton("Payments");
 
         btnDashboard.setOnAction(e -> showPage("Dashboard", btnDashboard, new DashboardView().getView()));
-        btnPatients.setOnAction(e -> showPage("Patients & History", btnPatients, new PatientsView().getView()));
-        btnAppointments.setOnAction(e -> showPage("Appointments", btnAppointments, new AppointmentsView().getView()));
-        btnRecords.setOnAction(e -> showPage("Dental Records & Chart", btnRecords, new DentalRecordsView().getView()));
-        btnTreatments.setOnAction(e -> showPage("Treatments & Procedures", btnTreatments, new TreatmentsView().getView()));
-        btnPayments.setOnAction(e -> showPage("Payments", btnPayments, new PaymentsView().getView()));
+        btnPatients.setOnAction(e -> showPage("Patients & History", btnPatients, createPatientsPage()));
+        btnAppointments.setOnAction(e -> showPage("Appointments", btnAppointments, createAppointmentsPage()));
+        btnRecords.setOnAction(e -> showPage("Dental Records & Chart", btnRecords, createRecordsPage()));
+        btnTreatments.setOnAction(e -> showPage("Treatments & Procedures", btnTreatments, createTreatmentsPage()));
+        btnPayments.setOnAction(e -> showPage("Payments", btnPayments, createPaymentsPage()));
 
         sidebar.getChildren().addAll(
                 brandBox,
@@ -136,6 +142,37 @@ public class MainView extends Application {
         btn.setPadding(new Insets(5, 10, 5, 10));
         btn.setStyle("-fx-background-color: #F8DEDA; -fx-text-fill: #A63A2E; -fx-background-radius: 5;");
         return btn;
+    }
+
+    // Each page: build the view, then attach its controller so the buttons work and data loads
+    private javafx.scene.Node createPatientsPage() {
+        PatientsView view = new PatientsView();
+        new PatientController(view);
+        return view.getView();
+    }
+
+    private javafx.scene.Node createAppointmentsPage() {
+        AppointmentsView view = new AppointmentsView();
+        new AppointmentController(view);
+        return view.getView();
+    }
+
+    private javafx.scene.Node createRecordsPage() {
+        DentalRecordsView view = new DentalRecordsView();
+        new DentalRecordController(view);
+        return view.getView();
+    }
+
+    private javafx.scene.Node createTreatmentsPage() {
+        TreatmentsView view = new TreatmentsView();
+        new TreatmentController(view);
+        return view.getView();
+    }
+
+    private javafx.scene.Node createPaymentsPage() {
+        PaymentsView view = new PaymentsView();
+        new BillingController(view);
+        return view.getView();
     }
 
     // Shows the chosen page in the center and highlights its menu button

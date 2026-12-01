@@ -68,21 +68,21 @@ public class PatientsView {
                 actionButtons.setAlignment(Pos.CENTER);
 
                 profileBtn.setOnAction(e -> {
-                    String item = getTableView().getItems().get(getIndex());
+                    String item = nameOf(getTableView().getItems().get(getIndex()));
                     if (onClinicalProfileAction != null) {
                         onClinicalProfileAction.accept(item);
                     }
                 });
 
                 editBtn.setOnAction(e -> {
-                    String item = getTableView().getItems().get(getIndex());
+                    String item = nameOf(getTableView().getItems().get(getIndex()));
                     if (onEditAction != null) {
                         onEditAction.accept(item);
                     }
                 });
 
                 deleteBtn.setOnAction(e -> {
-                    String item = getTableView().getItems().get(getIndex());
+                    String item = nameOf(getTableView().getItems().get(getIndex()));
                     if (onDeleteAction != null) {
                         onDeleteAction.accept(item);
                     }
@@ -97,18 +97,36 @@ public class PatientsView {
         });
 
         patientsTable.getColumns().addAll(
-                new TableColumn<>("ID"),
-                new TableColumn<>("Full Name"),
-                new TableColumn<>("Sex"),
-                new TableColumn<>("Date of Birth"),
-                new TableColumn<>("Blood Type"),
-                new TableColumn<>("Contact Number"),
-                new TableColumn<>("Email"),
-                new TableColumn<>("City"),
+                textColumn("ID", 0),
+                textColumn("Full Name", 1),
+                textColumn("Sex", 2),
+                textColumn("Date of Birth", 3),
+                textColumn("Blood Type", 4),
+                textColumn("Contact Number", 5),
+                textColumn("Email", 6),
+                textColumn("City", 7),
                 actionsCol
         );
 
         root.getChildren().addAll(header, searchRow, patientsTable);
+    }
+
+    // Each table row is a string: "ID | Full Name | Sex | DOB | Blood Type | Contact | Email | City".
+    // A column shows the piece of that string at its position.
+    private TableColumn<String, String> textColumn(String heading, int index) {
+        TableColumn<String, String> col = new TableColumn<>(heading);
+        col.setCellValueFactory(cell -> {
+            String[] parts = cell.getValue().split(" \\| ", -1);
+            String value = index < parts.length ? parts[index] : "";
+            return new javafx.beans.property.SimpleStringProperty(value);
+        });
+        return col;
+    }
+
+    // The patient's full name is the second piece of the row
+    private String nameOf(String row) {
+        String[] parts = row.split(" \\| ", -1);
+        return parts.length > 1 ? parts[1] : row;
     }
 
     public void setOnClinicalProfileAction(Consumer<String> onClinicalProfileAction) {

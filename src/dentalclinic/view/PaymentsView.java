@@ -78,15 +78,15 @@ public class PaymentsView {
         });
 
         invoicesTable.getColumns().addAll(
-                new TableColumn<>("Invoice ID"),
-                new TableColumn<>("Patient"),
-                new TableColumn<>("Record ID"),
-                new TableColumn<>("Invoice date"),
-                new TableColumn<>("Due date"),
-                new TableColumn<>("Subtotal (₱)"),
-                new TableColumn<>("Discount (₱)"),
-                new TableColumn<>("Total (₱)"),
-                new TableColumn<>("Status"),
+                UiStyle.pipeColumn("Invoice ID", 0),
+                UiStyle.pipeColumn("Patient", 1),
+                UiStyle.pipeColumn("Record ID", 2),
+                UiStyle.pipeColumn("Invoice date", 3),
+                UiStyle.pipeColumn("Due date", 4),
+                UiStyle.pipeColumn("Subtotal (₱)", 5),
+                UiStyle.pipeColumn("Discount (₱)", 6),
+                UiStyle.pipeColumn("Total (₱)", 7),
+                UiStyle.pipeColumn("Status", 8),
                 invActionsCol
         );
 
@@ -118,13 +118,13 @@ public class PaymentsView {
         });
 
         paymentsTable.getColumns().addAll(
-                new TableColumn<>("Payment ID"),
-                new TableColumn<>("Invoice ID"),
-                new TableColumn<>("Payment date"),
-                new TableColumn<>("Amount (₱)"),
-                new TableColumn<>("Method"),
-                new TableColumn<>("Reference no."),
-                new TableColumn<>("Status"),
+                UiStyle.pipeColumn("Payment ID", 0),
+                UiStyle.pipeColumn("Invoice ID", 1),
+                UiStyle.pipeColumn("Payment date", 2),
+                UiStyle.pipeColumn("Amount (₱)", 3),
+                UiStyle.pipeColumn("Method", 4),
+                UiStyle.pipeColumn("Reference no.", 5),
+                UiStyle.pipeColumn("Status", 6),
                 payActionsCol
         );
 

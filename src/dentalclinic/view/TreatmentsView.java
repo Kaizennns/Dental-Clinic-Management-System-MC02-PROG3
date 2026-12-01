@@ -77,16 +77,16 @@ public class TreatmentsView {
         });
 
         treatmentsTable.getColumns().addAll(
-                new TableColumn<>("ID"),
-                new TableColumn<>("Patient"),
-                new TableColumn<>("Record / Diagnosis"),
-                new TableColumn<>("Tooth"),
-                new TableColumn<>("Treatment"),
-                new TableColumn<>("Description"),
-                new TableColumn<>("Date"),
-                new TableColumn<>("Planned (₱)"),
-                new TableColumn<>("Actual (₱)"),
-                new TableColumn<>("Status"),
+                UiStyle.pipeColumn("ID", 0),
+                UiStyle.pipeColumn("Patient", 1),
+                UiStyle.pipeColumn("Record / Diagnosis", 2),
+                UiStyle.pipeColumn("Tooth", 3),
+                UiStyle.pipeColumn("Treatment", 4),
+                UiStyle.pipeColumn("Description", 5),
+                UiStyle.pipeColumn("Date", 6),
+                UiStyle.pipeColumn("Planned (₱)", 7),
+                UiStyle.pipeColumn("Actual (₱)", 8),
+                UiStyle.pipeColumn("Status", 9),
                 actionsCol
         );
 
