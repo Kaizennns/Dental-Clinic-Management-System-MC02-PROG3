@@ -18,6 +18,11 @@ public class Tooth {
 
     // Constructor 2: with notes
     public Tooth(int toothID, int toothNumber, ToothType toothType, String notes) {
+
+        if (toothNumber < 1 || toothNumber > 32) {
+            throw new IllegalArgumentException("Tooth number must be between 1 and 32.");
+        }
+
         this.toothID = toothID;
         this.toothNumber = toothNumber;
         this.toothType = toothType;

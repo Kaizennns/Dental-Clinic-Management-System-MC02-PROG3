@@ -20,6 +20,14 @@ public class DentalDiagnosis {
     // Constructor 1: without notes
     public DentalDiagnosis(int dentalDiagnosisID, String conditionName,
                            LocalDate diagnosisDate, Severity severity) {
+
+        if (conditionName == null || conditionName.isBlank()) {
+            throw new IllegalArgumentException("Condition name is required.");
+        }
+        if (diagnosisDate == null) {
+            throw new IllegalArgumentException("Diagnosis date is required.");
+        }
+
         this.dentalDiagnosisID = dentalDiagnosisID;
         this.conditionName = conditionName;
         this.diagnosisDate = diagnosisDate;
@@ -31,6 +39,14 @@ public class DentalDiagnosis {
     // Constructor 2: with notes
     public DentalDiagnosis(int dentalDiagnosisID, String conditionName,
                            LocalDate diagnosisDate, Severity severity, String diagnosisNotes) {
+
+        if (conditionName == null || conditionName.isBlank()) {
+            throw new IllegalArgumentException("Condition name is required.");
+        }
+        if (diagnosisDate == null) {
+            throw new IllegalArgumentException("Diagnosis date is required.");
+        }
+
         this.dentalDiagnosisID = dentalDiagnosisID;
         this.conditionName = conditionName;
         this.diagnosisDate = diagnosisDate;

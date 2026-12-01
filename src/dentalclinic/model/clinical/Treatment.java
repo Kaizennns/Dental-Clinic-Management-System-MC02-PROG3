@@ -35,6 +35,11 @@ public abstract class Treatment implements Billable {
     // Constructor 2: with notes
     protected Treatment(int treatmentID, String treatmentName, LocalDate treatmentDate,
                         String treatmentDescription, String notes) {
+
+        if (treatmentName == null || treatmentName.isBlank()) {
+            throw new IllegalArgumentException("Treatment name is required.");
+        }
+
         this.treatmentID = treatmentID;
         this.treatmentName = treatmentName;
         this.treatmentDate = treatmentDate;

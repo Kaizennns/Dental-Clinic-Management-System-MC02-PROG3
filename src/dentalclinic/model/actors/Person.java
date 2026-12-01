@@ -28,8 +28,10 @@ public abstract class Person {
         setSex(sex);
     }
 
-    // Shared validation helpers (subclasses reuse these, so nothing is copied)
+    // Shared validation helpers (subclasses reuse these so nothing is copied)
 
+    // Checks a required text field: throws an error if it is null or blank,
+    // otherwise returns the value with extra spaces trimmed
     protected static String requireText(String value, String fieldName) {
         if (value == null || value.isBlank()) {
             throw new IllegalArgumentException(fieldName + " is required.");
@@ -37,6 +39,8 @@ public abstract class Person {
         return value.trim();
     }
 
+    // Cleans up an optional text field: null becomes "" and extra spaces are trimmed,
+    // so the result is never null and later code won't crash on it
     protected static String optionalText(String value) {
         return value == null ? "" : value.trim();
     }

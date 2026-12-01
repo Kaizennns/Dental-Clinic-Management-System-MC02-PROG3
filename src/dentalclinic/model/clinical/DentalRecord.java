@@ -24,6 +24,16 @@ public class DentalRecord {
     public DentalRecord(int dentalRecordID, Patient patient, Dentist dentist, String bloodPressure,
                         VisitType visitType, String clinicalNotes) {
 
+        if (patient == null) {
+            throw new IllegalArgumentException("Patient is required.");
+        }
+        if (dentist == null) {
+            throw new IllegalArgumentException("Dentist is required.");
+        }
+        if (visitType == null) {
+            throw new IllegalArgumentException("Visit type is required.");
+        }
+
         this.dentalRecordID = dentalRecordID;
         this.patient = patient;
         this.dentist = dentist;
@@ -122,6 +132,11 @@ public class DentalRecord {
     }
 
     public void setVisitType(VisitType visitType) {
+
+        if (visitType == null) {
+            throw new IllegalArgumentException("Visit type is required.");
+        }
+
         this.visitType = visitType;
     }
 
@@ -130,6 +145,11 @@ public class DentalRecord {
     }
 
     public void setDentist(Dentist dentist) {
+
+        if (dentist == null) {
+            throw new IllegalArgumentException("Dentist is required.");
+        }
+
         this.dentist = dentist;
     }
 }
