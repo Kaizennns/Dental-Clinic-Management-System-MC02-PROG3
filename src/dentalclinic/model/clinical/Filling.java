@@ -41,15 +41,35 @@ public class Filling extends Treatment {
 
     @Override
     public double computeCost() {
-        double base = switch (restorationClass) {
-            case CLASS_I, CLASS_V -> 800.0;
-            case CLASS_II -> 1200.0;
-            case CLASS_III -> 1000.0;
-            case CLASS_IV -> 1500.0;
-            case TEMPORARY -> 500.0;
-            case GLASS_IONOMER -> 700.0;
-        };
-        return base + (withBase ? 200.0 : 0.0);
+        double base = 0;
+
+        switch (restorationClass) {
+            case CLASS_I:
+            case CLASS_V:
+                base = 800.0;
+                break;
+            case CLASS_II:
+                base = 1200.0;
+                break;
+            case CLASS_III:
+                base = 1000.0;
+                break;
+            case CLASS_IV:
+                base = 1500.0;
+                break;
+            case TEMPORARY:
+                base = 500.0;
+                break;
+            case GLASS_IONOMER:
+                base = 700.0;
+                break;
+        }
+
+        // A base layer adds a fixed fee
+        if (withBase) {
+            base += 200.0;
+        }
+        return base;
     }
 
     @Override

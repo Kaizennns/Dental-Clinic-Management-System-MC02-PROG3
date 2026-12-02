@@ -11,8 +11,8 @@ import javafx.scene.shape.Circle;
 import javafx.scene.text.Font;
 import javafx.scene.text.FontWeight;
 
+import java.util.ArrayList;
 import java.util.HashMap;
-import java.util.List;
 import java.util.Map;
 import java.util.function.Consumer;
 
@@ -344,22 +344,17 @@ public class DentalRecordsView {
         String fill = "white";
         String accent = "transparent";
 
-        if (condition != null) {
-            switch (condition) {
-                case DECAYED -> {
-                    fill = "#FBE4E1";
-                    accent = COLOR_HIGH;
-                }
-                case FILLED -> {
-                    fill = "#FCF0DC";
-                    accent = COLOR_TREATED;
-                }
-                case MISSING -> {
-                    fill = "#E4E4E4";
-                    accent = "#8A8A8A";
-                }
-                default -> accent = COLOR_HEALTHY;
-            }
+        if (condition == ToothCondition.DECAYED) {
+            fill = "#FBE4E1";
+            accent = COLOR_HIGH;
+        } else if (condition == ToothCondition.FILLED) {
+            fill = "#FCF0DC";
+            accent = COLOR_TREATED;
+        } else if (condition == ToothCondition.MISSING) {
+            fill = "#E4E4E4";
+            accent = "#8A8A8A";
+        } else if (condition != null) {
+            accent = COLOR_HEALTHY;
         }
 
         if (selected) {
@@ -369,7 +364,11 @@ public class DentalRecordsView {
         btn.setStyle("-fx-background-color: " + fill + "; -fx-background-radius: 6;"
                 + " -fx-border-color: " + accent + "; -fx-border-width: 0 0 4 0;"
                 + " -fx-border-radius: 6; -fx-padding: 4 2;");
-        btn.setOpacity(condition == ToothCondition.MISSING ? 0.6 : 1.0);
+        if (condition == ToothCondition.MISSING) {
+            btn.setOpacity(0.6);
+        } else {
+            btn.setOpacity(1.0);
+        }
 
         VBox content = (VBox) btn.getGraphic();
         Label numLabel = (Label) content.getChildren().get(0);
@@ -392,7 +391,7 @@ public class DentalRecordsView {
                 + toothTypeFor(toothNumber).name().toLowerCase() + ", " + quadrantName(toothNumber));
         procSectionLabel.setText("Procedures on tooth " + toothNumber);
         showToothDetails("No recorded diagnosis", "No date",
-                "No findings logged for tooth " + toothNumber + ".", List.of());
+                "No findings logged for tooth " + toothNumber + ".", new ArrayList<>());
     }
 
     // Shows a patient's teeth on the chart, colored by each tooth's condition
@@ -409,7 +408,7 @@ public class DentalRecordsView {
         toothConditions.clear();
         refreshChartStyles();
         showToothDetails("No recorded diagnosis", "No date",
-                "Select a patient to see tooth details.", List.of());
+                "Select a patient to see tooth details.", new ArrayList<>());
     }
 
     private void refreshChartStyles() {
@@ -431,7 +430,7 @@ public class DentalRecordsView {
 
     // Fills the inspector on the right with the selected tooth's findings and procedures
     public void showToothDetails(String diagnosis, String date, String notes,
-                                 List<String> procedures) {
+                                 ArrayList<String> procedures) {
         diagnosisLabel.setText(diagnosis);
         dateLabel.setText(date);
         notesLabel.setText(notes);

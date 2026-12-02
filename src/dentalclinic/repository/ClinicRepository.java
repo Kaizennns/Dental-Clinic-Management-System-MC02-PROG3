@@ -434,7 +434,10 @@ public class ClinicRepository {
     }
 
     public int countLinks(DentalRecord record) {
-        return findInvoiceByRecord(record) != null ? 1 : 0;
+        if (findInvoiceByRecord(record) != null) {
+            return 1;
+        }
+        return 0;
     }
 
     public int countLinks(Invoice invoice) {

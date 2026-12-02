@@ -5,7 +5,6 @@ import dentalclinic.view.PaymentsView;
 import javafx.scene.control.Alert;
 
 import java.util.ArrayList;
-import java.util.List;
 import dentalclinic.view.dialog.InvoiceDialog;
 import dentalclinic.view.dialog.PaymentDialog;
 import dentalclinic.database.InvoiceDAO;
@@ -25,6 +24,7 @@ import dentalclinic.repository.ClinicRepository;
 
 import java.sql.SQLException;
 import java.time.LocalDate;
+import javafx.scene.control.ButtonBar;
 
 public class BillingController {
 
@@ -136,17 +136,13 @@ public class BillingController {
         });
 
         dialog.showAndWait().ifPresent(response -> {
-            if (response.getButtonData()
-                    == javafx.scene.control.ButtonBar.ButtonData.OK_DONE) {
+            if (response.getButtonData() == ButtonBar.ButtonData.OK_DONE) {
 
                 String patient = dialog.getPatientBox().getValue();
                 String record = dialog.getRecordBox().getValue();
 
-                java.time.LocalDate invoiceDate =
-                        dialog.getInvoiceDatePicker().getValue();
-
-                java.time.LocalDate dueDate =
-                        dialog.getDueDatePicker().getValue();
+                LocalDate invoiceDate = dialog.getInvoiceDatePicker().getValue();
+                LocalDate dueDate = dialog.getDueDatePicker().getValue();
 
                 double subtotalAmount = dialog.getSubtotal().doubleValue();
                 double discountAmount = dialog.getDiscount().doubleValue();
@@ -166,26 +162,32 @@ public class BillingController {
                 try {
 
 
-                    if (subtotalAmount < 0 || discountAmount < 0
-                            || totalAmount < 0 || dueDate.isBefore(invoiceDate)) {
-                        throw new IllegalArgumentException();
-                    }
-
+                    // Amounts cannot be negative, the discount cannot be more than
+                    // the subtotal, and the due date cannot be before the invoice date
                     if (subtotalAmount < 0 || discountAmount < 0
                             || totalAmount < 0 || dueDate.isBefore(invoiceDate)
                             || discountAmount > subtotalAmount) {
                         throw new IllegalArgumentException();
                     }
 
-                    Patient selectedPatient = repository.getPatients().stream()
-                            .filter(p -> (p.getFirstName() + " " + p.getLastName()).equals(patient))
-                            .findFirst()
-                            .orElse(null);
+                    // Find the patient that was picked in the dropdown
+                    Patient selectedPatient = null;
+                    for (Patient p : repository.getPatients()) {
+                        String name = p.getFirstName() + " " + p.getLastName();
+                        if (name.equals(patient)) {
+                            selectedPatient = p;
+                            break;
+                        }
+                    }
 
-                    DentalRecord selectedRecord = repository.getDentalRecords().stream()
-                            .filter(r -> String.valueOf(r.getRecordID()).equals(record))
-                            .findFirst()
-                            .orElse(null);
+                    // Find the dental record that was picked
+                    DentalRecord selectedRecord = null;
+                    for (DentalRecord r : repository.getDentalRecords()) {
+                        if (String.valueOf(r.getRecordID()).equals(record)) {
+                            selectedRecord = r;
+                            break;
+                        }
+                    }
 
                     if (selectedPatient == null || selectedRecord == null) {
                         new Alert(Alert.AlertType.ERROR,
@@ -200,9 +202,11 @@ public class BillingController {
                         return;
                     }
 
-                    double discountPercentage = subtotalAmount == 0
-                            ? 0
-                            : (discountAmount / subtotalAmount) * 100;
+                    // The Invoice class wants the discount as a percentage
+                    double discountPercentage = 0;
+                    if (subtotalAmount > 0) {
+                        discountPercentage = (discountAmount / subtotalAmount) * 100;
+                    }
 
                     InvoiceStatus invoiceStatus;
 
@@ -276,12 +280,10 @@ public class BillingController {
         dialog.getInvoiceBox().getItems().addAll(invoiceIds);
 
         dialog.showAndWait().ifPresent(response -> {
-            if (response.getButtonData()
-                    == javafx.scene.control.ButtonBar.ButtonData.OK_DONE) {
+            if (response.getButtonData() == ButtonBar.ButtonData.OK_DONE) {
 
                 String invoiceId = dialog.getInvoiceBox().getValue();
-                java.time.LocalDate paymentDate =
-                        dialog.getPaymentDatePicker().getValue();
+                LocalDate paymentDate = dialog.getPaymentDatePicker().getValue();
                 String amountText = dialog.getAmountField().getText();
                 String method = dialog.getPaymentMethodBox().getValue();
                 String reference = dialog.getReferenceNumberField().getText();
@@ -299,11 +301,14 @@ public class BillingController {
                 try {
                     double amount = Double.parseDouble(amountText);
 
-                    Invoice selectedInvoice = repository.getInvoices().stream()
-                            .filter(invoice -> String.valueOf(invoice.getTransactionID())
-                                    .equals(invoiceId))
-                            .findFirst()
-                            .orElse(null);
+                    // Find the invoice that was picked
+                    Invoice selectedInvoice = null;
+                    for (Invoice invoice : repository.getInvoices()) {
+                        if (String.valueOf(invoice.getTransactionID()).equals(invoiceId)) {
+                            selectedInvoice = invoice;
+                            break;
+                        }
+                    }
 
                     if (selectedInvoice == null) {
                         new Alert(Alert.AlertType.ERROR,
@@ -333,6 +338,11 @@ public class BillingController {
                             throw new IllegalArgumentException();
                     }
 
+                    // An empty reference number is saved as null
+                    if (reference.isBlank()) {
+                        reference = null;
+                    }
+
                     Payment newPayment = new Payment(
                             1,
                             selectedInvoice,
@@ -340,7 +350,7 @@ public class BillingController {
                             amount,
                             method,
                             paymentStatus,
-                            reference.isBlank() ? null : reference
+                            reference
                     );
 
                     int generatedID = paymentDAO.recordPayment(newPayment);
@@ -454,6 +464,7 @@ public class BillingController {
         }
     }
 
+    // Shows only the invoices and payments of the patient chosen in the filter
     private void handleFilter() {
         String selectedPatient = view.getPatientFilter().getValue();
 
@@ -467,34 +478,27 @@ public class BillingController {
         ArrayList<String> filteredInvoices = new ArrayList<>();
         ArrayList<String> filteredPayments = new ArrayList<>();
 
-        ArrayList<String> matchingInvoiceIds = new ArrayList<>();
+        // The patient name is the second column of an invoice row
+        for (String row : invoiceRows) {
+            String[] columns = row.split(" \\| ");
 
-        for (Invoice invoice : repository.getInvoices()) {
-            if ((invoice.getPatient().getFirstName() + " "
-                    + invoice.getPatient().getLastName())
-                    .equalsIgnoreCase(selectedPatient)) {
-
-                filteredInvoices.add(invoiceRows.stream()
-                        .filter(row -> row.startsWith(
-                                invoice.getTransactionID() + " | "))
-                        .findFirst()
-                        .orElse(""));
-
-                matchingInvoiceIds.add(
-                        String.valueOf(invoice.getTransactionID()));
+            if (columns[1].equalsIgnoreCase(selectedPatient)) {
+                filteredInvoices.add(row);
             }
         }
 
-        for (Payment payment : repository.getPayments()) {
-            String invoiceID = String.valueOf(
-                    payment.getInvoice().getTransactionID());
+        // The invoice ID is the second column of a payment row.
+        // A payment is shown if its invoice is one of the filtered invoices.
+        for (String row : paymentRows) {
+            String[] paymentColumns = row.split(" \\| ");
 
-            if (matchingInvoiceIds.contains(invoiceID)) {
-                filteredPayments.add(paymentRows.stream()
-                        .filter(row -> row.startsWith(
-                                payment.getTransactionID() + " | "))
-                        .findFirst()
-                        .orElse(""));
+            for (String invoiceRow : filteredInvoices) {
+                String[] invoiceColumns = invoiceRow.split(" \\| ");
+
+                if (paymentColumns[1].equals(invoiceColumns[0])) {
+                    filteredPayments.add(row);
+                    break;
+                }
             }
         }
 

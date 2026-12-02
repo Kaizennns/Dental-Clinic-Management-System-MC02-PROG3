@@ -24,25 +24,23 @@ import java.sql.SQLException;
 import java.time.LocalDate;
 import java.util.ArrayList;
 import java.util.HashMap;
-import java.util.List;
 import java.util.Map;
 
 public class DentalRecordController {
 
     private final DentalRecordsView view;
+    private final ClinicRepository repository;
 
     private final DentalRecordDAO dentalRecordDAO = new DentalRecordDAO();
-
-    // Patients, dentists and dental records all come from the shared repository
-    private final ClinicRepository repository;
     private final DentalDiagnosisDAO diagnosisDAO = new DentalDiagnosisDAO();
     private final ToothDAO toothDAO = new ToothDAO();
     private final ToothChartDAO toothChartDAO = new ToothChartDAO();
 
-    // The patient whose teeth are shown in the chart, and those teeth by tooth number
+    // The patient shown in the tooth chart and that patient's teeth
     private Patient chartPatient = null;
     private final Map<Integer, Tooth> chartTeeth = new HashMap<>();
 
+    // The rows of the records table
     private final ArrayList<String> dentalRecords = new ArrayList<>();
 
     public DentalRecordController(DentalRecordsView view, ClinicRepository repository) {
@@ -50,61 +48,60 @@ public class DentalRecordController {
         this.repository = repository;
 
         view.getSearchField().textProperty().addListener(
-                (observable, oldValue, newValue) -> handleSearch(newValue)
-        );
+                (observable, oldValue, newValue) -> handleSearch(newValue));
 
         view.setOnDeleteAction(this::handleDeleteRecord);
-
         view.getAddRecordBtn().setOnAction(e -> handleAddRecord());
-
         view.getLogFindingBtn().setOnAction(e -> handleLogFinding());
-
-        // Choosing a patient in the filter shows only that patient's records and teeth
         view.getPatientFilter().setOnAction(e -> handlePatientFilter());
 
-        // Clicking a record row shows that patient's tooth chart
+        // Clicking a row shows that patient's teeth
         view.getRecordsTable().getSelectionModel().selectedItemProperty().addListener(
                 (observable, oldValue, newValue) -> {
                     if (newValue != null) {
                         handleRecordSelected(newValue);
                     }
-                }
-        );
+                });
 
-        // Clicking a tooth shows that tooth's diagnosis and procedures
+        // Clicking a tooth shows its diagnosis and procedures
         view.setOnToothSelected(toothNumber -> showToothDetails(toothNumber));
 
         showDentalRecords();
     }
 
-    // Builds the table rows from the dental records in the repository
+    private void showAlert(Alert.AlertType type, String message) {
+        new Alert(type, message).showAndWait();
+    }
+
+    // Builds the table rows from the records in the repository
     private void showDentalRecords() {
         dentalRecords.clear();
-
         refreshPatientFilter();
 
         for (DentalRecord record : repository.getDentalRecords()) {
+            String patientName = record.getPatient().getFirstName() + " "
+                    + record.getPatient().getLastName();
+            String dentistName = record.getDentist().getFirstName() + " "
+                    + record.getDentist().getLastName();
 
-            String patientName =
-                    record.getPatient().getFirstName() + " "
-                            + record.getPatient().getLastName();
+            String bloodPressure = record.getBloodPressure();
+            if (bloodPressure == null) {
+                bloodPressure = "Not recorded";
+            }
 
-            String dentistName =
-                    record.getDentist().getFirstName() + " "
-                            + record.getDentist().getLastName();
+            String notes = record.getClinicalNotes();
+            if (notes == null) {
+                notes = "No notes";
+            }
 
-            String row =
-                    record.getRecordID() + " | "
-                            + patientName + " | "
-                            + dentistName + " | "
-                            + record.getVisitType() + " | "
-                            + (record.getBloodPressure() == null
-                            ? "Not recorded" : record.getBloodPressure())
-                            + " | "
-                            + record.getRecordDate() + " | "
-                            + diagnosisSummary(record.getRecordID()) + " | "
-                            + (record.getClinicalNotes() == null
-                            ? "No notes" : record.getClinicalNotes());
+            String row = record.getRecordID() + " | "
+                    + patientName + " | "
+                    + dentistName + " | "
+                    + record.getVisitType() + " | "
+                    + bloodPressure + " | "
+                    + record.getRecordDate() + " | "
+                    + diagnosisSummary(record.getRecordID()) + " | "
+                    + notes;
 
             dentalRecords.add(row);
         }
@@ -115,66 +112,36 @@ public class DentalRecordController {
     private void handleAddRecord() {
         AddDentalRecordDialog dialog = new AddDentalRecordDialog();
 
-        // Populate patient dropdown
         for (Patient patient : repository.getPatients()) {
-            String patientName = patient.getFirstName() + " "
-                    + patient.getLastName();
-
-            dialog.getPatientBox().getItems().add(patientName);
+            dialog.getPatientBox().getItems().add(
+                    patient.getFirstName() + " " + patient.getLastName());
         }
 
-        // Populate dentist dropdown
         for (Dentist dentist : repository.getDentists()) {
-            String dentistName = "Dr. " + dentist.getFirstName() + " "
-                    + dentist.getLastName();
-
-            dialog.getDentistBox().getItems().add(dentistName);
+            dialog.getDentistBox().getItems().add(
+                    "Dr. " + dentist.getFirstName() + " " + dentist.getLastName());
         }
 
         dialog.showAndWait().ifPresent(response -> {
-
             if (response != dialog.getSaveBtnType()) {
                 return;
             }
 
-            String selectedPatient = dialog.getPatientBox().getValue();
-            String selectedDentist = dialog.getDentistBox().getValue();
+            String patientName = dialog.getPatientBox().getValue();
+            String dentistName = dialog.getDentistBox().getValue();
+            String visitText = dialog.getVisitTypeBox().getValue();
 
-            String bloodPressure = dialog.getBloodPressureField().getText();
-            String visitType = dialog.getVisitTypeBox().getValue();
-            String notes = dialog.getClinicalNotesArea().getText();
-
-            if (selectedPatient == null || selectedDentist == null
-                    || visitType == null) {
-
-                new Alert(
-                        Alert.AlertType.WARNING,
-                        "Please complete all required fields."
-                ).showAndWait();
-
+            if (patientName == null || dentistName == null || visitText == null) {
+                showAlert(Alert.AlertType.WARNING, "Please complete all required fields.");
                 return;
             }
 
             try {
-                Patient patient = null;
+                Patient patient = findPatientByName(patientName);
+
                 Dentist dentist = null;
-
-                // Find selected patient
-                for (Patient p : repository.getPatients()) {
-                    String name = p.getFirstName() + " " + p.getLastName();
-
-                    if (name.equals(selectedPatient)) {
-                        patient = p;
-                        break;
-                    }
-                }
-
-                // Find selected dentist
                 for (Dentist d : repository.getDentists()) {
-                    String name = "Dr. " + d.getFirstName() + " "
-                            + d.getLastName();
-
-                    if (name.equals(selectedDentist)) {
+                    if (dentistName.equals("Dr. " + d.getFirstName() + " " + d.getLastName())) {
                         dentist = d;
                         break;
                     }
@@ -182,77 +149,55 @@ public class DentalRecordController {
 
                 if (patient == null || dentist == null) {
                     throw new IllegalArgumentException(
-                            "Selected patient or dentist could not be found."
-                    );
+                            "Selected patient or dentist could not be found.");
                 }
 
-                VisitType selectedVisitType;
+                VisitType visitType;
 
-                switch (visitType) {
-                    case "Consultation":
-                        selectedVisitType = VisitType.CONSULTATION;
-                        break;
-                    case "Check-up":
-                        selectedVisitType = VisitType.CHECKUP;
-                        break;
-                    case "Cleaning":
-                        selectedVisitType = VisitType.CLEANING;
-                        break;
-                    case "Treatment":
-                        selectedVisitType = VisitType.TREATMENT;
-                        break;
-                    case "Follow-Up":
-                        selectedVisitType = VisitType.FOLLOW_UP;
-                        break;
-                    default:
-                        throw new IllegalArgumentException("Invalid visit type.");
+                if (visitText.equals("Consultation")) {
+                    visitType = VisitType.CONSULTATION;
+                } else if (visitText.equals("Check-up")) {
+                    visitType = VisitType.CHECKUP;
+                } else if (visitText.equals("Cleaning")) {
+                    visitType = VisitType.CLEANING;
+                } else if (visitText.equals("Treatment")) {
+                    visitType = VisitType.TREATMENT;
+                } else if (visitText.equals("Follow-Up")) {
+                    visitType = VisitType.FOLLOW_UP;
+                } else {
+                    throw new IllegalArgumentException("Invalid visit type.");
                 }
 
                 DentalRecord record = new DentalRecord(
                         1,
                         patient,
                         dentist,
-                        bloodPressure,
-                        selectedVisitType,
-                        notes
-                );
+                        dialog.getBloodPressureField().getText(),
+                        visitType,
+                        dialog.getClinicalNotesArea().getText());
 
                 int generatedID = dentalRecordDAO.insert(record);
 
                 if (generatedID > 0) {
-                    // The record date is set by the database, so read the records again
+                    // The database sets the record date, so load the records again
                     repository.loadDentalRecords(dentalRecordDAO.getAllDentalRecords());
                     showDentalRecords();
-
-                    new Alert(
-                            Alert.AlertType.INFORMATION,
-                            "Dental record saved successfully!"
-                    ).showAndWait();
+                    showAlert(Alert.AlertType.INFORMATION, "Dental record saved successfully!");
                 } else {
-                    new Alert(
-                            Alert.AlertType.ERROR,
-                            "Unable to save dental record."
-                    ).showAndWait();
+                    showAlert(Alert.AlertType.ERROR, "Unable to save dental record.");
                 }
 
             } catch (SQLException e) {
                 e.printStackTrace();
-
-                new Alert(
-                        Alert.AlertType.ERROR,
-                        "Database error while saving dental record."
-                ).showAndWait();
+                showAlert(Alert.AlertType.ERROR, "Database error while saving dental record.");
 
             } catch (IllegalArgumentException e) {
-                new Alert(
-                        Alert.AlertType.WARNING,
-                        e.getMessage()
-                ).showAndWait();
+                showAlert(Alert.AlertType.WARNING, e.getMessage());
             }
         });
     }
 
-    // Shows the record's latest saved diagnosis, or "Pending diagnosis" if it has none
+    // Latest diagnosis of a record, or "Pending diagnosis" if it has none
     private String diagnosisSummary(int recordID) {
         try {
             ArrayList<DentalDiagnosis> list = diagnosisDAO.getDiagnosesByRecordId(recordID);
@@ -276,33 +221,29 @@ public class DentalRecordController {
         }
     }
 
-    // Saves a finding to the database: a diagnosis on the chosen record, linked to the tooth,
-    // and the tooth's condition is updated so the chart changes color
+    // Saves a diagnosis for a tooth and updates the tooth's condition
     private void handleLogFinding() {
         if (repository.getDentalRecords().isEmpty()) {
-            new Alert(Alert.AlertType.WARNING,
-                    "Add a dental record first before logging a finding.").showAndWait();
+            showAlert(Alert.AlertType.WARNING,
+                    "Add a dental record first before logging a finding.");
             return;
         }
 
         LogDiagnosisDialog dialog = new LogDiagnosisDialog();
 
-        // Real dental records from the database, shown as "ID | Patient name"
+        // Records are shown as "ID | Patient name"
         for (DentalRecord record : repository.getDentalRecords()) {
-            dialog.getRecordBox().getItems().add(record.getRecordID() + " | "
-                    + record.getPatient().getFirstName() + " "
-                    + record.getPatient().getLastName());
+            dialog.getRecordBox().getItems().add(recordLabel(record));
         }
 
-        // Start from the tooth selected in the chart and the chart patient's record
+        // Start with the tooth that is selected in the chart
         dialog.getToothNumberField().setText(String.valueOf(view.getSelectedTooth()));
 
+        // And the record of the patient shown in the chart
         if (chartPatient != null) {
             for (DentalRecord record : repository.getDentalRecords()) {
                 if (record.getPatient().getPersonID() == chartPatient.getPersonID()) {
-                    dialog.getRecordBox().setValue(record.getRecordID() + " | "
-                            + record.getPatient().getFirstName() + " "
-                            + record.getPatient().getLastName());
+                    dialog.getRecordBox().setValue(recordLabel(record));
                     break;
                 }
             }
@@ -313,7 +254,7 @@ public class DentalRecordController {
                 return;
             }
 
-            String recordItem = dialog.getRecordBox().getValue();
+            String recordText = dialog.getRecordBox().getValue();
             String toothText = dialog.getToothNumberField().getText();
             String toothCondition = dialog.getToothConditionBox().getValue();
             String toothNotes = dialog.getToothNotesField().getText();
@@ -323,12 +264,11 @@ public class DentalRecordController {
             String statusText = dialog.getDiagnosisStatusBox().getValue();
             String diagnosisNotes = dialog.getDiagnosisNotesArea().getText();
 
-            if (recordItem == null || toothText == null || toothText.isBlank()
+            if (recordText == null || toothText == null || toothText.isBlank()
                     || toothCondition == null || diagnosisName == null
                     || diagnosisName.isBlank() || date == null
                     || severityText == null || statusText == null) {
-                new Alert(Alert.AlertType.WARNING,
-                        "Please complete all required fields.").showAndWait();
+                showAlert(Alert.AlertType.WARNING, "Please complete all required fields.");
                 return;
             }
 
@@ -344,22 +284,16 @@ public class DentalRecordController {
                             "Diagnosis date cannot be in the future.");
                 }
 
-                int recordID = Integer.parseInt(recordItem.split(" \\| ")[0].trim());
+                int recordID = Integer.parseInt(recordText.split(" \\| ")[0].trim());
+                DentalRecord selectedRecord = repository.findRecordById(recordID);
 
-                DentalRecord selectedRecord = null;
-                for (DentalRecord record : repository.getDentalRecords()) {
-                    if (record.getRecordID() == recordID) {
-                        selectedRecord = record;
-                        break;
-                    }
-                }
                 if (selectedRecord == null) {
                     throw new IllegalArgumentException("The dental record could not be found.");
                 }
 
                 Patient patient = selectedRecord.getPatient();
 
-                // Find this patient's tooth with that number
+                // Find the patient's tooth with that number
                 Tooth tooth = null;
                 for (Tooth t : toothDAO.getTeethByPatientId(patient.getPersonID())) {
                     if (t.getToothNumber() == toothNumber) {
@@ -372,89 +306,106 @@ public class DentalRecordController {
                             "Tooth " + toothNumber + " was not found for this patient.");
                 }
 
-                // Map the dialog's wording to the values the database accepts
-                String severity = switch (severityText) {
-                    case "Mild" -> "MILD";
-                    case "Moderate" -> "MODERATE";
-                    default -> "SEVERE";
-                };
+                // Change the dialog wording into the values the database uses
+                String severity;
 
-                // The database only has Active and Resolved, so Monitoring is saved as Active
-                String diagnosisStatus = statusText.equals("Resolved") ? "RESOLVED" : "ACTIVE";
+                if (severityText.equals("Mild")) {
+                    severity = "MILD";
+                } else if (severityText.equals("Moderate")) {
+                    severity = "MODERATE";
+                } else {
+                    severity = "SEVERE";
+                }
 
-                // null = leave the tooth's condition as it is (used for Impacted)
-                String newCondition = switch (toothCondition) {
-                    case "Healthy" -> "HEALTHY";
-                    case "Carious" -> "DECAYED";
-                    case "Filled", "Crowned", "Root Canal Treated" -> "FILLED";
-                    case "Missing" -> "MISSING";
-                    default -> null;
-                };
+                // The database only has Active and Resolved, so Monitoring becomes Active
+                String diagnosisStatus = "ACTIVE";
+                if (statusText.equals("Resolved")) {
+                    diagnosisStatus = "RESOLVED";
+                }
 
-                String notesToSave = (toothNotes == null || toothNotes.isBlank())
-                        ? tooth.getNotes() : toothNotes.trim();
+                // null means the tooth's condition stays as it is (Impacted)
+                String newCondition = null;
+
+                if (toothCondition.equals("Healthy")) {
+                    newCondition = "HEALTHY";
+                } else if (toothCondition.equals("Carious")) {
+                    newCondition = "DECAYED";
+                } else if (toothCondition.equals("Filled")
+                        || toothCondition.equals("Crowned")
+                        || toothCondition.equals("Root Canal Treated")) {
+                    newCondition = "FILLED";
+                } else if (toothCondition.equals("Missing")) {
+                    newCondition = "MISSING";
+                }
+
+                String notesToSave = tooth.getNotes();
+                if (toothNotes != null && !toothNotes.isBlank()) {
+                    notesToSave = toothNotes.trim();
+                }
 
                 int diagnosisID = toothChartDAO.logFinding(
                         recordID, tooth.getToothID(), diagnosisName.trim(), date,
                         severity, diagnosisStatus, diagnosisNotes, newCondition, notesToSave);
 
                 if (diagnosisID > 0) {
-                    // Redraw the table, then show the updated tooth in the chart
                     showDentalRecords();
                     view.selectTooth(toothNumber);
                     loadChartFor(patient);
-
-                    new Alert(Alert.AlertType.INFORMATION,
-                            "Dental finding logged successfully!").showAndWait();
+                    showAlert(Alert.AlertType.INFORMATION, "Dental finding logged successfully!");
                 } else {
-                    new Alert(Alert.AlertType.ERROR,
-                            "Unable to save the finding.").showAndWait();
+                    showAlert(Alert.AlertType.ERROR, "Unable to save the finding.");
                 }
 
             } catch (NumberFormatException ex) {
-                new Alert(Alert.AlertType.WARNING,
-                        "Please enter a valid tooth number from 1 to 32.").showAndWait();
+                showAlert(Alert.AlertType.WARNING,
+                        "Please enter a valid tooth number from 1 to 32.");
 
             } catch (IllegalArgumentException ex) {
-                new Alert(Alert.AlertType.WARNING, ex.getMessage()).showAndWait();
+                showAlert(Alert.AlertType.WARNING, ex.getMessage());
 
             } catch (SQLException ex) {
                 ex.printStackTrace();
-                new Alert(Alert.AlertType.ERROR,
-                        "Database error while saving the finding: " + ex.getMessage()).showAndWait();
+                showAlert(Alert.AlertType.ERROR,
+                        "Database error while saving the finding: " + ex.getMessage());
             }
         });
     }
 
+    // Text shown in the record dropdown: "ID | Patient name"
+    private String recordLabel(DentalRecord record) {
+        return record.getRecordID() + " | "
+                + record.getPatient().getFirstName() + " "
+                + record.getPatient().getLastName();
+    }
+
+    // Shows only the rows that match the search text and the patient filter
     private void handleSearch(String keyword) {
         String search = keyword.toLowerCase().trim();
+        String selectedPatient = view.getPatientFilter().getValue();
 
         ArrayList<String> results = new ArrayList<>();
 
-        String selectedPatient = view.getPatientFilter().getValue();
+        for (String row : dentalRecords) {
+            boolean matchesSearch = row.toLowerCase().contains(search);
 
-        for (String record : dentalRecords) {
-            boolean matchesSearch = record.toLowerCase().contains(search);
-
-            String[] details = record.split(" \\| ");
-
-            boolean matchesPatient =
-                    selectedPatient == null
-                            || selectedPatient.equals("All patients")
-                            || (details.length > 1 && details[1].equals(selectedPatient));
+            // The patient name is the second column of the row
+            String[] columns = row.split(" \\| ");
+            boolean matchesPatient = selectedPatient == null
+                    || selectedPatient.equals("All patients")
+                    || columns[1].equals(selectedPatient);
 
             if (matchesSearch && matchesPatient) {
-                results.add(record);
+                results.add(row);
             }
         }
 
         view.getRecordsTable().getItems().setAll(results);
-        view.setRecordCount(dentalRecords.size());
+        view.setRecordCount(results.size());
     }
 
     // ================= TOOTH CHART =================
 
-    // Fills the patient dropdown with the patients from the database
+    // Fills the patient dropdown with the patients in the repository
     private void refreshPatientFilter() {
         String previous = view.getPatientFilter().getValue();
 
@@ -465,18 +416,23 @@ public class DentalRecordController {
             names.add(patient.getFirstName() + " " + patient.getLastName());
         }
 
+        // Turn the action off so refilling the list does not trigger the filter
         view.getPatientFilter().setOnAction(null);
         view.getPatientFilter().getItems().setAll(names);
-        view.getPatientFilter().setValue(
-                previous != null && names.contains(previous) ? previous : "All patients");
+
+        if (previous != null && names.contains(previous)) {
+            view.getPatientFilter().setValue(previous);
+        } else {
+            view.getPatientFilter().setValue("All patients");
+        }
+
         view.getPatientFilter().setOnAction(e -> handlePatientFilter());
     }
 
     private void handlePatientFilter() {
         handleSearch(view.getSearchField().getText());
 
-        String selected = view.getPatientFilter().getValue();
-        Patient patient = findPatientByName(selected);
+        Patient patient = findPatientByName(view.getPatientFilter().getValue());
 
         if (patient == null) {
             chartPatient = null;
@@ -487,36 +443,21 @@ public class DentalRecordController {
         }
     }
 
-    // A clicked table row starts with "recordID | patient name | ..."
+    // A clicked row starts with the record ID
     private void handleRecordSelected(String row) {
-        String[] details = row.split(" \\| ");
-        Patient patient = null;
-
         try {
-            int recordID = Integer.parseInt(details[0].trim());
+            int recordID = Integer.parseInt(row.split(" \\| ")[0].trim());
+            DentalRecord record = repository.findRecordById(recordID);
 
-            for (DentalRecord record : repository.getDentalRecords()) {
-                if (record.getRecordID() == recordID) {
-                    patient = record.getPatient();
-                    break;
-                }
+            if (record != null) {
+                loadChartFor(record.getPatient());
             }
         } catch (NumberFormatException e) {
-            if (details.length > 1) {
-                patient = findPatientByName(details[1]);
-            }
-        }
-
-        if (patient != null) {
-            loadChartFor(patient);
+            e.printStackTrace();
         }
     }
 
     private Patient findPatientByName(String name) {
-        if (name == null) {
-            return null;
-        }
-
         for (Patient patient : repository.getPatients()) {
             if ((patient.getFirstName() + " " + patient.getLastName()).equals(name)) {
                 return patient;
@@ -525,7 +466,7 @@ public class DentalRecordController {
         return null;
     }
 
-    // Loads the patient's 32 teeth from the database and colors the chart
+    // Loads the patient's 32 teeth and colors the chart
     private void loadChartFor(Patient patient) {
         try {
             chartPatient = patient;
@@ -543,24 +484,23 @@ public class DentalRecordController {
 
         } catch (SQLException | IllegalArgumentException e) {
             e.printStackTrace();
-
-            new Alert(
-                    Alert.AlertType.ERROR,
-                    "Unable to load the tooth chart: " + e.getMessage()
-            ).showAndWait();
+            showAlert(Alert.AlertType.ERROR, "Unable to load the tooth chart: " + e.getMessage());
         }
     }
 
-    // Shows the selected tooth's latest diagnosis and its procedures in the inspector
+    // Shows the latest diagnosis and the procedures of the selected tooth
     private void showToothDetails(int toothNumber) {
         Tooth tooth = chartTeeth.get(toothNumber);
 
-        if (chartPatient == null || tooth == null) {
+        if (chartPatient == null) {
             view.showToothDetails("No recorded diagnosis", "No date",
-                    chartPatient == null
-                            ? "Select a patient to see tooth details."
-                            : "No findings logged for tooth " + toothNumber + ".",
-                    new ArrayList<>());
+                    "Select a patient to see tooth details.", new ArrayList<>());
+            return;
+        }
+
+        if (tooth == null) {
+            view.showToothDetails("No recorded diagnosis", "No date",
+                    "No findings logged for tooth " + toothNumber + ".", new ArrayList<>());
             return;
         }
 
@@ -568,28 +508,38 @@ public class DentalRecordController {
             ArrayList<String[]> diagnoses = toothChartDAO.getDiagnosesForTooth(tooth.getToothID());
             ArrayList<String[]> treatments = toothChartDAO.getTreatmentsForTooth(tooth.getToothID());
 
-            String toothNotes = tooth.getNotes() == null ? "" : tooth.getNotes().trim();
-            String conditionText = tooth.getToothCondition().name().charAt(0)
-                    + tooth.getToothCondition().name().substring(1).toLowerCase();
+            String toothNotes = "";
+            if (tooth.getNotes() != null) {
+                toothNotes = tooth.getNotes().trim();
+            }
+
+            // Example: DECAYED becomes Decayed
+            String condition = tooth.getToothCondition().name();
+            condition = condition.charAt(0) + condition.substring(1).toLowerCase();
 
             String headline;
             String date;
-            String notes;
+            String notes = "Condition: " + condition;
 
             if (diagnoses.isEmpty()) {
                 headline = "No recorded diagnosis";
                 date = "No date";
-                notes = "Condition: " + conditionText
-                        + (toothNotes.isEmpty() ? "" : ". " + toothNotes);
+
+                if (!toothNotes.isEmpty()) {
+                    notes += ". " + toothNotes;
+                }
             } else {
+                // Each diagnosis is: name, date, severity, status, notes
                 String[] latest = diagnoses.get(0);
 
                 headline = latest[0] + " (" + latest[2] + ", " + latest[3] + ")";
                 date = latest[1];
 
-                notes = "Condition: " + conditionText;
+                String diagnosisNotes = "";
+                if (latest[4] != null) {
+                    diagnosisNotes = latest[4].trim();
+                }
 
-                String diagnosisNotes = latest[4] == null ? "" : latest[4].trim();
                 if (!diagnosisNotes.isEmpty()) {
                     notes += ". " + diagnosisNotes;
                 } else if (!toothNotes.isEmpty()) {
@@ -603,8 +553,10 @@ public class DentalRecordController {
 
             ArrayList<String> procedures = new ArrayList<>();
 
+            // Each treatment is: name, date, status, notes
             for (String[] treatment : treatments) {
                 String line = treatment[0] + " (" + treatment[1] + ", " + treatment[2] + ")";
+
                 if (treatment[3] != null && !treatment[3].isBlank()) {
                     line += ": " + treatment[3];
                 }
@@ -615,80 +567,51 @@ public class DentalRecordController {
 
         } catch (SQLException e) {
             e.printStackTrace();
-
-            new Alert(
-                    Alert.AlertType.ERROR,
-                    "Unable to load details for tooth " + toothNumber + "."
-            ).showAndWait();
+            showAlert(Alert.AlertType.ERROR,
+                    "Unable to load details for tooth " + toothNumber + ".");
         }
     }
 
-
     private void handleDeleteRecord(String recordInfo) {
-
         if (recordInfo == null || recordInfo.isEmpty()) {
             return;
         }
 
         try {
-            // Extract the record ID from the beginning of the row
-            String[] parts = recordInfo.split("\\s*\\|\\s*", 2);
-            int recordID = Integer.parseInt(parts[0]);
-
+            int recordID = Integer.parseInt(recordInfo.split(" \\| ")[0].trim());
             DentalRecord record = repository.findRecordById(recordID);
 
             if (record == null) {
-                new Alert(
-                        Alert.AlertType.WARNING,
-                        "Dental record could not be found."
-                ).showAndWait();
+                showAlert(Alert.AlertType.WARNING, "Dental record could not be found.");
                 return;
             }
 
             // A record that already has an invoice cannot be deleted
             if (repository.countLinks(record) > 0) {
-                new Alert(
-                        Alert.AlertType.WARNING,
-                        "This dental record cannot be deleted because it already has an invoice."
-                ).showAndWait();
+                showAlert(Alert.AlertType.WARNING,
+                        "This dental record cannot be deleted because it already has an invoice.");
                 return;
             }
 
-            // Delete the record from the database, then from the repository
-            boolean deleted = dentalRecordDAO.delete(recordID);
-
-            if (deleted) {
+            // Delete in MySQL first, then in the repository
+            if (dentalRecordDAO.delete(recordID)) {
                 repository.removeDentalRecord(record);
                 showDentalRecords();
-
-                new Alert(
-                        Alert.AlertType.INFORMATION,
-                        "Dental record deleted successfully!"
-                ).showAndWait();
-
+                showAlert(Alert.AlertType.INFORMATION, "Dental record deleted successfully!");
             } else {
-                new Alert(
-                        Alert.AlertType.WARNING,
-                        "Dental record could not be found or deleted."
-                ).showAndWait();
+                showAlert(Alert.AlertType.WARNING,
+                        "Dental record could not be found or deleted.");
             }
 
         } catch (NumberFormatException e) {
-            new Alert(
-                    Alert.AlertType.ERROR,
-                    "Invalid dental record ID."
-            ).showAndWait();
+            showAlert(Alert.AlertType.ERROR, "Invalid dental record ID.");
 
         } catch (SQLException e) {
             e.printStackTrace();
-
-            new Alert(
-                    Alert.AlertType.ERROR,
-                    "Database error while deleting dental record."
-            ).showAndWait();
+            showAlert(Alert.AlertType.ERROR, "Database error while deleting dental record.");
 
         } catch (IllegalStateException e) {
-            new Alert(Alert.AlertType.WARNING, e.getMessage()).showAndWait();
+            showAlert(Alert.AlertType.WARNING, e.getMessage());
         }
     }
 }

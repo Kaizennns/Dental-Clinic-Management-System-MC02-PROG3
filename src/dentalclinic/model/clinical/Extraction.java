@@ -45,16 +45,32 @@ public class Extraction extends Treatment {
 
     @Override
     public double computeCost() {
-        double base = switch (extractionCategory) {
+        double base = 0;
 
-            case SIMPLE_ANTERIOR -> 800.0;
-            case SIMPLE_POSTERIOR -> 1000.0;
-            case SIMPLE_THIRD_MOLAR -> 2500.0;
-            case COMPLICATED_NO_BONE_REDUCTION -> 1500.0;
-            case COMPLICATED_WITH_BONE_REDUCTION -> 2500.0;
-        };
+        switch (extractionCategory) {
+            case SIMPLE_ANTERIOR:
+                base = 800.0;
+                break;
+            case SIMPLE_POSTERIOR:
+                base = 1000.0;
+                break;
+            case SIMPLE_THIRD_MOLAR:
+                base = 2500.0;
+                break;
+            case COMPLICATED_NO_BONE_REDUCTION:
+                base = 1500.0;
+                break;
+            case COMPLICATED_WITH_BONE_REDUCTION:
+                base = 2500.0;
+                break;
+        }
 
-        return base + (extraAnesthesiaCount * 200.0) + (requiresSuturing ? 500.00 : 0.00);
+        // Each extra anesthesia costs 200, and suturing costs 500
+        double total = base + (extraAnesthesiaCount * 200.0);
+        if (requiresSuturing) {
+            total += 500.0;
+        }
+        return total;
     }
 
     @Override

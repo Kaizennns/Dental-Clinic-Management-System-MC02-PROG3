@@ -1,24 +1,17 @@
 package dentalclinic.controller;
 
+import dentalclinic.database.PatientDAO;
+import dentalclinic.model.actors.Patient;
+import dentalclinic.repository.ClinicRepository;
+import dentalclinic.view.PatientsView;
 import dentalclinic.view.dialog.AddPatientDialog;
 import dentalclinic.view.dialog.PatientClinicalProfileDialog;
+
 import javafx.scene.control.Alert;
-import dentalclinic.model.actors.Patient;
-import java.util.ArrayList;
-import java.util.List;
-
-import dentalclinic.view.PatientsView;
 
 import java.sql.SQLException;
-import dentalclinic.view.PatientsView;
 import java.time.LocalDate;
-
-import dentalclinic.database.PatientDAO;
-import java.sql.SQLException;
-
-import dentalclinic.model.history.MedicalHistory;
-import dentalclinic.controller.MedicalHistoryController;
-import dentalclinic.repository.ClinicRepository;
+import java.util.ArrayList;
 
 public class PatientController {
     private final PatientsView view;
@@ -87,7 +80,6 @@ public class PatientController {
                     ).trim();
                 }
 
-                String guardianName = dialog.getGuardianNameField().getText();
                 String emergencyContact = dialog.getEmergencyContactField().getText();
                 String emergencyPhone = dialog.getEmergencyPhoneField().getText();
 
@@ -151,8 +143,6 @@ public class PatientController {
                             firstName + " " + lastName + " has been registered successfully."
                     );
                     alert.showAndWait();
-
-                    System.out.println("Guardian Name: " + guardianName);
 
                 } catch (SQLException | IllegalArgumentException e) {
                     e.printStackTrace();
@@ -253,8 +243,6 @@ public class PatientController {
 
             handleSearch(view.getSearchField().getText());
 
-            System.out.println("Patients loaded: " + repository.countPatients());
-
         } catch (SQLException e) {
             e.printStackTrace();
 
@@ -262,7 +250,10 @@ public class PatientController {
         }
     }
     private String nullToEmpty(String value) {
-        return value == null ? "" : value;
+        if (value == null) {
+            return "";
+        }
+        return value;
     }
 
     //helper

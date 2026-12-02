@@ -24,9 +24,6 @@ import java.time.LocalDate;
 import java.time.LocalTime;
 import java.time.format.DateTimeFormatter;
 import java.util.ArrayList;
-import java.util.HashMap;
-import java.util.List;
-import java.util.Map;
 
 public class AppointmentController {
 
@@ -38,10 +35,6 @@ public class AppointmentController {
     private final ClinicRepository repository;
 
     private final ArrayList<String> appointmentRows = new ArrayList<>();
-
-    private final Map<String, Patient> patientMap = new HashMap<>();
-    private final Map<String, Dentist> dentistMap = new HashMap<>();
-    private final Map<String, ClinicStaff> staffMap = new HashMap<>();
 
     public AppointmentController(AppointmentsView view, ClinicRepository repository) {
         this.view = view;
@@ -112,6 +105,22 @@ public class AppointmentController {
         );
     }
 
+    // The dropdown items look like "3 - Juan Dela Cruz", so the ID is the part before the dash
+    private Patient findPatientByLabel(String label) {
+        int id = Integer.parseInt(label.split(" - ")[0]);
+        return repository.findPatientById(id);
+    }
+
+    private Dentist findDentistByLabel(String label) {
+        int id = Integer.parseInt(label.split(" - ")[0]);
+        return repository.findDentistById(id);
+    }
+
+    private ClinicStaff findStaffByLabel(String label) {
+        int id = Integer.parseInt(label.split(" - ")[0]);
+        return repository.findStaffById(id);
+    }
+
     private Appointment findAppointmentByRow(String appointmentInfo) {
         String[] parts = appointmentInfo.split(" \\| ");
         int appointmentID = Integer.parseInt(parts[0]);
@@ -122,9 +131,6 @@ public class AppointmentController {
     private void handleNewAppointment() {
         AppointmentDialog dialog = new AppointmentDialog();
 
-        patientMap.clear();
-        dentistMap.clear();
-        staffMap.clear();
 
         dialog.getPatientBox().getItems().clear();
         dialog.getDentistBox().getItems().clear();
@@ -136,7 +142,6 @@ public class AppointmentController {
                     + patient.getFirstName() + " "
                     + patient.getLastName();
 
-            patientMap.put(label, patient);
             dialog.getPatientBox().getItems().add(label);
         }
 
@@ -146,7 +151,6 @@ public class AppointmentController {
                     + dentist.getFirstName() + " "
                     + dentist.getLastName();
 
-            dentistMap.put(label, dentist);
             dialog.getDentistBox().getItems().add(label);
         }
 
@@ -156,7 +160,6 @@ public class AppointmentController {
                     + staff.getFirstName() + " "
                     + staff.getLastName();
 
-            staffMap.put(label, staff);
             dialog.getStaffBox().getItems().add(label);
         }
 
@@ -192,10 +195,14 @@ public class AppointmentController {
             }
 
             try {
-                Patient selectedPatient = patientMap.get(patientLabel);
-                Dentist selectedDentist = dentistMap.get(dentistLabel);
-                ClinicStaff selectedStaff = staffLabel == null
-                        ? null : staffMap.get(staffLabel);
+                Patient selectedPatient = findPatientByLabel(patientLabel);
+                Dentist selectedDentist = findDentistByLabel(dentistLabel);
+
+                // The staff member is optional
+                ClinicStaff selectedStaff = null;
+                if (staffLabel != null) {
+                    selectedStaff = findStaffByLabel(staffLabel);
+                }
 
                 DateTimeFormatter formatter =
                         DateTimeFormatter.ofPattern("h:mm a");
@@ -377,16 +384,12 @@ public class AppointmentController {
         AppointmentDialog dialog = new AppointmentDialog();
 
         // Populate dropdowns
-        patientMap.clear();
-        dentistMap.clear();
-        staffMap.clear();
 
         for (Patient patient : repository.getPatients()) {
             String label = patient.getPersonID() + " - "
                     + patient.getFirstName() + " "
                     + patient.getLastName();
 
-            patientMap.put(label, patient);
             dialog.getPatientBox().getItems().add(label);
         }
 
@@ -395,7 +398,6 @@ public class AppointmentController {
                     + dentist.getFirstName() + " "
                     + dentist.getLastName();
 
-            dentistMap.put(label, dentist);
             dialog.getDentistBox().getItems().add(label);
         }
 
@@ -404,7 +406,6 @@ public class AppointmentController {
                     + staff.getFirstName() + " "
                     + staff.getLastName();
 
-            staffMap.put(label, staff);
             dialog.getStaffBox().getItems().add(label);
         }
 
@@ -484,10 +485,14 @@ public class AppointmentController {
                     return;
                 }
 
-                Patient selectedPatient = patientMap.get(patientLabel);
-                Dentist selectedDentist = dentistMap.get(dentistLabel);
-                ClinicStaff selectedStaff = staffLabel == null
-                        ? null : staffMap.get(staffLabel);
+                Patient selectedPatient = findPatientByLabel(patientLabel);
+                Dentist selectedDentist = findDentistByLabel(dentistLabel);
+
+                // The staff member is optional
+                ClinicStaff selectedStaff = null;
+                if (staffLabel != null) {
+                    selectedStaff = findStaffByLabel(staffLabel);
+                }
 
                 LocalTime startTime = LocalTime.parse(
                         dialog.getStartTimeBox().getValue(), timeFormatter

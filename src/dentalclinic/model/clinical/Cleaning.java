@@ -32,15 +32,25 @@ public class Cleaning extends Treatment {
     @Override
     public double computeCost() {
 
-        double base = switch (cleaningType) {
+        double base = 0;
 
-            case LIGHT -> 800.00;
-            case MODERATE -> 1000.0;
-            case HEAVY -> 1500.0;
+        switch (cleaningType) {
+            case LIGHT:
+                base = 800.0;
+                break;
+            case MODERATE:
+                base = 1000.0;
+                break;
+            case HEAVY:
+                base = 1500.0;
+                break;
+        }
 
-        };
-
-        return base + (hasNicotineStains ? 500.0 : 0.00);
+        // Nicotine stains add a fixed fee
+        if (hasNicotineStains) {
+            base += 500.0;
+        }
+        return base;
     }
 
     @Override

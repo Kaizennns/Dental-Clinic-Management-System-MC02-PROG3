@@ -6,7 +6,6 @@ import javafx.scene.control.Alert;
 import dentalclinic.view.dialog.AddTreatmentDialog;
 
 import java.util.ArrayList;
-import java.util.List;
 import dentalclinic.database.TreatmentDAO;
 import dentalclinic.repository.ClinicRepository;
 
@@ -160,13 +159,12 @@ public class TreatmentController {
                 // Map dialog status to database enum
                 TreatmentStatus treatmentStatus;
 
-                switch (statusValue) {
-                    case "Completed" ->
-                            treatmentStatus = TreatmentStatus.COMPLETED;
-                    case "Cancelled" ->
-                            treatmentStatus = TreatmentStatus.CANCELLED;
-                    default ->
-                            treatmentStatus = TreatmentStatus.PLANNED;
+                if (statusValue.equals("Completed")) {
+                    treatmentStatus = TreatmentStatus.COMPLETED;
+                } else if (statusValue.equals("Cancelled")) {
+                    treatmentStatus = TreatmentStatus.CANCELLED;
+                } else {
+                    treatmentStatus = TreatmentStatus.PLANNED;
                 }
 
                 // Create a generic treatment
