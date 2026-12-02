@@ -449,6 +449,7 @@ public class DentalRecordController {
         }
 
         view.getRecordsTable().getItems().setAll(results);
+        view.setRecordCount(dentalRecords.size());
     }
 
     // ================= TOOTH CHART =================

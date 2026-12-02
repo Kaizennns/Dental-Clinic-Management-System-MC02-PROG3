@@ -37,6 +37,8 @@ public class DentalRecordsView {
     private TextField searchField;
     private TableView<String> recordsTable;
 
+    private Label numberOfRecords;
+
     // Tooth chart state
     private final Map<Integer, Button> toothButtons = new HashMap<>();
     private int selectedTooth = 1;
@@ -238,7 +240,7 @@ public class DentalRecordsView {
         HBox logHeader = new HBox(10);
         logHeader.setAlignment(Pos.CENTER_LEFT);
 
-        Label logTitle = UiStyle.sectionTitle("Records (0)");
+        numberOfRecords = UiStyle.sectionTitle("Records (0)");
 
         Region spacer = new Region();
         HBox.setHgrow(spacer, Priority.ALWAYS);
@@ -246,7 +248,7 @@ public class DentalRecordsView {
         searchField = UiStyle.searchField("Search records");
         searchField.setPrefWidth(300);
 
-        logHeader.getChildren().addAll(logTitle, spacer, searchField);
+        logHeader.getChildren().addAll(numberOfRecords, spacer, searchField);
 
         recordsTable = new TableView<>();
         recordsTable.setColumnResizePolicy(TableView.CONSTRAINED_RESIZE_POLICY);
@@ -512,6 +514,11 @@ public class DentalRecordsView {
         HBox item = new HBox(5, dot, label);
         item.setAlignment(Pos.CENTER_LEFT);
         return item;
+    }
+
+    // Updates the number shown in the "Records" title
+    public void setRecordCount(int count) {
+        numberOfRecords.setText("Records (" + count + ")");
     }
 
     public void setOnToothSelected(Consumer<Integer> onToothSelected) {
