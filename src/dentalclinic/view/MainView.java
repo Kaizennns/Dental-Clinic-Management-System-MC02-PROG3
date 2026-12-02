@@ -6,6 +6,26 @@ import dentalclinic.controller.DentalRecordController;
 import dentalclinic.controller.PatientController;
 import dentalclinic.controller.TreatmentController;
 
+import dentalclinic.database.AppointmentDAO;
+import dentalclinic.database.ClinicStaffDAO;
+import dentalclinic.database.DentalRecordDAO;
+import dentalclinic.database.DentistDAO;
+import dentalclinic.database.InvoiceDAO;
+import dentalclinic.database.PatientDAO;
+import dentalclinic.database.PaymentDAO;
+import dentalclinic.model.actors.ClinicStaff;
+import dentalclinic.model.actors.Dentist;
+import dentalclinic.model.actors.Patient;
+import dentalclinic.model.enums.AppointmentStatus;
+import dentalclinic.model.transactions.Appointment;
+import dentalclinic.model.transactions.Invoice;
+import dentalclinic.model.transactions.Payment;
+import dentalclinic.repository.ClinicRepository;
+
+import java.sql.SQLException;
+import java.time.LocalDate;
+import java.util.ArrayList;
+
 import javafx.application.Application;
 import javafx.geometry.Insets;
 import javafx.geometry.Pos;
@@ -25,6 +45,10 @@ public class MainView extends Application {
     private static final String NAV_ACTIVE_STYLE =
             "-fx-background-color: #2A9D8F; -fx-text-fill: #FFFFFF; -fx-background-radius: 6;";
 
+    // One repository for the whole program. It is filled from the database once at startup,
+    // then handed to every controller so they all work on the same objects.
+    private final ClinicRepository repository = new ClinicRepository();
+
     private BorderPane root;
     private Label breadcrumbLabel;
 
@@ -37,13 +61,16 @@ public class MainView extends Application {
 
     @Override
     public void start(Stage stage) {
+        // Read everything from MySQL into the repository before any page is shown
+        loadRepository();
+
         root = new BorderPane();
         root.setStyle("-fx-background-color: #F6F4EF;");
 
         root.setLeft(buildSidebar());
         root.setTop(buildTopBar());
 
-        showPage("Dashboard", btnDashboard, new DashboardView().getView());
+        showPage("Dashboard", btnDashboard, createDashboardPage());
 
         Scene scene = new Scene(root, 1280, 780);
         stage.setTitle("BrightSmile Dental Clinic Management System");
@@ -75,7 +102,7 @@ public class MainView extends Application {
         btnTreatments = createNavButton("Treatments & Procedures");
         btnPayments = createNavButton("Payments");
 
-        btnDashboard.setOnAction(e -> showPage("Dashboard", btnDashboard, new DashboardView().getView()));
+        btnDashboard.setOnAction(e -> showPage("Dashboard", btnDashboard, createDashboardPage()));
         btnPatients.setOnAction(e -> showPage("Patients & History", btnPatients, createPatientsPage()));
         btnAppointments.setOnAction(e -> showPage("Appointments", btnAppointments, createAppointmentsPage()));
         btnRecords.setOnAction(e -> showPage("Dental Records & Chart", btnRecords, createRecordsPage()));
@@ -144,34 +171,146 @@ public class MainView extends Application {
         return btn;
     }
 
-    // Each page: build the view, then attach its controller so the buttons work and data loads
+    // Reads every list from its DAO and hands it to the repository.
+    // The order matters: appointments need the patients, dentists and staff that were loaded first.
+    private void loadRepository() {
+        try {
+            ArrayList<Patient> patients = new PatientDAO().getAllPatients();
+            ArrayList<Dentist> dentists = new DentistDAO().getAllDentists();
+            ArrayList<ClinicStaff> staff = new ClinicStaffDAO().getAllStaff();
+
+            repository.loadPatients(patients);
+            repository.loadDentists(dentists);
+            repository.loadStaff(staff);
+
+            repository.loadAppointments(
+                    new AppointmentDAO().getAllAppointments(patients, dentists, staff));
+            repository.loadDentalRecords(new DentalRecordDAO().getAllDentalRecords());
+
+            ArrayList<Invoice> invoices = new InvoiceDAO().getAllInvoices();
+            repository.loadInvoices(invoices);
+
+            PaymentDAO paymentDAO = new PaymentDAO();
+            ArrayList<Payment> payments = new ArrayList<>();
+            for (Invoice invoice : invoices) {
+                payments.addAll(paymentDAO.getPaymentsByInvoice(invoice));
+            }
+            repository.loadPayments(payments);
+
+            System.out.println("Repository loaded: "
+                    + repository.getPatients().size() + " patients, "
+                    + repository.getDentists().size() + " dentists, "
+                    + repository.getAppointments().size() + " appointments, "
+                    + repository.getDentalRecords().size() + " records, "
+                    + repository.getInvoices().size() + " invoices, "
+                    + repository.getPayments().size() + " payments");
+
+        } catch (SQLException e) {
+            e.printStackTrace();
+
+            new Alert(Alert.AlertType.ERROR,
+                    "Unable to load the clinic data from the database: " + e.getMessage()
+            ).showAndWait();
+        }
+    }
+
+    // Each page: build the view, then attach its controller (with the shared repository)
+    // so the buttons work and the data shows
+    // The dashboard has no controller of its own: its numbers come straight from the repository
+    private javafx.scene.Node createDashboardPage() {
+        DashboardView view = new DashboardView();
+        fillDashboard(view);
+
+        // Delete on a dashboard row removes the appointment from MySQL and the repository
+        view.setOnDeleteAction(row -> {
+            try {
+                int appointmentID = Integer.parseInt(row.split(" \\| ")[0].trim());
+                Appointment appointment = repository.findAppointmentById(appointmentID);
+
+                if (appointment != null) {
+                    new AppointmentDAO().delete(appointmentID);
+                    repository.removeAppointment(appointment);
+                    fillDashboard(view);
+                }
+
+            } catch (NumberFormatException | SQLException ex) {
+                ex.printStackTrace();
+                new Alert(Alert.AlertType.ERROR,
+                        "Unable to delete the appointment.").showAndWait();
+            }
+        });
+
+        // The shortcuts on the dashboard open the matching page
+        view.getNewApptBtn().setOnAction(e -> btnAppointments.fire());
+        view.getAppointmentsCard().setOnMouseClicked(e -> btnAppointments.fire());
+        view.getViewAllLabel().setOnMouseClicked(e -> btnAppointments.fire());
+        view.getPatientsCard().setOnMouseClicked(e -> btnPatients.fire());
+
+        return view.getView();
+    }
+
+    // Fills the summary cards and today's appointments table from the repository
+    private void fillDashboard(DashboardView view) {
+        ArrayList<Appointment> today = repository.findAppointments(LocalDate.now());
+
+        int completed = 0;
+        int pending = 0;
+        ArrayList<String> rows = new ArrayList<>();
+
+        for (Appointment appointment : today) {
+            if (appointment.getAppointmentStatus() == AppointmentStatus.COMPLETED) {
+                completed++;
+            } else if (appointment.getAppointmentStatus() == AppointmentStatus.SCHEDULED) {
+                pending++;
+            }
+
+            String staffName = appointment.getStaff() == null
+                    ? "Unassigned"
+                    : appointment.getStaff().getFirstName() + " "
+                    + appointment.getStaff().getLastName();
+
+            rows.add(appointment.getAppointmentID()
+                    + " | " + appointment.getPatient().getFirstName()
+                    + " " + appointment.getPatient().getLastName()
+                    + " | " + appointment.getDentist().getFirstName()
+                    + " " + appointment.getDentist().getLastName()
+                    + " | " + staffName
+                    + " | " + appointment.getStartTime() + " - " + appointment.getEndTime()
+                    + " | " + appointment.getReasonForVisit()
+                    + " | " + appointment.getAppointmentStatus());
+        }
+
+        view.setSummary(repository.countPatients(), today.size(), completed, pending);
+        view.getAppointmentsTable().getItems().setAll(rows);
+    }
+
     private javafx.scene.Node createPatientsPage() {
         PatientsView view = new PatientsView();
-        new PatientController(view);
+        new PatientController(view, repository);
         return view.getView();
     }
 
     private javafx.scene.Node createAppointmentsPage() {
         AppointmentsView view = new AppointmentsView();
-        new AppointmentController(view);
+        new AppointmentController(view, repository);
         return view.getView();
     }
 
     private javafx.scene.Node createRecordsPage() {
         DentalRecordsView view = new DentalRecordsView();
-        new DentalRecordController(view);
+        new DentalRecordController(view, repository);
         return view.getView();
     }
 
     private javafx.scene.Node createTreatmentsPage() {
         TreatmentsView view = new TreatmentsView();
-        new TreatmentController(view);
+        new TreatmentController(view, repository);
         return view.getView();
     }
 
     private javafx.scene.Node createPaymentsPage() {
         PaymentsView view = new PaymentsView();
-        new BillingController(view);
+        new BillingController(view, repository);
         return view.getView();
     }
 

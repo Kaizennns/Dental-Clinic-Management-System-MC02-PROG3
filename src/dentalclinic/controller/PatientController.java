@@ -18,15 +18,19 @@ import java.sql.SQLException;
 
 import dentalclinic.model.history.MedicalHistory;
 import dentalclinic.controller.MedicalHistoryController;
+import dentalclinic.repository.ClinicRepository;
 
 public class PatientController {
     private final PatientsView view;
 
     private final PatientDAO patientDAO = new PatientDAO();
-    private final List<Patient> patients = new ArrayList<>();
 
-    public PatientController(PatientsView view) {
+    // All patients are kept here, shared with the other controllers
+    private final ClinicRepository repository;
+
+    public PatientController(PatientsView view, ClinicRepository repository) {
         this.view = view;
+        this.repository = repository;
         view.getAddPatientBtn().setOnAction(event -> handleAddPatient());
 
         // Listens for changes in the patient search field.
@@ -42,7 +46,8 @@ public class PatientController {
                 patientName -> handleClinicalProfile(patientName)
         );
 
-        loadPatients();
+        // The repository was already filled at startup, so just show what it holds
+        handleSearch(view.getSearchField().getText());
     }
 
 
@@ -136,7 +141,7 @@ public class PatientController {
                     // Save patient, medical history, and teeth
                     patientDAO.insertWithHistory(patient);
 
-                    // Refresh patient list from database
+                    // Refresh the repository from the database (the new patient has its ID now)
                     loadPatients();
 
                     Alert alert = new Alert(Alert.AlertType.INFORMATION);
@@ -158,45 +163,69 @@ public class PatientController {
     }
 
 
-    // Filters the patient table based on the entered name.
+    // Filters the patient table using the repository's search (name, email or contact number).
     private void handleSearch(String keyword) {
-        String searchText = keyword.toLowerCase().trim();
-
         List<String> results = new ArrayList<>();
 
-        for (Patient patient : patients) {
-            if (patient.getFullName().toLowerCase().contains(searchText)) {
-                results.add(patient.getPersonID()
-                        + " | " + patient.getFullName()
-                        + " | " + nullToEmpty(patient.getSex())
-                        + " | " + patient.getDateOfBirth()
-                        + " | " + nullToEmpty(patient.getBloodType())
-                        + " | " + nullToEmpty(patient.getContactNumber())
-                        + " | " + nullToEmpty(patient.getEmail())
-                        + " | " + nullToEmpty(patient.getCity()));
-            }
+        for (Patient patient : repository.searchPatients(keyword)) {
+            results.add(patient.getPersonID()
+                    + " | " + patient.getFullName()
+                    + " | " + nullToEmpty(patient.getSex())
+                    + " | " + patient.getDateOfBirth()
+                    + " | " + nullToEmpty(patient.getBloodType())
+                    + " | " + nullToEmpty(patient.getContactNumber())
+                    + " | " + nullToEmpty(patient.getEmail())
+                    + " | " + nullToEmpty(patient.getCity()));
         }
 
         view.getPatientsTable().getItems().setAll(results);
     }
-    // Removes a patient from the in-memory patient list.
-    private void handleDeletePatient(String patientName) {
 
-        for (int i = 0; i < patients.size(); i++) {
-            if (patients.get(i).getFullName().equals(patientName)) {
-                patients.remove(i);
+    // Deletes a patient from MySQL and from the repository.
+    // A patient that still has appointments, dental records or invoices cannot be deleted.
+    private void handleDeletePatient(String patientName) {
+        Patient patient = null;
+
+        for (Patient p : repository.getPatients()) {
+            if (p.getFullName().equals(patientName)) {
+                patient = p;
                 break;
             }
         }
 
-        // Refreshes the table using the current search keyword.
-        handleSearch(view.getSearchField().getText());
+        if (patient == null) {
+            showError("The selected patient could not be found.");
+            return;
+        }
+
+        int links = repository.countLinks(patient);
+
+        if (links > 0) {
+            new Alert(Alert.AlertType.WARNING,
+                    "This patient cannot be deleted because " + links
+                            + " appointment, record or invoice entries still use it.").showAndWait();
+            return;
+        }
+
+        try {
+            if (patientDAO.delete(patient.getPersonID())) {
+                repository.removePatient(patient);
+                handleSearch(view.getSearchField().getText());
+            } else {
+                showError("The patient could not be deleted.");
+            }
+
+        } catch (SQLException e) {
+            e.printStackTrace();
+            showError("Unable to delete the patient from the database.");
+
+        } catch (IllegalStateException e) {
+            new Alert(Alert.AlertType.WARNING, e.getMessage()).showAndWait();
+        }
     }
 
-
-
     private void handleClinicalProfile(String patientName) {
-        for (Patient patient : patients) {
+        for (Patient patient : repository.getPatients()) {
             if (patient.getFullName().equals(patientName)) {
 
                 PatientClinicalProfileDialog dialog =
@@ -216,14 +245,15 @@ public class PatientController {
         }
     }
 
+    // Reads the patients from MySQL again, puts them in the repository, and redraws the table.
+    // Used after a new patient is saved.
     private void loadPatients() {
         try {
-            patients.clear();
-            patients.addAll(patientDAO.getAllPatients());
+            repository.loadPatients(patientDAO.getAllPatients());
 
             handleSearch(view.getSearchField().getText());
 
-            System.out.println("Patients loaded: " + patients.size());
+            System.out.println("Patients loaded: " + repository.countPatients());
 
         } catch (SQLException e) {
             e.printStackTrace();

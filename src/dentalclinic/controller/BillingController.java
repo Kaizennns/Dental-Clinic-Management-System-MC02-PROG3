@@ -21,8 +21,7 @@ import dentalclinic.model.clinical.DentalRecord;
 import dentalclinic.model.enums.InvoiceStatus;
 import dentalclinic.model.enums.PaymentStatus;
 
-import dentalclinic.database.PatientDAO;
-import dentalclinic.database.DentalRecordDAO;
+import dentalclinic.repository.ClinicRepository;
 
 import java.sql.SQLException;
 import java.time.LocalDate;
@@ -34,21 +33,17 @@ public class BillingController {
     // Database access objects
     private final InvoiceDAO invoiceDAO = new InvoiceDAO();
     private final PaymentDAO paymentDAO = new PaymentDAO();
-    private final PatientDAO patientDAO = new PatientDAO();
-    private final DentalRecordDAO dentalRecordDAO = new DentalRecordDAO();
 
-    // Data loaded from the database
-    private final List<Invoice> invoices = new ArrayList<>();
-    private final List<Payment> payments = new ArrayList<>();
-    private final List<Patient> patients = new ArrayList<>();
-    private final List<DentalRecord> dentalRecords = new ArrayList<>();
+    // Patients, dental records, invoices and payments all come from the shared repository
+    private final ClinicRepository repository;
 
     // Table display data
     private final List<String> invoiceRows = new ArrayList<>();
     private final List<String> paymentRows = new ArrayList<>();
 
-    public BillingController(PaymentsView view) {
+    public BillingController(PaymentsView view, ClinicRepository repository) {
         this.view = view;
+        this.repository = repository;
 
         view.getNewInvoiceBtn().setOnAction(e -> handleCreateInvoice());
 
@@ -60,76 +55,66 @@ public class BillingController {
 
         view.getPatientFilter().setOnAction(e -> handleFilter());
 
-        loadBillingData();
+        showBillingData();
     }
 
 
-    private void loadBillingData() {
-        try {
-            // Clear old data
-            invoices.clear();
-            payments.clear();
-            patients.clear();
-            dentalRecords.clear();
+    // Builds the table rows from the invoices and payments in the repository
+    private void showBillingData() {
+        invoiceRows.clear();
+        paymentRows.clear();
 
-            invoiceRows.clear();
-            paymentRows.clear();
+        // Convert invoices into table rows
+        for (Invoice invoice : repository.getInvoices()) {
+            String row = invoice.getTransactionID()
+                    + " | " + invoice.getPatient().getFirstName()
+                    + " " + invoice.getPatient().getLastName()
+                    + " | " + invoice.getDentalRecord().getRecordID()
+                    + " | " + invoice.getTransactionDate()
+                    + " | " + invoice.getDueDate()
+                    + " | " + String.format("%.2f", invoice.getSubtotal())
+                    + " | " + String.format("%.2f", invoice.getDiscountAmount())
+                    + " | " + String.format("%.2f", invoice.getTotalAmount())
+                    + " | " + invoice.getInvoiceStatus();
 
-            // Load patients, dental records, and invoices
-            patients.addAll(patientDAO.getAllPatients());
-            dentalRecords.addAll(dentalRecordDAO.getAllDentalRecords());
-            invoices.addAll(invoiceDAO.getAllInvoices());
-
-            // Load payments for every invoice
-            for (Invoice invoice : invoices) {
-                payments.addAll(paymentDAO.getPaymentsByInvoice(invoice));
-            }
-
-            // Convert database objects into table rows
-            for (Invoice invoice : invoices) {
-                String row = invoice.getTransactionID()
-                        + " | " + invoice.getPatient().getFirstName()
-                        + " " + invoice.getPatient().getLastName()
-                        + " | " + invoice.getDentalRecord().getRecordID()
-                        + " | " + invoice.getTransactionDate()
-                        + " | " + invoice.getDueDate()
-                        + " | " + String.format("%.2f", invoice.getSubtotal())
-                        + " | " + String.format("%.2f", invoice.getDiscountAmount())
-                        + " | " + String.format("%.2f", invoice.getTotalAmount())
-                        + " | " + invoice.getInvoiceStatus();
-
-                invoiceRows.add(row);
-            }
-
-            for (Payment payment : payments) {
-                String row = payment.getTransactionID()
-                        + " | " + payment.getInvoice().getTransactionID()
-                        + " | " + payment.getTransactionDate()
-                        + " | " + String.format("%.2f", payment.getAmount())
-                        + " | " + payment.getPaymentMethod()
-                        + " | " + payment.getReferenceNumber()
-                        + " | " + payment.getPaymentStatus();
-
-                paymentRows.add(row);
-            }
-
-            handleFilter();
-
-        } catch (SQLException e) {
-            e.printStackTrace();
-
-            new Alert(
-                    Alert.AlertType.ERROR,
-                    "Unable to load billing data from the database."
-            ).showAndWait();
+            invoiceRows.add(row);
         }
+
+        // Convert payments into table rows
+        for (Payment payment : repository.getPayments()) {
+            String row = payment.getTransactionID()
+                    + " | " + payment.getInvoice().getTransactionID()
+                    + " | " + payment.getTransactionDate()
+                    + " | " + String.format("%.2f", payment.getAmount())
+                    + " | " + payment.getPaymentMethod()
+                    + " | " + payment.getReferenceNumber()
+                    + " | " + payment.getPaymentStatus();
+
+            paymentRows.add(row);
+        }
+
+        handleFilter();
+    }
+
+    // Reads the invoices and payments from MySQL again and puts them in the repository.
+    // Needed after a change, because saving a payment can also change its invoice's status.
+    private void reloadBilling() throws SQLException {
+        ArrayList<Invoice> loadedInvoices = invoiceDAO.getAllInvoices();
+        ArrayList<Payment> loadedPayments = new ArrayList<>();
+
+        for (Invoice invoice : loadedInvoices) {
+            loadedPayments.addAll(paymentDAO.getPaymentsByInvoice(invoice));
+        }
+
+        repository.loadInvoices(loadedInvoices);
+        repository.loadPayments(loadedPayments);
     }
 
     private void handleCreateInvoice() {
         InvoiceDialog dialog = new InvoiceDialog();
 
         // Patients come from the database
-        for (Patient p : patients) {
+        for (Patient p : repository.getPatients()) {
             dialog.getPatientBox().getItems().add(
                     p.getFirstName() + " " + p.getLastName());
         }
@@ -139,7 +124,7 @@ public class BillingController {
             dialog.getRecordBox().getItems().clear();
             dialog.getRecordBox().setValue(null);
 
-            for (DentalRecord r : dentalRecords) {
+            for (DentalRecord r : repository.getDentalRecords()) {
                 String patientName = r.getPatient().getFirstName() + " "
                         + r.getPatient().getLastName();
 
@@ -192,12 +177,12 @@ public class BillingController {
                         throw new IllegalArgumentException();
                     }
 
-                    Patient selectedPatient = patients.stream()
+                    Patient selectedPatient = repository.getPatients().stream()
                             .filter(p -> (p.getFirstName() + " " + p.getLastName()).equals(patient))
                             .findFirst()
                             .orElse(null);
 
-                    DentalRecord selectedRecord = dentalRecords.stream()
+                    DentalRecord selectedRecord = repository.getDentalRecords().stream()
                             .filter(r -> String.valueOf(r.getRecordID()).equals(record))
                             .findFirst()
                             .orElse(null);
@@ -205,6 +190,13 @@ public class BillingController {
                     if (selectedPatient == null || selectedRecord == null) {
                         new Alert(Alert.AlertType.ERROR,
                                 "Please select a valid patient and dental record.").showAndWait();
+                        return;
+                    }
+
+                    // Business rule: one invoice per dental record
+                    if (repository.findInvoiceByRecord(selectedRecord) != null) {
+                        new Alert(Alert.AlertType.WARNING,
+                                "This dental record already has an invoice.").showAndWait();
                         return;
                     }
 
@@ -244,7 +236,8 @@ public class BillingController {
                     int generatedID = invoiceDAO.insert(newInvoice);
 
                     if (generatedID > 0) {
-                        loadBillingData();
+                        reloadBilling();
+                        showBillingData();
                         new Alert(Alert.AlertType.INFORMATION,
                                 "Invoice created successfully!").showAndWait();
                     } else {
@@ -276,7 +269,7 @@ public class BillingController {
         // Temporary invoice choices
         List<String> invoiceIds = new ArrayList<>();
 
-        for (Invoice invoice : invoices) {
+        for (Invoice invoice : repository.getInvoices()) {
             invoiceIds.add(String.valueOf(invoice.getTransactionID()));
         }
 
@@ -306,7 +299,7 @@ public class BillingController {
                 try {
                     double amount = Double.parseDouble(amountText);
 
-                    Invoice selectedInvoice = invoices.stream()
+                    Invoice selectedInvoice = repository.getInvoices().stream()
                             .filter(invoice -> String.valueOf(invoice.getTransactionID())
                                     .equals(invoiceId))
                             .findFirst()
@@ -353,7 +346,8 @@ public class BillingController {
                     int generatedID = paymentDAO.recordPayment(newPayment);
 
                     if (generatedID > 0) {
-                        loadBillingData();
+                        reloadBilling();
+                        showBillingData();
 
                         new Alert(Alert.AlertType.INFORMATION,
                                 "Payment recorded successfully!").showAndWait();
@@ -385,10 +379,29 @@ public class BillingController {
         try {
             int invoiceID = Integer.parseInt(invoiceInfo.split(" \\| ")[0]);
 
+            Invoice invoice = repository.findInvoiceById(invoiceID);
+
+            if (invoice == null) {
+                new Alert(Alert.AlertType.ERROR,
+                        "Invoice could not be found.").showAndWait();
+                return;
+            }
+
+            // An invoice that already has payments cannot be deleted
+            int payments = repository.countLinks(invoice);
+
+            if (payments > 0) {
+                new Alert(Alert.AlertType.WARNING,
+                        "This invoice cannot be deleted because it already has "
+                                + payments + " payment(s).").showAndWait();
+                return;
+            }
+
             boolean deleted = invoiceDAO.delete(invoiceID);
 
             if (deleted) {
-                loadBillingData();
+                repository.removeInvoice(invoice);
+                showBillingData();
 
                 new Alert(Alert.AlertType.INFORMATION,
                         "Invoice deleted successfully!").showAndWait();
@@ -406,6 +419,9 @@ public class BillingController {
 
             new Alert(Alert.AlertType.ERROR,
                     "Unable to delete invoice from the database.").showAndWait();
+
+        } catch (IllegalStateException ex) {
+            new Alert(Alert.AlertType.WARNING, ex.getMessage()).showAndWait();
         }
     }
 
@@ -416,7 +432,8 @@ public class BillingController {
             boolean deleted = paymentDAO.delete(paymentID);
 
             if (deleted) {
-                loadBillingData();
+                reloadBilling();
+                showBillingData();
 
                 new Alert(Alert.AlertType.INFORMATION,
                         "Payment deleted successfully!").showAndWait();
@@ -452,7 +469,7 @@ public class BillingController {
 
         List<String> matchingInvoiceIds = new ArrayList<>();
 
-        for (Invoice invoice : invoices) {
+        for (Invoice invoice : repository.getInvoices()) {
             if ((invoice.getPatient().getFirstName() + " "
                     + invoice.getPatient().getLastName())
                     .equalsIgnoreCase(selectedPatient)) {
@@ -468,7 +485,7 @@ public class BillingController {
             }
         }
 
-        for (Payment payment : payments) {
+        for (Payment payment : repository.getPayments()) {
             String invoiceID = String.valueOf(
                     payment.getInvoice().getTransactionID());
 

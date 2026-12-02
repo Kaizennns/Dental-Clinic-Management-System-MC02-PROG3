@@ -18,6 +18,12 @@ public class DashboardView {
     private VBox patientsCard;
     private VBox appointmentsCard;
     private Label viewAllLabel;
+
+    // The numbers on the summary cards (filled in by DashboardController)
+    private Label totalPatientsValue;
+    private Label todaysAppointmentsValue;
+    private Label completedValue;
+    private Label pendingValue;
     private TableView<String> appointmentsTable;
 
     // Callback handled by DashboardController when a row's Delete button is clicked
@@ -42,14 +48,19 @@ public class DashboardView {
         headerRow.getChildren().addAll(greeting, headerSpacer, newApptBtn);
 
         HBox summaryCards = new HBox(12);
-        patientsCard = createCard("Total patients", "6", UiStyle.TEXT, "View directory");
+        patientsCard = createCard("Total patients", "0", UiStyle.TEXT, "View directory");
         patientsCard.setCursor(Cursor.HAND);
+        totalPatientsValue = valueLabelOf(patientsCard);
 
-        appointmentsCard = createCard("Today's appointments", "5", UiStyle.ACCENT, "Manage schedule");
+        appointmentsCard = createCard("Today's appointments", "0", UiStyle.ACCENT, "Manage schedule");
         appointmentsCard.setCursor(Cursor.HAND);
+        todaysAppointmentsValue = valueLabelOf(appointmentsCard);
 
-        VBox completedCard = createCard("Completed", "1", "#2E7D5B", "");
-        VBox pendingCard = createCard("Pending", "1", "#C9822B", "");
+        VBox completedCard = createCard("Completed", "0", "#2E7D5B", "");
+        completedValue = valueLabelOf(completedCard);
+
+        VBox pendingCard = createCard("Pending", "0", "#C9822B", "");
+        pendingValue = valueLabelOf(pendingCard);
 
         summaryCards.getChildren().addAll(patientsCard, appointmentsCard, completedCard, pendingCard);
 
@@ -94,14 +105,15 @@ public class DashboardView {
             }
         });
 
+        // Each row is "ID | Patient | Dentist | Staff | Time | Reason | Status"
         appointmentsTable.getColumns().addAll(
-                new TableColumn<>("ID"),
-                new TableColumn<>("Patient"),
-                new TableColumn<>("Dentist"),
-                new TableColumn<>("Staff"),
-                new TableColumn<>("Time"),
-                new TableColumn<>("Reason"),
-                new TableColumn<>("Status"),
+                UiStyle.pipeColumn("ID", 0),
+                UiStyle.pipeColumn("Patient", 1),
+                UiStyle.pipeColumn("Dentist", 2),
+                UiStyle.pipeColumn("Staff", 3),
+                UiStyle.pipeColumn("Time", 4),
+                UiStyle.pipeColumn("Reason", 5),
+                UiStyle.pipeColumn("Status", 6),
                 actionsCol
         );
 
@@ -125,6 +137,19 @@ public class DashboardView {
         card.setStyle(UiStyle.CARD);
         HBox.setHgrow(card, Priority.ALWAYS);
         return card;
+    }
+
+    // The number is the second item of a card (the first is the title)
+    private Label valueLabelOf(VBox card) {
+        return (Label) card.getChildren().get(1);
+    }
+
+    // Updates the four numbers on the summary cards
+    public void setSummary(int totalPatients, int todaysAppointments, int completed, int pending) {
+        totalPatientsValue.setText(String.valueOf(totalPatients));
+        todaysAppointmentsValue.setText(String.valueOf(todaysAppointments));
+        completedValue.setText(String.valueOf(completed));
+        pendingValue.setText(String.valueOf(pending));
     }
 
     public void setOnDeleteAction(Consumer<String> onDeleteAction) {
