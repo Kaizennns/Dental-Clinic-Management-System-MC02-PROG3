@@ -165,7 +165,7 @@ public class PatientController {
 
     // Filters the patient table using the repository's search (name, email or contact number).
     private void handleSearch(String keyword) {
-        List<String> results = new ArrayList<>();
+        ArrayList<String> results = new ArrayList<>();
 
         for (Patient patient : repository.searchPatients(keyword)) {
             results.add(patient.getPersonID()

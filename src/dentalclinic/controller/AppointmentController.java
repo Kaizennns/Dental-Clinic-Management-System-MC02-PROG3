@@ -37,7 +37,7 @@ public class AppointmentController {
     // Patients, dentists, staff and appointments all come from the shared repository
     private final ClinicRepository repository;
 
-    private final List<String> appointmentRows = new ArrayList<>();
+    private final ArrayList<String> appointmentRows = new ArrayList<>();
 
     private final Map<String, Patient> patientMap = new HashMap<>();
     private final Map<String, Dentist> dentistMap = new HashMap<>();
@@ -295,7 +295,7 @@ public class AppointmentController {
         String search = keyword.toLowerCase().trim();
         String selectedStatus = view.getStatusFilter().getValue();
 
-        List<String> results = new ArrayList<>();
+        ArrayList<String> results = new ArrayList<>();
 
         for (String row : appointmentRows) {
             boolean matchesSearch = row.toLowerCase().contains(search);

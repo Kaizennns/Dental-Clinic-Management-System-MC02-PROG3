@@ -43,7 +43,7 @@ public class DentalRecordController {
     private Patient chartPatient = null;
     private final Map<Integer, Tooth> chartTeeth = new HashMap<>();
 
-    private final List<String> dentalRecords = new ArrayList<>();
+    private final ArrayList<String> dentalRecords = new ArrayList<>();
 
     public DentalRecordController(DentalRecordsView view, ClinicRepository repository) {
         this.view = view;
@@ -255,7 +255,7 @@ public class DentalRecordController {
     // Shows the record's latest saved diagnosis, or "Pending diagnosis" if it has none
     private String diagnosisSummary(int recordID) {
         try {
-            List<DentalDiagnosis> list = diagnosisDAO.getDiagnosesByRecordId(recordID);
+            ArrayList<DentalDiagnosis> list = diagnosisDAO.getDiagnosesByRecordId(recordID);
 
             if (list.isEmpty()) {
                 return "Pending diagnosis";
@@ -429,7 +429,7 @@ public class DentalRecordController {
     private void handleSearch(String keyword) {
         String search = keyword.toLowerCase().trim();
 
-        List<String> results = new ArrayList<>();
+        ArrayList<String> results = new ArrayList<>();
 
         String selectedPatient = view.getPatientFilter().getValue();
 
@@ -457,7 +457,7 @@ public class DentalRecordController {
     private void refreshPatientFilter() {
         String previous = view.getPatientFilter().getValue();
 
-        List<String> names = new ArrayList<>();
+        ArrayList<String> names = new ArrayList<>();
         names.add("All patients");
 
         for (Patient patient : repository.getPatients()) {
@@ -600,7 +600,7 @@ public class DentalRecordController {
                 }
             }
 
-            List<String> procedures = new ArrayList<>();
+            ArrayList<String> procedures = new ArrayList<>();
 
             for (String[] treatment : treatments) {
                 String line = treatment[0] + " (" + treatment[1] + ", " + treatment[2] + ")";

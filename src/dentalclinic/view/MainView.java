@@ -251,6 +251,7 @@ public class MainView extends Application {
 
     // Fills the summary cards and today's appointments table from the repository
     private void fillDashboard(DashboardView view) {
+        // Find all appointments scheduled for today and store it into an ArrayList
         ArrayList<Appointment> today = repository.findAppointments(LocalDate.now());
 
         int completed = 0;

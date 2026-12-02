@@ -38,8 +38,8 @@ public class BillingController {
     private final ClinicRepository repository;
 
     // Table display data
-    private final List<String> invoiceRows = new ArrayList<>();
-    private final List<String> paymentRows = new ArrayList<>();
+    private final ArrayList<String> invoiceRows = new ArrayList<>();
+    private final ArrayList<String> paymentRows = new ArrayList<>();
 
     public BillingController(PaymentsView view, ClinicRepository repository) {
         this.view = view;
@@ -267,7 +267,7 @@ public class BillingController {
         PaymentDialog dialog = new PaymentDialog();
 
         // Temporary invoice choices
-        List<String> invoiceIds = new ArrayList<>();
+        ArrayList<String> invoiceIds = new ArrayList<>();
 
         for (Invoice invoice : repository.getInvoices()) {
             invoiceIds.add(String.valueOf(invoice.getTransactionID()));
@@ -464,10 +464,10 @@ public class BillingController {
             return;
         }
 
-        List<String> filteredInvoices = new ArrayList<>();
-        List<String> filteredPayments = new ArrayList<>();
+        ArrayList<String> filteredInvoices = new ArrayList<>();
+        ArrayList<String> filteredPayments = new ArrayList<>();
 
-        List<String> matchingInvoiceIds = new ArrayList<>();
+        ArrayList<String> matchingInvoiceIds = new ArrayList<>();
 
         for (Invoice invoice : repository.getInvoices()) {
             if ((invoice.getPatient().getFirstName() + " "

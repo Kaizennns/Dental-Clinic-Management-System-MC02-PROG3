@@ -27,7 +27,7 @@ public class TreatmentController {
     // Patients and dental records come from the shared repository
     private final ClinicRepository repository;
 
-    private final List<String> treatments = new ArrayList<>();
+    private final ArrayList<String> treatments = new ArrayList<>();
 
     public TreatmentController(TreatmentsView view, ClinicRepository repository) {
         this.view = view;
@@ -53,7 +53,7 @@ public class TreatmentController {
 
             // The treatments of each dental record are read from the database
             for (DentalRecord record : repository.getDentalRecords()) {
-                List<Treatment> recordTreatments =
+                ArrayList<Treatment> recordTreatments =
                         treatmentDAO.getTreatmentsByRecordId(record.getRecordID());
 
                 for (Treatment treatment : recordTreatments) {
@@ -212,7 +212,7 @@ public class TreatmentController {
         String selectedPatient = view.getPatientFilter().getValue();
         String selectedStatus = view.getStatusFilter().getValue();
 
-        List<String> results = new ArrayList<>();
+        ArrayList<String> results = new ArrayList<>();
 
         for (String treatment : treatments) {
 

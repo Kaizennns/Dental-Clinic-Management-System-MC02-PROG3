@@ -11,6 +11,8 @@ import javafx.scene.text.FontWeight;
 
 import java.util.function.Consumer;
 
+import static javafx.scene.layout.HBox.*;
+
 public class DashboardView {
 
     private VBox root;
@@ -41,7 +43,7 @@ public class DashboardView {
         Label greeting = UiStyle.title("Good morning, Dr. Mapolon");
 
         Region headerSpacer = new Region();
-        HBox.setHgrow(headerSpacer, Priority.ALWAYS);
+        setHgrow(headerSpacer, Priority.ALWAYS);
 
         newApptBtn = UiStyle.primaryButton("New Appointment");
 
@@ -70,7 +72,7 @@ public class DashboardView {
         Label appointmentsTitle = UiStyle.sectionTitle("Today's appointments");
 
         Region tableSpacer = new Region();
-        HBox.setHgrow(tableSpacer, Priority.ALWAYS);
+        setHgrow(tableSpacer, Priority.ALWAYS);
 
         viewAllLabel = new Label("View all");
         viewAllLabel.setFont(Font.font("Arial", FontWeight.BOLD, 12));
@@ -135,7 +137,7 @@ public class DashboardView {
         }
         card.setPadding(new Insets(14));
         card.setStyle(UiStyle.CARD);
-        HBox.setHgrow(card, Priority.ALWAYS);
+        setHgrow(card, Priority.ALWAYS);
         return card;
     }
 
