@@ -1,31 +1,38 @@
 package dentalclinic.controller;
 
-import dentalclinic.view.TreatmentsView;
+import dentalclinic.database.DentalDiagnosisDAO;
+import dentalclinic.database.ToothChartDAO;
+import dentalclinic.database.ToothDAO;
+import dentalclinic.database.TreatmentDAO;
 
-import javafx.scene.control.Alert;
+import dentalclinic.model.actors.Patient;
+import dentalclinic.model.clinical.DentalDiagnosis;
+import dentalclinic.model.clinical.DentalRecord;
+import dentalclinic.model.clinical.Tooth;
+import dentalclinic.model.clinical.Treatment;
+import dentalclinic.model.enums.TreatmentStatus;
+
+import dentalclinic.repository.ClinicRepository;
+import dentalclinic.view.TreatmentsView;
 import dentalclinic.view.dialog.AddTreatmentDialog;
 
-import java.util.ArrayList;
-import dentalclinic.database.TreatmentDAO;
-import dentalclinic.repository.ClinicRepository;
-
-import dentalclinic.model.clinical.Treatment;
-import dentalclinic.model.clinical.DentalRecord;
-import dentalclinic.model.actors.Patient;
-import dentalclinic.model.enums.TreatmentStatus;
+import javafx.scene.control.Alert;
 
 import java.sql.SQLException;
 import java.time.LocalDate;
+import java.util.ArrayList;
 
 public class TreatmentController {
 
     private final TreatmentsView view;
-
-    private final TreatmentDAO treatmentDAO = new TreatmentDAO();
-
-    // Patients and dental records come from the shared repository
     private final ClinicRepository repository;
 
+    private final TreatmentDAO treatmentDAO = new TreatmentDAO();
+    private final DentalDiagnosisDAO diagnosisDAO = new DentalDiagnosisDAO();
+    private final ToothChartDAO toothChartDAO = new ToothChartDAO();
+    private final ToothDAO toothDAO = new ToothDAO();
+
+    // The rows of the treatments table
     private final ArrayList<String> treatments = new ArrayList<>();
 
     public TreatmentController(TreatmentsView view, ClinicRepository repository) {
@@ -35,34 +42,43 @@ public class TreatmentController {
         view.getAddProcedureBtn().setOnAction(e -> handleAddProcedure());
 
         view.getSearchField().textProperty().addListener(
-                (observable, oldValue, newValue) -> handleSearch()
-        );
+                (observable, oldValue, newValue) -> handleSearch());
 
         view.getStatusFilter().setOnAction(e -> handleSearch());
-
         view.getPatientFilter().setOnAction(e -> handleSearch());
 
         view.setOnDeleteAction(this::handleDeleteTreatment);
+
         loadTreatmentData();
     }
 
+    private void showAlert(Alert.AlertType type, String message) {
+        new Alert(type, message).showAndWait();
+    }
+
+    // Reads the treatments of every dental record and builds the table rows
     private void loadTreatmentData() {
         try {
             treatments.clear();
 
-            // The treatments of each dental record are read from the database
             for (DentalRecord record : repository.getDentalRecords()) {
+                String patientName = record.getPatient().getFirstName() + " "
+                        + record.getPatient().getLastName();
+
+                // Same diagnosis text for every treatment of this record
+                String recordText = record.getRecordID() + " / " + diagnosisName(record.getRecordID());
+
                 ArrayList<Treatment> recordTreatments =
                         treatmentDAO.getTreatmentsByRecordId(record.getRecordID());
 
                 for (Treatment treatment : recordTreatments) {
-                    String patientName = record.getPatient().getFirstName()
-                            + " " + record.getPatient().getLastName();
+                    String toothNumbers =
+                            toothChartDAO.getToothNumbersForTreatment(treatment.getTreatmentID());
 
-                    String treatmentRow = treatment.getTreatmentID()
+                    String row = treatment.getTreatmentID()
                             + " | " + patientName
-                            + " | " + record.getRecordID() + " / No diagnosis"
-                            + " | —"
+                            + " | " + recordText
+                            + " | " + toothNumbers
                             + " | " + treatment.getTreatmentName()
                             + " | " + treatment.getTreatmentDescription()
                             + " | " + treatment.getTreatmentDate()
@@ -70,40 +86,112 @@ public class TreatmentController {
                             + " | " + String.format("%.2f", treatment.getCost())
                             + " | " + treatment.getTreatmentStatus().name();
 
-                    treatments.add(treatmentRow);
+                    treatments.add(row);
                 }
             }
 
             handleSearch();
 
         } catch (SQLException ex) {
-            new Alert(
-                    Alert.AlertType.ERROR,
-                    "Failed to load treatment data: " + ex.getMessage()
-            ).showAndWait();
+            showAlert(Alert.AlertType.ERROR,
+                    "Failed to load treatment data: " + ex.getMessage());
+        }
+    }
+
+    // Name of the latest diagnosis of a record, or "No diagnosis" if it has none
+    private String diagnosisName(int recordID) {
+        try {
+            ArrayList<DentalDiagnosis> list = diagnosisDAO.getDiagnosesByRecordId(recordID);
+
+            if (list.isEmpty()) {
+                return "No diagnosis";
+            }
+            // "|" would break the table columns, so it is replaced
+            return list.get(0).getConditionName().replace("|", "/");
+
+        } catch (SQLException e) {
+            return "No diagnosis";
+        }
+    }
+
+    // Fills the record dropdown with the records of one patient
+    private void fillRecordBox(AddTreatmentDialog dialog, int patientID) {
+        dialog.getRecordBox().getItems().clear();
+        dialog.getRecordBox().setValue(null);
+        dialog.getDiagnosisBox().getItems().clear();
+        dialog.getDiagnosisBox().setValue(null);
+
+        for (DentalRecord record : repository.getDentalRecords()) {
+            if (record.getPatient().getPersonID() == patientID) {
+                dialog.getRecordBox().getItems().add(record.getRecordID() + " | "
+                        + record.getPatient().getFirstName() + " "
+                        + record.getPatient().getLastName());
+            }
+        }
+    }
+
+    // Fills the diagnosis dropdown with the diagnoses of one record
+    private void fillDiagnosisBox(AddTreatmentDialog dialog, int recordID) {
+        dialog.getDiagnosisBox().getItems().clear();
+        dialog.getDiagnosisBox().setValue(null);
+
+        try {
+            for (DentalDiagnosis diagnosis : diagnosisDAO.getDiagnosesByRecordId(recordID)) {
+                dialog.getDiagnosisBox().getItems().add(
+                        diagnosis.getDiagnosisID() + " | " + diagnosis.getConditionName());
+            }
+        } catch (SQLException e) {
+            e.printStackTrace();
         }
     }
 
     private void handleAddProcedure() {
         AddTreatmentDialog dialog = new AddTreatmentDialog();
 
-        // Populate patients
+        // Patients
         for (Patient patient : repository.getPatients()) {
-            String patientName = patient.getPersonID() + " | "
-                    + patient.getFirstName() + " "
-                    + patient.getLastName();
-
-            dialog.getPatientBox().getItems().add(patientName);
+            dialog.getPatientBox().getItems().add(patient.getPersonID() + " | "
+                    + patient.getFirstName() + " " + patient.getLastName());
         }
 
-        // Populate dental records
-        for (DentalRecord record : repository.getDentalRecords()) {
-            String recordInfo = record.getRecordID() + " | "
-                    + record.getPatient().getFirstName() + " "
-                    + record.getPatient().getLastName();
+        // Choosing a patient shows only that patient's dental records
+        dialog.getPatientBox().setOnAction(e -> {
+            String patientValue = dialog.getPatientBox().getValue();
 
-            dialog.getRecordBox().getItems().add(recordInfo);
-        }
+            if (patientValue != null) {
+                int patientID = Integer.parseInt(patientValue.split(" \\| ")[0]);
+                fillRecordBox(dialog, patientID);
+            }
+        });
+
+        // Choosing a record shows the diagnoses of that record
+        dialog.getRecordBox().setOnAction(e -> {
+            String recordValue = dialog.getRecordBox().getValue();
+
+            if (recordValue != null) {
+                int recordID = Integer.parseInt(recordValue.split(" \\| ")[0]);
+                fillDiagnosisBox(dialog, recordID);
+            }
+        });
+
+        // Choosing a diagnosis fills in the tooth number of that diagnosis
+        dialog.getDiagnosisBox().setOnAction(e -> {
+            String diagnosisValue = dialog.getDiagnosisBox().getValue();
+
+            if (diagnosisValue != null) {
+                int diagnosisID = Integer.parseInt(diagnosisValue.split(" \\| ")[0]);
+
+                try {
+                    ArrayList<Integer> teeth = toothChartDAO.getToothNumbersForDiagnosis(diagnosisID);
+
+                    if (!teeth.isEmpty()) {
+                        dialog.getToothNumberField().setText(String.valueOf(teeth.get(0)));
+                    }
+                } catch (SQLException ex) {
+                    ex.printStackTrace();
+                }
+            }
+        });
 
         dialog.showAndWait().ifPresent(response -> {
             if (response != dialog.getSaveBtnType()) {
@@ -112,6 +200,7 @@ public class TreatmentController {
 
             String patientValue = dialog.getPatientBox().getValue();
             String recordValue = dialog.getRecordBox().getValue();
+            String toothText = dialog.getToothNumberField().getText();
             String treatmentName = dialog.getTreatmentNameField().getText();
             LocalDate date = dialog.getTreatmentDatePicker().getValue();
             String actualCostText = dialog.getActualCostField().getText();
@@ -123,32 +212,23 @@ public class TreatmentController {
                     || treatmentName == null || treatmentName.isBlank()
                     || date == null || actualCostText == null
                     || statusValue == null) {
-
-                new Alert(Alert.AlertType.WARNING,
-                        "Please complete all required fields.").showAndWait();
+                showAlert(Alert.AlertType.WARNING, "Please complete all required fields.");
                 return;
             }
 
             try {
-                int patientID = Integer.parseInt(
-                        patientValue.split(" \\| ")[0]);
-
-                int recordID = Integer.parseInt(
-                        recordValue.split(" \\| ")[0]);
-
+                int patientID = Integer.parseInt(patientValue.split(" \\| ")[0]);
+                int recordID = Integer.parseInt(recordValue.split(" \\| ")[0]);
                 double actualCost = Double.parseDouble(actualCostText);
 
                 if (actualCost < 0) {
-                    throw new IllegalArgumentException();
+                    throw new IllegalArgumentException("The cost cannot be negative.");
                 }
-
-                Patient selectedPatient = repository.findPatientById(patientID);
 
                 DentalRecord selectedRecord = repository.findRecordById(recordID);
 
-                if (selectedPatient == null || selectedRecord == null) {
-                    throw new IllegalArgumentException(
-                            "Selected patient or dental record was not found.");
+                if (selectedRecord == null) {
+                    throw new IllegalArgumentException("Selected dental record was not found.");
                 }
 
                 if (selectedRecord.getPatient().getPersonID() != patientID) {
@@ -156,7 +236,31 @@ public class TreatmentController {
                             "The selected dental record does not belong to this patient.");
                 }
 
-                // Map dialog status to database enum
+                // The tooth number is optional. If it is typed, the patient must have that tooth.
+                Tooth tooth = null;
+
+                if (toothText != null && !toothText.isBlank()) {
+                    int toothNumber = Integer.parseInt(toothText.trim());
+
+                    if (toothNumber < 1 || toothNumber > 32) {
+                        throw new IllegalArgumentException(
+                                "Please enter a valid tooth number from 1 to 32.");
+                    }
+
+                    for (Tooth t : toothDAO.getTeethByPatientId(patientID)) {
+                        if (t.getToothNumber() == toothNumber) {
+                            tooth = t;
+                            break;
+                        }
+                    }
+
+                    if (tooth == null) {
+                        throw new IllegalArgumentException(
+                                "Tooth " + toothNumber + " was not found for this patient.");
+                    }
+                }
+
+                // Change the dialog wording into the status of the database
                 TreatmentStatus treatmentStatus;
 
                 if (statusValue.equals("Completed")) {
@@ -167,72 +271,68 @@ public class TreatmentController {
                     treatmentStatus = TreatmentStatus.PLANNED;
                 }
 
-                // Create a generic treatment
                 Treatment treatment = new GenericTreatment(
                         1,
                         treatmentName.trim(),
                         date,
                         description,
                         notes,
-                        actualCost
-                );
+                        actualCost);
 
                 treatment.setTreatmentStatus(treatmentStatus);
 
-                // Save treatment to database
                 int generatedID = treatmentDAO.insert(recordID, treatment);
 
                 if (generatedID > 0) {
-                    loadTreatmentData();
+                    // Link the treatment to its tooth
+                    if (tooth != null) {
+                        toothChartDAO.linkTreatmentToTooth(tooth.getToothID(), generatedID);
+                    }
 
-                    new Alert(Alert.AlertType.INFORMATION,
-                            "Treatment added successfully!").showAndWait();
+                    loadTreatmentData();
+                    showAlert(Alert.AlertType.INFORMATION, "Treatment added successfully!");
                 } else {
-                    new Alert(Alert.AlertType.ERROR,
-                            "Failed to save treatment.").showAndWait();
+                    showAlert(Alert.AlertType.ERROR, "Failed to save treatment.");
                 }
 
             } catch (SQLException ex) {
-                new Alert(Alert.AlertType.ERROR,
-                        "Database error: " + ex.getMessage()).showAndWait();
+                ex.printStackTrace();
+                showAlert(Alert.AlertType.ERROR, "Database error: " + ex.getMessage());
+
+            } catch (NumberFormatException ex) {
+                showAlert(Alert.AlertType.WARNING,
+                        "Please enter a valid number for the tooth number and the cost.");
 
             } catch (IllegalArgumentException ex) {
-                new Alert(Alert.AlertType.WARNING,
-                        "Please enter valid information and a valid actual cost.\n"
-                                + ex.getMessage()).showAndWait();
+                showAlert(Alert.AlertType.WARNING, ex.getMessage());
             }
         });
     }
 
+    // Shows only the rows that match the search text, the patient and the status
     private void handleSearch() {
         String keyword = view.getSearchField().getText().toLowerCase().trim();
-
         String selectedPatient = view.getPatientFilter().getValue();
         String selectedStatus = view.getStatusFilter().getValue();
 
         ArrayList<String> results = new ArrayList<>();
 
-        for (String treatment : treatments) {
+        for (String row : treatments) {
+            boolean matchesSearch = row.toLowerCase().contains(keyword);
 
-            boolean matchesSearch =
-                    treatment.toLowerCase().contains(keyword);
+            // The patient is the second column and the status is the last (tenth) column
+            String[] columns = row.split(" \\| ");
 
-            String[] details = treatment.split(" \\| ");
+            boolean matchesPatient = selectedPatient == null
+                    || selectedPatient.equalsIgnoreCase("All patients")
+                    || columns[1].equalsIgnoreCase(selectedPatient);
 
-            boolean matchesPatient =
-                    selectedPatient == null
-                            || selectedPatient.equalsIgnoreCase("All patients")
-                            || (details.length > 1
-                            && details[1].equalsIgnoreCase(selectedPatient));
-
-            boolean matchesStatus =
-                    selectedStatus == null
-                            || selectedStatus.equalsIgnoreCase("All statuses")
-                            || (details.length > 9
-                            && details[9].equalsIgnoreCase(selectedStatus));
+            boolean matchesStatus = selectedStatus == null
+                    || selectedStatus.equalsIgnoreCase("All statuses")
+                    || columns[9].equalsIgnoreCase(selectedStatus);
 
             if (matchesSearch && matchesPatient && matchesStatus) {
-                results.add(treatment);
+                results.add(row);
             }
         }
 
@@ -240,15 +340,26 @@ public class TreatmentController {
     }
 
     private void handleDeleteTreatment(String treatmentInfo) {
-        treatments.remove(treatmentInfo);
+        try {
+            int treatmentID = Integer.parseInt(treatmentInfo.split(" \\| ")[0].trim());
 
-        handleSearch();
+            if (treatmentDAO.delete(treatmentID)) {
+                loadTreatmentData();
+                showAlert(Alert.AlertType.INFORMATION, "Treatment deleted successfully!");
+            } else {
+                showAlert(Alert.AlertType.WARNING, "Treatment could not be deleted.");
+            }
 
-        new Alert(Alert.AlertType.INFORMATION,
-                "Treatment deleted successfully!"
-        ).showAndWait();
+        } catch (NumberFormatException ex) {
+            showAlert(Alert.AlertType.ERROR, "Invalid treatment ID.");
+
+        } catch (SQLException ex) {
+            ex.printStackTrace();
+            showAlert(Alert.AlertType.ERROR, "Database error: " + ex.getMessage());
+        }
     }
 
+    // A simple treatment whose cost is the actual cost typed in the dialog
     private static class GenericTreatment extends Treatment {
 
         private final double actualCost;
