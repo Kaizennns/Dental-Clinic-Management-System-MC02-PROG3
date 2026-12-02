@@ -141,4 +141,68 @@ public class ToothChartDAO {
             }
         }
     }
+
+    // Tooth numbers a treatment was done on, for example "14" or "14, 30". Returns "—" if none.
+    public String getToothNumbersForTreatment(int treatmentID) throws SQLException {
+        String query = "SELECT t.toothNumber "
+                + "FROM tooth_receives_treatment trt "
+                + "JOIN tooth t ON t.toothID = trt.toothID "
+                + "WHERE trt.treatmentID = ? "
+                + "ORDER BY t.toothNumber;";
+
+        StringBuilder numbers = new StringBuilder();
+
+        try (Connection connection = DatabaseConnection.getConnection();
+             PreparedStatement psmt = connection.prepareStatement(query)) {
+
+            psmt.setInt(1, treatmentID);
+
+            try (ResultSet rs = psmt.executeQuery()) {
+                while (rs.next()) {
+                    if (numbers.length() > 0) {
+                        numbers.append(", ");
+                    }
+                    numbers.append(rs.getInt("toothNumber"));
+                }
+            }
+        }
+        return numbers.length() == 0 ? "—" : numbers.toString();
+    }
+
+    // Tooth numbers a diagnosis is linked to
+    public ArrayList<Integer> getToothNumbersForDiagnosis(int diagnosisID) throws SQLException {
+        String query = "SELECT t.toothNumber "
+                + "FROM diagnosis_affects_tooth dat "
+                + "JOIN tooth t ON t.toothID = dat.toothID "
+                + "WHERE dat.diagnosisID = ? "
+                + "ORDER BY t.toothNumber;";
+
+        ArrayList<Integer> numbers = new ArrayList<>();
+
+        try (Connection connection = DatabaseConnection.getConnection();
+             PreparedStatement psmt = connection.prepareStatement(query)) {
+
+            psmt.setInt(1, diagnosisID);
+
+            try (ResultSet rs = psmt.executeQuery()) {
+                while (rs.next()) {
+                    numbers.add(rs.getInt("toothNumber"));
+                }
+            }
+        }
+        return numbers;
+    }
+
+    // Links a treatment to the tooth it was done on
+    public boolean linkTreatmentToTooth(int toothID, int treatmentID) throws SQLException {
+        String query = "INSERT INTO tooth_receives_treatment (toothID, treatmentID) VALUES (?, ?);";
+
+        try (Connection connection = DatabaseConnection.getConnection();
+             PreparedStatement psmt = connection.prepareStatement(query)) {
+
+            psmt.setInt(1, toothID);
+            psmt.setInt(2, treatmentID);
+            return psmt.executeUpdate() > 0;
+        }
+    }
 }

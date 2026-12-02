@@ -10,9 +10,14 @@ import java.util.List;
 import dentalclinic.database.TreatmentDAO;
 import dentalclinic.database.DentalRecordDAO;
 import dentalclinic.database.PatientDAO;
+import dentalclinic.database.DentalDiagnosisDAO;
+import dentalclinic.database.ToothChartDAO;
+import dentalclinic.database.ToothDAO;
 
 import dentalclinic.model.clinical.Treatment;
 import dentalclinic.model.clinical.DentalRecord;
+import dentalclinic.model.clinical.DentalDiagnosis;
+import dentalclinic.model.clinical.Tooth;
 import dentalclinic.model.actors.Patient;
 import dentalclinic.model.enums.TreatmentStatus;
 
@@ -26,6 +31,9 @@ public class TreatmentController {
     private final TreatmentDAO treatmentDAO = new TreatmentDAO();
     private final DentalRecordDAO dentalRecordDAO = new DentalRecordDAO();
     private final PatientDAO patientDAO = new PatientDAO();
+    private final DentalDiagnosisDAO diagnosisDAO = new DentalDiagnosisDAO();
+    private final ToothChartDAO toothChartDAO = new ToothChartDAO();
+    private final ToothDAO toothDAO = new ToothDAO();
 
     private final List<Patient> patients = new ArrayList<>();
     private final List<DentalRecord> dentalRecords = new ArrayList<>();
@@ -67,8 +75,8 @@ public class TreatmentController {
 
                     String treatmentRow = treatment.getTreatmentID()
                             + " | " + patientName
-                            + " | " + record.getRecordID() + " / No diagnosis"
-                            + " | —"
+                            + " | " + record.getRecordID() + " / " + diagnosisText(record.getRecordID())
+                            + " | " + toothNumbersText(treatment.getTreatmentID())
                             + " | " + treatment.getTreatmentName()
                             + " | " + treatment.getTreatmentDescription()
                             + " | " + treatment.getTreatmentDate()
@@ -87,6 +95,29 @@ public class TreatmentController {
                     Alert.AlertType.ERROR,
                     "Failed to load treatment data: " + ex.getMessage()
             ).showAndWait();
+        }
+    }
+
+    // name of the record's latest diagnosis, or "No diagnosis"
+    private String diagnosisText(int recordID) {
+        try {
+            ArrayList<DentalDiagnosis> list = diagnosisDAO.getDiagnosesByRecordId(recordID);
+            if (list.isEmpty()) {
+                return "No diagnosis";
+            }
+            // the "|" is the column separator in the row text, so it can't appear in the name
+            return list.get(0).getConditionName().replace("|", "/");
+        } catch (SQLException | IllegalArgumentException | NullPointerException e) {
+            return "No diagnosis";
+        }
+    }
+
+    // tooth numbers of a treatment, or "—"
+    private String toothNumbersText(int treatmentID) {
+        try {
+            return toothChartDAO.getToothNumbersForTreatment(treatmentID);
+        } catch (SQLException e) {
+            return "—";
         }
     }
 
@@ -110,6 +141,44 @@ public class TreatmentController {
 
             dialog.getRecordBox().getItems().add(recordInfo);
         }
+
+        // when a dental record is chosen, list its diagnoses
+        dialog.getRecordBox().setOnAction(e -> {
+            dialog.getDiagnosisBox().getItems().clear();
+
+            String selected = dialog.getRecordBox().getValue();
+            if (selected == null) {
+                return;
+            }
+
+            try {
+                int recordID = Integer.parseInt(selected.split(" \\| ")[0].trim());
+                for (DentalDiagnosis d : diagnosisDAO.getDiagnosesByRecordId(recordID)) {
+                    dialog.getDiagnosisBox().getItems().add(
+                            d.getDiagnosisID() + " | " + d.getConditionName());
+                }
+            } catch (SQLException | NumberFormatException ex) {
+                ex.printStackTrace();
+            }
+        });
+
+        // when a diagnosis is chosen, fill in its tooth number
+        dialog.getDiagnosisBox().setOnAction(e -> {
+            String selected = dialog.getDiagnosisBox().getValue();
+            if (selected == null) {
+                return;
+            }
+
+            try {
+                int diagnosisID = Integer.parseInt(selected.split(" \\| ")[0].trim());
+                ArrayList<Integer> teeth = toothChartDAO.getToothNumbersForDiagnosis(diagnosisID);
+                if (!teeth.isEmpty()) {
+                    dialog.getToothNumberField().setText(String.valueOf(teeth.get(0)));
+                }
+            } catch (SQLException | NumberFormatException ex) {
+                ex.printStackTrace();
+            }
+        });
 
         dialog.showAndWait().ifPresent(response -> {
             if (response != dialog.getSaveBtnType()) {
@@ -180,6 +249,29 @@ public class TreatmentController {
                             treatmentStatus = TreatmentStatus.PLANNED;
                 }
 
+                // optional tooth number: must be 1 to 32 and exist for this patient
+                Tooth selectedTooth = null;
+                String toothText = dialog.getToothNumberField().getText();
+
+                if (toothText != null && !toothText.isBlank()) {
+                    int toothNumber = Integer.parseInt(toothText.trim());
+
+                    if (toothNumber < 1 || toothNumber > 32) {
+                        throw new IllegalArgumentException("Tooth number must be from 1 to 32.");
+                    }
+
+                    for (Tooth t : toothDAO.getTeethByPatientId(patientID)) {
+                        if (t.getToothNumber() == toothNumber) {
+                            selectedTooth = t;
+                            break;
+                        }
+                    }
+                    if (selectedTooth == null) {
+                        throw new IllegalArgumentException(
+                                "Tooth " + toothNumber + " was not found for this patient.");
+                    }
+                }
+
                 // Create a generic treatment
                 Treatment treatment = new GenericTreatment(
                         1,
@@ -196,6 +288,11 @@ public class TreatmentController {
                 int generatedID = treatmentDAO.insert(recordID, treatment);
 
                 if (generatedID > 0) {
+                    // link the treatment to its tooth
+                    if (selectedTooth != null) {
+                        toothChartDAO.linkTreatmentToTooth(selectedTooth.getToothID(), generatedID);
+                    }
+
                     loadTreatmentData();
 
                     new Alert(Alert.AlertType.INFORMATION,
@@ -253,13 +350,32 @@ public class TreatmentController {
     }
 
     private void handleDeleteTreatment(String treatmentInfo) {
-        treatments.remove(treatmentInfo);
+        if (treatmentInfo == null || treatmentInfo.isEmpty()) {
+            return;
+        }
 
-        handleSearch();
+        try {
+            // the treatment ID is the first column of the row
+            int treatmentID = Integer.parseInt(treatmentInfo.split(" \\| ")[0].trim());
 
-        new Alert(Alert.AlertType.INFORMATION,
-                "Treatment deleted successfully!"
-        ).showAndWait();
+            // delete in MySQL, then reload the table
+            if (treatmentDAO.delete(treatmentID)) {
+                loadTreatmentData();
+
+                new Alert(Alert.AlertType.INFORMATION,
+                        "Treatment deleted successfully!").showAndWait();
+            } else {
+                new Alert(Alert.AlertType.WARNING,
+                        "Treatment could not be found or deleted.").showAndWait();
+            }
+
+        } catch (NumberFormatException ex) {
+            new Alert(Alert.AlertType.ERROR, "Invalid treatment ID.").showAndWait();
+
+        } catch (SQLException ex) {
+            new Alert(Alert.AlertType.ERROR,
+                    "Database error: " + ex.getMessage()).showAndWait();
+        }
     }
 
     private static class GenericTreatment extends Treatment {
