@@ -55,6 +55,12 @@ public class Payment extends Transaction {
         return amount;
     }
 
+    @Override
+    public String getDescription(){
+        return "Payment #" + getTransactionID() + " of " + amount
+                + " by " + paymentMethod + " for Invoice #" + invoice.getTransactionID();
+    }
+
     public String getPaymentMethod() {
         return paymentMethod;
     }

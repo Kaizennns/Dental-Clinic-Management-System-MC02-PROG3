@@ -15,6 +15,7 @@ public abstract class Transaction {
     }
 
     public abstract double getAmount();
+    public abstract String getDescription();
 
     public int getTransactionID() {
         return transactionID;

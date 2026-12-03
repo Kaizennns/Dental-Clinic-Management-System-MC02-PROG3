@@ -124,7 +124,7 @@ public class DashboardView {
 
     // subText can be empty, in which case no third line is shown
     private VBox createCard(String title, String value, String valueColor, String subText) {
-        Label titleLabel = UiStyle.muted(title);
+        Label titleLabel = UiStyle.secondaryText(title);
 
         Label valueLabel = new Label(value);
         valueLabel.setFont(Font.font("Arial", FontWeight.BOLD, 28));
@@ -132,7 +132,7 @@ public class DashboardView {
 
         VBox card = new VBox(4, titleLabel, valueLabel);
         if (!subText.isEmpty()) {
-            Label subLabel = UiStyle.muted(subText);
+            Label subLabel = UiStyle.secondaryText(subText);
             card.getChildren().add(subLabel);
         }
         card.setPadding(new Insets(14));

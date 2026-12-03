@@ -126,10 +126,10 @@ public class DentalRecordsView {
         cardHeader.getChildren().addAll(chartTitle, spacer, legend);
 
         HBox upperLabels = new HBox();
-        Label q1Label = UiStyle.muted("Upper right (1 to 8)");
+        Label q1Label = UiStyle.secondaryText("Upper right (1 to 8)");
         Region upperSpacer = new Region();
         HBox.setHgrow(upperSpacer, Priority.ALWAYS);
-        Label q2Label = UiStyle.muted("Upper left (9 to 16)");
+        Label q2Label = UiStyle.secondaryText("Upper left (9 to 16)");
         upperLabels.getChildren().addAll(q1Label, upperSpacer, q2Label);
 
         HBox upperArchRow = new HBox(4);
@@ -155,10 +155,10 @@ public class DentalRecordsView {
         }
 
         HBox lowerLabels = new HBox();
-        Label q4Label = UiStyle.muted("Lower right (32 to 25)");
+        Label q4Label = UiStyle.secondaryText("Lower right (32 to 25)");
         Region lowerSpacer = new Region();
         HBox.setHgrow(lowerSpacer, Priority.ALWAYS);
-        Label q3Label = UiStyle.muted("Lower left (24 to 17)");
+        Label q3Label = UiStyle.secondaryText("Lower left (24 to 17)");
         lowerLabels.getChildren().addAll(q4Label, lowerSpacer, q3Label);
 
         card.getChildren().addAll(cardHeader, upperLabels, upperArchRow, lowerArchRow, lowerLabels);
@@ -188,7 +188,7 @@ public class DentalRecordsView {
         toothName.setTextFill(Color.web(UiStyle.TEXT));
         badgeRow.getChildren().addAll(toothBadge, toothName);
 
-        toothMeta = UiStyle.muted("FDI 18, molar, upper right");
+        toothMeta = UiStyle.secondaryText("FDI 18, molar, upper right");
 
         toothTitleBox.getChildren().addAll(badgeRow, toothMeta);
 
@@ -211,10 +211,10 @@ public class DentalRecordsView {
         Region findingSpacer = new Region();
         HBox.setHgrow(findingSpacer, Priority.ALWAYS);
 
-        dateLabel = UiStyle.muted("No date");
+        dateLabel = UiStyle.secondaryText("No date");
         findingHeader.getChildren().addAll(diagnosisLabel, findingSpacer, dateLabel);
 
-        notesLabel = UiStyle.muted("No findings logged for tooth 1.");
+        notesLabel = UiStyle.secondaryText("No findings logged for tooth 1.");
         notesLabel.setWrapText(true);
 
         findingBox.getChildren().addAll(findingHeader, notesLabel);
@@ -227,7 +227,7 @@ public class DentalRecordsView {
         procListBox.setPadding(new Insets(10));
         procListBox.setStyle("-fx-background-color: #F6F4EF; -fx-background-radius: 6;");
 
-        Label emptyProcLabel = UiStyle.muted("No procedures recorded.");
+        Label emptyProcLabel = UiStyle.secondaryText("No procedures recorded.");
         procListBox.getChildren().add(emptyProcLabel);
 
         card.getChildren().addAll(topRow, findingBox, procSectionLabel, procListBox);
@@ -438,12 +438,12 @@ public class DentalRecordsView {
         procListBox.getChildren().clear();
 
         if (procedures == null || procedures.isEmpty()) {
-            procListBox.getChildren().add(UiStyle.muted("No procedures recorded."));
+            procListBox.getChildren().add(UiStyle.secondaryText("No procedures recorded."));
             return;
         }
 
         for (String procedure : procedures) {
-            Label line = UiStyle.muted(procedure);
+            Label line = UiStyle.secondaryText(procedure);
             line.setWrapText(true);
             procListBox.getChildren().add(line);
         }
@@ -508,7 +508,7 @@ public class DentalRecordsView {
     private HBox createLegendItem(String colorHex, String text) {
         Circle dot = new Circle(4, Color.web(colorHex));
 
-        Label label = UiStyle.muted(text);
+        Label label = UiStyle.secondaryText(text);
 
         HBox item = new HBox(5, dot, label);
         item.setAlignment(Pos.CENTER_LEFT);

@@ -56,6 +56,13 @@ public class Invoice extends Transaction implements Discountable, Billable {
         return totalAmount;
     }
 
+    @Override
+    public String getDescription(){
+        return "Invoice #" + getTransactionID() + " for " +
+                patient.getFirstName() + " " + patient.getLastName() +
+                " (" + invoiceStatus + ")";
+    }
+
     // --- Billable ---
     @Override
     public double getCost() {
