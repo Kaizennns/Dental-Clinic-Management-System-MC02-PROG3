@@ -16,12 +16,14 @@ import dentalclinic.model.transactions.Transaction;
 import dentalclinic.model.actors.Patient;
 import dentalclinic.model.actors.Dentist;
 import dentalclinic.model.clinical.DentalRecord;
+import dentalclinic.model.interfaces.Discountable;
 
 import dentalclinic.model.enums.InvoiceStatus;
 import dentalclinic.model.enums.PaymentStatus;
 
 import dentalclinic.repository.ClinicRepository;
 
+import java.math.BigDecimal;
 import java.sql.SQLException;
 import java.time.LocalDate;
 import javafx.scene.control.ButtonBar;
@@ -113,7 +115,7 @@ public class BillingController {
     private void handleCreateInvoice() {
         InvoiceDialog dialog = new InvoiceDialog();
 
-        // Patients come from the database
+        // Patients come from the repository
         for (Patient p : repository.getPatients()) {
             dialog.getPatientBox().getItems().add(
                     p.getFirstName() + " " + p.getLastName());
@@ -135,21 +137,49 @@ public class BillingController {
             }
         });
 
+        // When a record is picked, show its treatments and the computed subtotal
+        dialog.getRecordBox().valueProperty().addListener((obs, oldValue, recordText) -> {
+            if (recordText == null) {
+                dialog.clearBilling();
+                return;
+            }
+
+            try {
+                DentalRecord record = repository.findRecordById(Integer.parseInt(recordText));
+                if (record == null) {
+                    dialog.clearBilling();
+                    return;
+                }
+
+                double subtotal = record.computeTotalCost();
+
+                // Discount based on the patient's discount rate (Discountable)
+                Discountable discountable = record.getPatient();
+                double discount = discountable.calculateDiscount(
+                        subtotal, record.getPatient().getDiscountRate());
+
+                dialog.setSubtotal(BigDecimal.valueOf(subtotal));
+                dialog.setDiscount(BigDecimal.valueOf(discount));
+                dialog.setBreakdown(record.getBillBreakdown());
+
+            } catch (NumberFormatException ex) {
+                dialog.clearBilling();
+                new Alert(Alert.AlertType.ERROR,
+                        "Please select a valid dental record.").showAndWait();
+            }
+        });
+
         dialog.showAndWait().ifPresent(response -> {
             if (response.getButtonData() == ButtonBar.ButtonData.OK_DONE) {
 
                 String patient = dialog.getPatientBox().getValue();
-                String record = dialog.getRecordBox().getValue();
+                String recordText = dialog.getRecordBox().getValue();
 
                 LocalDate invoiceDate = dialog.getInvoiceDatePicker().getValue();
                 LocalDate dueDate = dialog.getDueDatePicker().getValue();
-
-                double subtotalAmount = dialog.getSubtotal().doubleValue();
-                double discountAmount = dialog.getDiscount().doubleValue();
-                double totalAmount = dialog.getTotalAmount().doubleValue();
                 String status = dialog.getInvoiceStatusBox().getValue();
 
-                if (patient == null || record == null
+                if (patient == null || recordText == null
                         || invoiceDate == null || dueDate == null
                         || status == null) {
 
@@ -160,38 +190,12 @@ public class BillingController {
                 }
 
                 try {
+                    DentalRecord selectedRecord =
+                            repository.findRecordById(Integer.parseInt(recordText));
 
-
-                    // Amounts cannot be negative, the discount cannot be more than
-                    // the subtotal, and the due date cannot be before the invoice date
-                    if (subtotalAmount < 0 || discountAmount < 0
-                            || totalAmount < 0 || dueDate.isBefore(invoiceDate)
-                            || discountAmount > subtotalAmount) {
-                        throw new IllegalArgumentException();
-                    }
-
-                    // Find the patient that was picked in the dropdown
-                    Patient selectedPatient = null;
-                    for (Patient p : repository.getPatients()) {
-                        String name = p.getFirstName() + " " + p.getLastName();
-                        if (name.equals(patient)) {
-                            selectedPatient = p;
-                            break;
-                        }
-                    }
-
-                    // Find the dental record that was picked
-                    DentalRecord selectedRecord = null;
-                    for (DentalRecord r : repository.getDentalRecords()) {
-                        if (String.valueOf(r.getRecordID()).equals(record)) {
-                            selectedRecord = r;
-                            break;
-                        }
-                    }
-
-                    if (selectedPatient == null || selectedRecord == null) {
+                    if (selectedRecord == null) {
                         new Alert(Alert.AlertType.ERROR,
-                                "Please select a valid patient and dental record.").showAndWait();
+                                "Please select a valid dental record.").showAndWait();
                         return;
                     }
 
@@ -200,6 +204,23 @@ public class BillingController {
                         new Alert(Alert.AlertType.WARNING,
                                 "This dental record already has an invoice.").showAndWait();
                         return;
+                    }
+
+                    // Business rule: a record with no treatments can't be invoiced
+                    if (!selectedRecord.hasBillableTreatments()) {
+                        new Alert(Alert.AlertType.WARNING,
+                                "This dental record has no treatments to bill.").showAndWait();
+                        return;
+                    }
+
+                    // Work out the subtotal from the record instead of reading it from the dialog
+                    double subtotalAmount = selectedRecord.computeTotalCost();
+                    double discountAmount = dialog.getDiscount().doubleValue();
+
+                    // The discount can't be more than the subtotal and the due date
+                    // can't be before the invoice date
+                    if (discountAmount > subtotalAmount || dueDate.isBefore(invoiceDate)) {
+                        throw new IllegalArgumentException();
                     }
 
                     // The Invoice class wants the discount as a percentage
@@ -226,9 +247,10 @@ public class BillingController {
                             return;
                     }
 
+                    // Use the record's patient so patients with the same name don't get mixed up
                     Invoice newInvoice = new Invoice(
                             1,
-                            selectedPatient,
+                            selectedRecord.getPatient(),
                             selectedRecord,
                             invoiceDate,
                             subtotalAmount,
@@ -248,7 +270,6 @@ public class BillingController {
                         new Alert(Alert.AlertType.ERROR,
                                 "Failed to create invoice.").showAndWait();
                     }
-
 
                 } catch (IllegalArgumentException ex) {
                     new Alert(Alert.AlertType.WARNING,
@@ -320,8 +341,6 @@ public class BillingController {
                         throw new IllegalArgumentException();
                     }
 
-
-
                     PaymentStatus paymentStatus;
 
                     switch (status) {
@@ -336,6 +355,28 @@ public class BillingController {
                             break;
                         default:
                             throw new IllegalArgumentException();
+                    }
+
+                    // Business rule: a payment can't be more than the remaining balance
+                    // (refunds are not checked)
+                    if (paymentStatus != PaymentStatus.REFUNDED) {
+
+                        if (selectedInvoice.getInvoiceStatus() == InvoiceStatus.CANCELLED) {
+                            new Alert(Alert.AlertType.WARNING,
+                                    "This invoice is cancelled, so it cannot accept payments."
+                            ).showAndWait();
+                            return;
+                        }
+
+                        double totalPaid = repository.getTotalPaid(selectedInvoice);
+
+                        if (selectedInvoice.isOverpayment(amount, totalPaid)) {
+                            double balance = selectedInvoice.computeBalance(totalPaid);
+                            new Alert(Alert.AlertType.WARNING,
+                                    String.format("This payment is more than the remaining balance of %.2f.", balance)
+                            ).showAndWait();
+                            return;
+                        }
                     }
 
                     // An empty reference number is saved as null

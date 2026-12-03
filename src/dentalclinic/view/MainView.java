@@ -15,9 +15,11 @@ import dentalclinic.database.DentistDAO;
 import dentalclinic.database.InvoiceDAO;
 import dentalclinic.database.PatientDAO;
 import dentalclinic.database.PaymentDAO;
+import dentalclinic.database.TreatmentDAO;
 import dentalclinic.model.actors.ClinicStaff;
 import dentalclinic.model.actors.Dentist;
 import dentalclinic.model.actors.Patient;
+import dentalclinic.model.clinical.DentalRecord;
 import dentalclinic.model.enums.AppointmentStatus;
 import dentalclinic.model.transactions.Appointment;
 import dentalclinic.model.transactions.Invoice;
@@ -194,6 +196,12 @@ public class MainView extends Application {
             repository.loadAppointments(
                     new AppointmentDAO().getAllAppointments(patients, dentists, staff));
             repository.loadDentalRecords(new DentalRecordDAO().getAllDentalRecords());
+
+            // Treatments are in their own table, so give each record its treatments
+            TreatmentDAO treatmentDAO = new TreatmentDAO();
+            for (DentalRecord record : repository.getDentalRecords()) {
+                record.setTreatments(treatmentDAO.getTreatmentsByRecordId(record.getRecordID()));
+            }
 
             ArrayList<Invoice> invoices = new InvoiceDAO().getAllInvoices();
             repository.loadInvoices(invoices);

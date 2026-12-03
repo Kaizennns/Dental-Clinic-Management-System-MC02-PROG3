@@ -71,6 +71,9 @@ public class TreatmentController {
                 ArrayList<Treatment> recordTreatments =
                         treatmentDAO.getTreatmentsByRecordId(record.getRecordID());
 
+                // Keep the record in the repository up to date so it can work out its own total
+                record.setTreatments(recordTreatments);
+
                 for (Treatment treatment : recordTreatments) {
                     String toothNumbers =
                             toothChartDAO.getToothNumbersForTreatment(treatment.getTreatmentID());
