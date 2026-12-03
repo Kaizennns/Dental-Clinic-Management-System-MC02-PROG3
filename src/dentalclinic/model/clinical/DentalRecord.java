@@ -4,6 +4,7 @@ import dentalclinic.model.actors.Dentist;
 import dentalclinic.model.actors.Patient;
 import dentalclinic.model.enums.TreatmentStatus;
 import dentalclinic.model.enums.VisitType;
+import dentalclinic.model.interfaces.Billable;
 
 import java.time.LocalDate;
 import java.util.ArrayList;
@@ -71,6 +72,15 @@ public class DentalRecord {
         treatments.add(treatment);
     }
 
+    // Replaces the treatments with the ones that were just read from the database
+    public void setTreatments(ArrayList<Treatment> loaded) {
+        if (loaded == null) {
+            throw new IllegalArgumentException("Treatments cannot be null.");
+        }
+        treatments.clear();
+        treatments.addAll(loaded);
+    }
+
     // Calculates the total cost of all treatments that have not been cancelled
     // Invoice can use this as its subtotal
     public double computeTotalCost() {
@@ -81,6 +91,31 @@ public class DentalRecord {
             }
         }
         return total;
+    }
+
+    // Builds one line per treatment (cancelled ones are skipped) for the invoice breakdown
+    public String getBillBreakdown() {
+        String breakdown = "";
+        for (Treatment treatment : treatments) {
+            if (treatment.getTreatmentStatus() == TreatmentStatus.CANCELLED) {
+                continue;
+            }
+            Billable item = treatment;
+            breakdown += String.format("%s (%s): ₱%,.2f%n",
+                    item.getBillLabel(), treatment.getTypeName(), item.getCost());
+        }
+        return breakdown;
+    }
+
+    // Checks if there is at least one treatment that is not cancelled
+    // determines whether the dental record has treatments that can potentially be included in an invoice
+    public boolean hasBillableTreatments() {
+        for (Treatment treatment : treatments) {
+            if (treatment.getTreatmentStatus() != TreatmentStatus.CANCELLED) {
+                return true;
+            }
+        }
+        return false;
     }
 
     // ---- GETTERS ----
