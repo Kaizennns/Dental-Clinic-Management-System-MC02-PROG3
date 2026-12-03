@@ -3,7 +3,9 @@ package dentalclinic.view;
 import dentalclinic.controller.AppointmentController;
 import dentalclinic.controller.BillingController;
 import dentalclinic.controller.DentalRecordController;
+import dentalclinic.controller.DentistController;
 import dentalclinic.controller.PatientController;
+import dentalclinic.controller.StaffController;
 import dentalclinic.controller.TreatmentController;
 
 import dentalclinic.database.AppointmentDAO;
@@ -54,6 +56,8 @@ public class MainView extends Application {
 
     private Button btnDashboard;
     private Button btnPatients;
+    private Button btnDentists;
+    private Button btnStaff;
     private Button btnAppointments;
     private Button btnRecords;
     private Button btnTreatments;
@@ -97,6 +101,8 @@ public class MainView extends Application {
 
         btnDashboard = createNavButton("Dashboard");
         btnPatients = createNavButton("Patients & History");
+        btnDentists = createNavButton("Dentists");
+        btnStaff = createNavButton("Clinic Staff");
         btnAppointments = createNavButton("Appointments");
         btnRecords = createNavButton("Dental Records & Chart");
         btnTreatments = createNavButton("Treatments & Procedures");
@@ -104,6 +110,8 @@ public class MainView extends Application {
 
         btnDashboard.setOnAction(e -> showPage("Dashboard", btnDashboard, createDashboardPage()));
         btnPatients.setOnAction(e -> showPage("Patients & History", btnPatients, createPatientsPage()));
+        btnDentists.setOnAction(e -> showPage("Dentists", btnDentists, createDentistsPage()));
+        btnStaff.setOnAction(e -> showPage("Clinic Staff", btnStaff, createStaffPage()));
         btnAppointments.setOnAction(e -> showPage("Appointments", btnAppointments, createAppointmentsPage()));
         btnRecords.setOnAction(e -> showPage("Dental Records & Chart", btnRecords, createRecordsPage()));
         btnTreatments.setOnAction(e -> showPage("Treatments & Procedures", btnTreatments, createTreatmentsPage()));
@@ -111,7 +119,7 @@ public class MainView extends Application {
 
         sidebar.getChildren().addAll(
                 brandBox,
-                btnDashboard, btnPatients, btnAppointments,
+                btnDashboard, btnPatients, btnDentists, btnStaff, btnAppointments,
                 btnRecords, btnTreatments, btnPayments
         );
         return sidebar;
@@ -291,6 +299,18 @@ public class MainView extends Application {
         return view.getView();
     }
 
+    private javafx.scene.Node createDentistsPage() {
+        DentistsView view = new DentistsView();
+        new DentistController(view, repository);
+        return view.getView();
+    }
+
+    private javafx.scene.Node createStaffPage() {
+        StaffView view = new StaffView();
+        new StaffController(view, repository);
+        return view.getView();
+    }
+
     private javafx.scene.Node createAppointmentsPage() {
         AppointmentsView view = new AppointmentsView();
         new AppointmentController(view, repository);
@@ -320,7 +340,7 @@ public class MainView extends Application {
         breadcrumbLabel.setText("Pages > " + pageName);
         root.setCenter(viewContent);
 
-        Button[] allButtons = {btnDashboard, btnPatients, btnAppointments, btnRecords, btnTreatments, btnPayments};
+        Button[] allButtons = {btnDashboard, btnPatients, btnDentists, btnStaff, btnAppointments, btnRecords, btnTreatments, btnPayments};
 
         for (Button b : allButtons) {
             b.setStyle(NAV_STYLE);

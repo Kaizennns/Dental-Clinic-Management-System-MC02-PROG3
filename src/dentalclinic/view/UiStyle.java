@@ -209,8 +209,6 @@ public final class UiStyle {
     }
 
     // ---------- Name helpers ----------
-    // Use these everywhere a patient or dentist name goes into a ComboBox or a table cell,
-    // so the text always matches exactly
 
     // Returns the full name of a person by joining the first and last name
     public static String personName(String firstName, String lastName) {

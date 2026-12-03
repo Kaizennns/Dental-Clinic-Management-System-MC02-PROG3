@@ -157,6 +157,7 @@ public class PatientController {
     private void handleSearch(String keyword) {
         ArrayList<String> results = new ArrayList<>();
 
+        // Loop through our ArrayList of patient objects that matches the search keyword
         for (Patient patient : repository.searchPatients(keyword)) {
             results.add(patient.getPersonID()
                     + " | " + patient.getFullName()
@@ -249,6 +250,10 @@ public class PatientController {
             showError("Unable to load patients from the database.");
         }
     }
+
+    // Converts null values to empty strings to ensure that a missing String values is treated as
+    // an empty String instead of remaining null to avoid NullPointerExceptions when performing
+    // String operations
     private String nullToEmpty(String value) {
         if (value == null) {
             return "";
@@ -256,7 +261,8 @@ public class PatientController {
         return value;
     }
 
-    //helper
+    // Helper method display an error message to the User through an Alert dialog
+    // Alert dialog - pre-built pop up window to display warnings and errors to the user
     private void showError(String message) {
         Alert alert = new Alert(Alert.AlertType.ERROR);
         alert.setTitle("Database Error");
