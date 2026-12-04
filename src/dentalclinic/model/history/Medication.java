@@ -1,3 +1,4 @@
+
 package dentalclinic.model.history;
 
 import java.time.LocalDate;
@@ -11,9 +12,10 @@ public class Medication {
     private LocalDate startDate;
     private String notes;
 
-    public Medication(int medicationID, String medicationName, String dosage, String frequency, LocalDate startDate,
-            String notes) {
-        validateMedication(medicationID, medicationName, dosage, frequency, startDate);
+    public Medication(int medicationID, String medicationName, String dosage,
+                      String frequency, LocalDate startDate, String notes) {
+
+        validateMedication(medicationID, medicationName, startDate);
 
         this.medicationID = medicationID;
         this.medicationName = medicationName;
@@ -22,6 +24,8 @@ public class Medication {
         this.startDate = startDate;
         this.notes = notes;
     }
+
+    // --- GETTERS ---
 
     public int getMedicationID() {
         return medicationID;
@@ -47,23 +51,23 @@ public class Medication {
         return notes;
     }
 
+    // --- SETTERS ---
+
     public void setMedicationName(String medicationName) {
-        validateMedication(medicationID, medicationName, dosage, frequency, startDate);
+        validateMedication(medicationID, medicationName, startDate);
         this.medicationName = medicationName;
     }
 
     public void setDosage(String dosage) {
-        validateMedication(medicationID, medicationName, dosage, frequency, startDate);
         this.dosage = dosage;
     }
 
     public void setFrequency(String frequency) {
-        validateMedication(medicationID, medicationName, dosage, frequency, startDate);
         this.frequency = frequency;
     }
 
     public void setStartDate(LocalDate startDate) {
-        validateMedication(medicationID, medicationName, dosage, frequency, startDate);
+        validateMedication(medicationID, medicationName, startDate);
         this.startDate = startDate;
     }
 
@@ -71,30 +75,20 @@ public class Medication {
         this.notes = notes;
     }
 
-    private void validateMedication(
-            int medicationID,
-            String medicationName,
-            String dosage,
-            String frequency,
-            LocalDate startDate) {
+    // --- VALIDATION ---
+
+    private void validateMedication(int medicationID, String medicationName,
+                                    LocalDate startDate) {
+
         if (medicationID <= 0) {
             throw new IllegalArgumentException("Medication ID must be positive.");
         }
+
         if (medicationName == null || medicationName.isBlank()) {
             throw new IllegalArgumentException("Medication name cannot be empty.");
         }
-        if (dosage == null || dosage.isBlank()) {
-            throw new IllegalArgumentException("Dosage cannot be empty.");
-        }
-        if (frequency == null || frequency.isBlank()) {
-            throw new IllegalArgumentException("Frequency cannot be empty.");
-        }
 
-        if (startDate == null) {
-            throw new IllegalArgumentException("Start date cannot be null.");
-        }
-
-        if (startDate.isAfter(LocalDate.now())) {
+        if (startDate != null && startDate.isAfter(LocalDate.now())) {
             throw new IllegalArgumentException("Start date cannot be in the future.");
         }
     }

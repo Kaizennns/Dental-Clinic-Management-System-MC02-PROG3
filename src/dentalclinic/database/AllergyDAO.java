@@ -13,7 +13,7 @@ import java.util.ArrayList;
 public class AllergyDAO {
 
     // Saves one allergy under the given medical history and returns the new
-    // allergyID that MySQL generated (-1 if nothing was inserted).
+    // allergyID that MySQL generated (-1 if nothing was inserted)
     public int insert(int medicalHistoryID, Allergy allergy) throws SQLException {
         Connection connection = null;
         PreparedStatement psmt = null;
@@ -28,20 +28,23 @@ public class AllergyDAO {
             connection = DatabaseConnection.getConnection();
             psmt = connection.prepareStatement(query, Statement.RETURN_GENERATED_KEYS);
 
+            // Inserts the actual values into the (?) marks in our SQL INSERT statement
             psmt.setInt(1, medicalHistoryID);
             psmt.setString(2, allergy.getAllergen());
             psmt.setString(3, allergy.getSeverity().name());
             psmt.setString(4, allergy.getReaction());
             psmt.setString(5, allergy.getNotes());
 
-            // executeUpdate() returns how many rows were added
+            // executeUpdate() checks if the INSERT was successful
+            // Returns the number of rows affected
             if (psmt.executeUpdate() > 0) {
                 resultSet = psmt.getGeneratedKeys(); // Ask MySQL for the auto-generated ID of the row
-                if (resultSet.next()) { // Move to the first (and only) row of that result
-                    generatedID = resultSet.getInt(1); // Read column 1, which holds the new ID
+                if (resultSet.next()) { // Move to the first row of that result
+                    generatedID = resultSet.getInt(1); // Read column 1 which holds the new ID and store it in our generatedID variable
                 }
             }
         } finally {
+            // Closes our database resources
             if (resultSet != null) {
                 resultSet.close();
             }
@@ -70,7 +73,9 @@ public class AllergyDAO {
             psmt.setInt(1, medicalHistoryID);
             rs = psmt.executeQuery();
 
-            // moves to the next row of the query result. It returns true if there is a row and false when the rows run out
+            // Retrieves every allergy object belonging to a specific medical history from our database
+            // and converts each database row into an Allergy object and addit to our ArrayList
+            // Runs while there is no more rows in our ResultSet
             while (rs.next()) {
                 list.add(new Allergy(
                         rs.getInt("allergyID"),
@@ -81,6 +86,7 @@ public class AllergyDAO {
                 ));
             }
         } finally {
+            // Closes our database resources
             if (rs != null) {
                 rs.close();
             }
@@ -94,7 +100,7 @@ public class AllergyDAO {
         return list;
     }
 
-    // Saves the  edited allergy and returns true if a row was changed
+    // Updates an existing Allergy record in our MySQL using information stored in the Allergy object
     public boolean update(Allergy allergy) throws SQLException {
         Connection connection = null;
         PreparedStatement psmt = null;
@@ -107,14 +113,17 @@ public class AllergyDAO {
             connection = DatabaseConnection.getConnection();
             psmt = connection.prepareStatement(query);
 
+            // Update the values of each attribute
+            // Assigns values to each (?) marks in our SQL query
             psmt.setString(1, allergy.getAllergen());
             psmt.setString(2, allergy.getSeverity().name());
             psmt.setString(3, allergy.getReaction());
             psmt.setString(4, allergy.getNotes());
             psmt.setInt(5, allergy.getAllergyID());
 
-            return psmt.executeUpdate() > 0;
+            return psmt.executeUpdate() > 0; // Returns true if at least one record is affected
         } finally {
+            // Closes our database resources
             if (psmt != null) {
                 psmt.close();
             }
@@ -136,8 +145,9 @@ public class AllergyDAO {
             psmt = connection.prepareStatement(query);
             psmt.setInt(1, allergyID);
 
-            return psmt.executeUpdate() > 0;
+            return psmt.executeUpdate() > 0; // Returns true if at least one allergy object was deleted
         } finally {
+            // Closes our database resources
             if (psmt != null) {
                 psmt.close();
             }

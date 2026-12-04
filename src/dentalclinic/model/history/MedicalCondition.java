@@ -16,10 +16,10 @@ public class MedicalCondition {
     public MedicalCondition(int medicalConditionID, String conditionName, LocalDate diagnosisDate,
                             Severity severity, String notes){
         this.medicalConditionID = medicalConditionID;
-        this.conditionName = conditionName;
-        this.diagnosisDate = diagnosisDate;
-        this.severity = severity;
-        this.notes = notes;
+        setConditionName(conditionName);
+        this.diagnosisDate = diagnosisDate; // optional
+        this.severity = severity; // optional
+        this.notes = (notes == null) ? "" : notes.trim();
     }
 
     // CONSTRUCTOR (without notes)
@@ -59,6 +59,10 @@ public class MedicalCondition {
             );
         }
 
+        if (conditionName.trim().length() > 100){
+            throw new IllegalArgumentException("Condition name cannot exceed 100 characters");
+        }
+
         this.conditionName = conditionName.trim();
     }
 
@@ -66,13 +70,7 @@ public class MedicalCondition {
     // SET DIAGNOSIS DATE
     public void setDiagnosisDate(LocalDate diagnosisDate) {
 
-        if (diagnosisDate == null) {
-            throw new IllegalArgumentException(
-                    "Diagnosis date cannot be null."
-            );
-        }
-
-        if (diagnosisDate.isAfter(LocalDate.now())) {
+        if (diagnosisDate != null && diagnosisDate.isAfter(LocalDate.now())) {
             throw new IllegalArgumentException(
                     "Diagnosis date cannot be in the future."
             );
@@ -84,16 +82,8 @@ public class MedicalCondition {
 
     // SET SEVERITY
     public void setSeverity(Severity severity) {
-
-        if (severity == null) {
-            throw new IllegalArgumentException(
-                    "Severity cannot be null."
-            );
-        }
-
         this.severity = severity;
     }
-
 
     // SET NOTES
     public void setNotes(String notes) {

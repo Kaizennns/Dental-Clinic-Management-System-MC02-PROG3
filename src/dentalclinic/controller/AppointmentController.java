@@ -93,8 +93,8 @@ public class AppointmentController {
         handleSearch(view.getSearchField().getText());
     }
 
-    // Reads the appointments from MySQL again and puts them in the repository.
-// Used after a reschedule, because the database decides what was actually saved.
+    // Reads the appointments from MySQL again and puts them in the repository
+    // Used after a reschedule because the database decides what was actually saved
     private void reloadAppointments() throws SQLException {
         repository.loadAppointments(
                 appointmentDAO.getAllAppointments(
@@ -327,8 +327,9 @@ public class AppointmentController {
         try {
             // Get the appointment ID from the table row
             String[] parts = appointmentInfo.split(" \\| ");
-            int appointmentID = Integer.parseInt(parts[0]);
+            int appointmentID = Integer.parseInt(parts[0]); // Retrieves the appointmentID in the first column
 
+            // Finds the Appointment object using the appointmentID
             Appointment appointment = repository.findAppointmentById(appointmentID);
 
             if (appointment == null) {

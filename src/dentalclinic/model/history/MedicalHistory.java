@@ -24,13 +24,13 @@ public class MedicalHistory {
                           boolean isDrinkingAlcohol, boolean isPregnant, boolean isNursing,
                           boolean isTakingBirthControl, String additionalNotes) {
         this.medicalHistoryID = medicalHistoryID;
-        this.familyMedicalHistory = familyMedicalHistory;
+        this.familyMedicalHistory = (familyMedicalHistory == null) ? "" : familyMedicalHistory;
         this.isSmoking = isSmoking;
         this.isDrinkingAlcohol = isDrinkingAlcohol;
         this.isPregnant = isPregnant;
         this.isNursing = isNursing;
         this.isTakingBirthControl = isTakingBirthControl;
-        this.additionalNotes = additionalNotes;
+        this.additionalNotes = (additionalNotes == null) ? "" : additionalNotes;
 
         this.conditions = new ArrayList<>();
         this.allergies = new ArrayList<>();

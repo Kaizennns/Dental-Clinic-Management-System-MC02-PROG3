@@ -28,11 +28,11 @@ public abstract class Person {
         setSex(sex);
     }
 
-    // Shared validation helpers (subclasses reuse these so nothing is copied)
+    // Shared validation helpers
 
     // Checks a required text field: throws an error if it is null or blank,
     // otherwise returns the value with extra spaces trimmed
-    protected static String requireText(String value, String fieldName) {
+    protected static String cleanRequiredText(String value, String fieldName) {
         if (value == null || value.isBlank()) {
             throw new IllegalArgumentException(fieldName + " is required.");
         }
@@ -41,12 +41,15 @@ public abstract class Person {
 
     // Cleans up an optional text field: null becomes "" and extra spaces are trimmed,
     // so the result is never null and later code won't crash on it
-    protected static String optionalText(String value) {
-        return value == null ? "" : value.trim();
+    protected static String cleanOptionalText(String value) {
+        if (value == null){
+            return "";
+        }
+        return value.trim();
     }
 
-    protected static String optionalPhone(String value, String fieldName) {
-        String cleanedNumber = optionalText(value);
+    protected static String cleanPhoneNumber(String value, String fieldName) {
+        String cleanedNumber = cleanOptionalText(value);
         if (!cleanedNumber.isEmpty() && !cleanedNumber.matches("^\\+?[0-9][0-9\\- ]{6,18}$")) {
             throw new IllegalArgumentException(fieldName + " is not a valid phone number.");
         }
@@ -101,23 +104,23 @@ public abstract class Person {
 
     // SETTERS (final so the constructor can call them safely)
     public final void setFirstName(String firstName) {
-        this.firstName = requireText(firstName, "First name");
+        this.firstName = cleanRequiredText(firstName, "First name");
     }
 
     public final void setMiddleName(String middleName) {
-        this.middleName = optionalText(middleName);
+        this.middleName = cleanOptionalText(middleName);
     }
 
     public final void setLastName(String lastName) {
-        this.lastName = requireText(lastName, "Last name");
+        this.lastName = cleanRequiredText(lastName, "Last name");
     }
 
     public final void setContactNumber(String contactNumber) {
-        this.contactNumber = optionalPhone(contactNumber, "Contact number");
+        this.contactNumber = cleanPhoneNumber(contactNumber, "Contact number");
     }
 
     public final void setEmail(String email) {
-        String cleanedEmail = optionalText(email);
+        String cleanedEmail = cleanOptionalText(email);
         if (!cleanedEmail.isEmpty() && !cleanedEmail.matches("^[A-Za-z0-9._%+-]+@[A-Za-z0-9.-]+\\.[A-Za-z]{2,}$")) {
             throw new IllegalArgumentException("Please enter a valid email address.");
         }

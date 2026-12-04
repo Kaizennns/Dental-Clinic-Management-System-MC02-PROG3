@@ -43,7 +43,7 @@ public class ClinicStaff extends Person {
     }
 
     // --- SETTERS ---
-    // The hireDate column in the database is nullable, so null is accepted
+    // The hireDate column in the database is nullable so null is accepted
     public void setHiredate(LocalDate hiredate) {
         if (hiredate != null && hiredate.isAfter(LocalDate.now())) {
             throw new IllegalArgumentException("Hire date cannot be in the future.");
@@ -52,6 +52,6 @@ public class ClinicStaff extends Person {
     }
 
     public void setRole(String role) {
-        this.role = requireText(role, "Role");
+        this.role = cleanRequiredText(role, "Role");
     }
 }

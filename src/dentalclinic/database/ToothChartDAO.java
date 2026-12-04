@@ -13,6 +13,7 @@ public class ToothChartDAO {
 
     // Each row: {conditionName, diagnosisDate, severity, diagnosisStatus, diagnosisNotes}, newest first
     public ArrayList<String[]> getDiagnosesForTooth(int toothID) throws SQLException {
+        // The SELECT query that retrieves the rows we need from the MySQL database
         String query = "SELECT d.conditionName, d.diagnosisDate, d.severity, "
                 + "d.diagnosisStatus, d.diagnosisNotes "
                 + "FROM diagnosis_affects_tooth dat "
@@ -20,15 +21,21 @@ public class ToothChartDAO {
                 + "WHERE dat.toothID = ? "
                 + "ORDER BY d.diagnosisDate DESC, d.diagnosisID DESC;";
 
+        // Holds every row we load
         ArrayList<String[]> rows = new ArrayList<>();
 
+        // try-with-resources closes the connection and statement for us, so no finally block is needed
         try (Connection connection = DatabaseConnection.getConnection();
              PreparedStatement psmt = connection.prepareStatement(query)) {
 
+            // Sets the (?) mark in the query to the value we are searching for
             psmt.setInt(1, toothID);
 
+            // Runs the SELECT and goes through the rows it gives back
             try (ResultSet rs = psmt.executeQuery()) {
+                // Goes through the rows of the ResultSet one by one until there are no more rows
                 while (rs.next()) {
+                    // Changes the database row into an object and adds it to our ArrayList
                     rows.add(new String[]{
                             rs.getString("conditionName"),
                             String.valueOf(rs.getDate("diagnosisDate")),
@@ -44,6 +51,7 @@ public class ToothChartDAO {
 
     // Each row: {treatmentName, treatmentStatus, treatmentDate, treatmentDescription}, newest first
     public ArrayList<String[]> getTreatmentsForTooth(int toothID) throws SQLException {
+        // The SELECT query that retrieves the rows we need from the MySQL database
         String query = "SELECT t.treatmentName, t.treatmentStatus, t.treatmentDate, "
                 + "t.treatmentDescription "
                 + "FROM tooth_receives_treatment trt "
@@ -51,15 +59,21 @@ public class ToothChartDAO {
                 + "WHERE trt.toothID = ? "
                 + "ORDER BY t.treatmentDate DESC, t.treatmentID DESC;";
 
+        // Holds every row we load
         ArrayList<String[]> rows = new ArrayList<>();
 
+        // try-with-resources closes the connection and statement for us, so no finally block is needed
         try (Connection connection = DatabaseConnection.getConnection();
              PreparedStatement psmt = connection.prepareStatement(query)) {
 
+            // Sets the (?) mark in the query to the value we are searching for
             psmt.setInt(1, toothID);
 
+            // Runs the SELECT and goes through the rows it gives back
             try (ResultSet rs = psmt.executeQuery()) {
+                // Goes through the rows of the ResultSet one by one until there are no more rows
                 while (rs.next()) {
+                    // Changes the database row into an object and adds it to our ArrayList
                     rows.add(new String[]{
                             rs.getString("treatmentName"),
                             rs.getString("treatmentStatus"),
@@ -88,7 +102,7 @@ public class ToothChartDAO {
                 : "UPDATE tooth SET toothCondition = ?, notes = ? WHERE toothID = ?;";
 
         try (Connection connection = DatabaseConnection.getConnection()) {
-            connection.setAutoCommit(false);
+            connection.setAutoCommit(false); // starts a transaction: nothing is saved until we commit
 
             try {
                 int diagnosisID = -1;
@@ -101,6 +115,7 @@ public class ToothChartDAO {
                     psmt.setString(4, severity);
                     psmt.setString(5, diagnosisStatus);
                     psmt.setString(6, diagnosisNotes);
+                    // executeUpdate() runs the query that changes the data in the table
                     psmt.executeUpdate();
 
                     try (ResultSet keys = psmt.getGeneratedKeys()) {
@@ -132,11 +147,11 @@ public class ToothChartDAO {
                     psmt.executeUpdate();
                 }
 
-                connection.commit();
+                connection.commit(); // everything worked, so save all the changes
                 return diagnosisID;
 
             } catch (SQLException e) {
-                connection.rollback();
+                connection.rollback(); // something failed, so undo all the changes
                 throw e;
             }
         }
@@ -144,6 +159,7 @@ public class ToothChartDAO {
 
     // Tooth numbers a treatment was done on, for example "14" or "14, 30". Returns "—" if none.
     public String getToothNumbersForTreatment(int treatmentID) throws SQLException {
+        // The SELECT query that retrieves the rows we need from the MySQL database
         String query = "SELECT t.toothNumber "
                 + "FROM tooth_receives_treatment trt "
                 + "JOIN tooth t ON t.toothID = trt.toothID "
@@ -152,12 +168,16 @@ public class ToothChartDAO {
 
         StringBuilder numbers = new StringBuilder();
 
+        // try-with-resources closes the connection and statement for us, so no finally block is needed
         try (Connection connection = DatabaseConnection.getConnection();
              PreparedStatement psmt = connection.prepareStatement(query)) {
 
+            // Sets the (?) mark in the query to the value we are searching for
             psmt.setInt(1, treatmentID);
 
+            // Runs the SELECT and goes through the rows it gives back
             try (ResultSet rs = psmt.executeQuery()) {
+                // Goes through the rows of the ResultSet one by one until there are no more rows
                 while (rs.next()) {
                     if (numbers.length() > 0) {
                         numbers.append(", ");
@@ -171,21 +191,28 @@ public class ToothChartDAO {
 
     // Tooth numbers a diagnosis is linked to
     public ArrayList<Integer> getToothNumbersForDiagnosis(int diagnosisID) throws SQLException {
+        // The SELECT query that retrieves the rows we need from the MySQL database
         String query = "SELECT t.toothNumber "
                 + "FROM diagnosis_affects_tooth dat "
                 + "JOIN tooth t ON t.toothID = dat.toothID "
                 + "WHERE dat.diagnosisID = ? "
                 + "ORDER BY t.toothNumber;";
 
+        // Holds every row we load
         ArrayList<Integer> numbers = new ArrayList<>();
 
+        // try-with-resources closes the connection and statement for us, so no finally block is needed
         try (Connection connection = DatabaseConnection.getConnection();
              PreparedStatement psmt = connection.prepareStatement(query)) {
 
+            // Sets the (?) mark in the query to the value we are searching for
             psmt.setInt(1, diagnosisID);
 
+            // Runs the SELECT and goes through the rows it gives back
             try (ResultSet rs = psmt.executeQuery()) {
+                // Goes through the rows of the ResultSet one by one until there are no more rows
                 while (rs.next()) {
+                    // Changes the database row into an object and adds it to our ArrayList
                     numbers.add(rs.getInt("toothNumber"));
                 }
             }
@@ -195,14 +222,17 @@ public class ToothChartDAO {
 
     // Links a treatment to the tooth it was done on
     public boolean linkTreatmentToTooth(int toothID, int treatmentID) throws SQLException {
+        // Each ? is filled in below, in order
         String query = "INSERT INTO tooth_receives_treatment (toothID, treatmentID) VALUES (?, ?);";
 
+        // try-with-resources closes the connection and statement for us, so no finally block is needed
         try (Connection connection = DatabaseConnection.getConnection();
              PreparedStatement psmt = connection.prepareStatement(query)) {
 
+            // Sets the (?) mark in the query to the value we are searching for
             psmt.setInt(1, toothID);
             psmt.setInt(2, treatmentID);
-            return psmt.executeUpdate() > 0;
+            return psmt.executeUpdate() > 0; // Returns true if at least one row was affected
         }
     }
 }

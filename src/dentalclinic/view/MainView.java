@@ -185,14 +185,18 @@ public class MainView extends Application {
     // The order matters: appointments need the patients, dentists and staff that were loaded first.
     private void loadRepository() {
         try {
+            // Retrieves all actors data from MySQL and store it in an ArrayList
             ArrayList<Patient> patients = new PatientDAO().getAllPatients();
             ArrayList<Dentist> dentists = new DentistDAO().getAllDentists();
             ArrayList<ClinicStaff> staff = new ClinicStaffDAO().getAllStaff();
 
+            // Transfer the retrieved objects from our local ArrayLists into our ClinicRepository
+            // which acts as the systems in memory storage
             repository.loadPatients(patients);
             repository.loadDentists(dentists);
             repository.loadStaff(staff);
 
+            // Transfer the retrieved appointment objects from MySQL in our ClinicRepository
             repository.loadAppointments(
                     new AppointmentDAO().getAllAppointments(patients, dentists, staff));
             repository.loadDentalRecords(new DentalRecordDAO().getAllDentalRecords());

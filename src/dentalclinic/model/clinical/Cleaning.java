@@ -29,7 +29,9 @@ public class Cleaning extends Treatment {
         this.hasNicotineStains = hasNicotineStains;
     }
 
+
     @Override
+    // Returns the cost of cleaning procedure
     public double computeCost() {
 
         double base = 0;
@@ -46,10 +48,11 @@ public class Cleaning extends Treatment {
                 break;
         }
 
-        // Nicotine stains add a fixed fee
+        // If tooth has nicotine stains, add a fixed fee
         if (hasNicotineStains) {
             base += 500.0;
         }
+
         return base;
     }
 

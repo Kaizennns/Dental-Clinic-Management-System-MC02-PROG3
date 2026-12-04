@@ -14,6 +14,8 @@ public class DentalDiagnosis {
     private Severity severity;
     private String notes;
     private DiagnosisStatus diagnosisStatus;
+
+    // A single dental diagnosis can affect multiple teeth and have multiple treatments associated with it
     private ArrayList <Tooth> affectedTeeth = new ArrayList<>();
     private ArrayList<Treatment> resolvingTreatments = new ArrayList<>();
 
@@ -21,59 +23,69 @@ public class DentalDiagnosis {
     public DentalDiagnosis(int dentalDiagnosisID, String conditionName,
                            LocalDate diagnosisDate, Severity severity) {
 
-        if (conditionName == null || conditionName.isBlank()) {
-            throw new IllegalArgumentException("Condition name is required.");
-        }
-        if (diagnosisDate == null) {
-            throw new IllegalArgumentException("Diagnosis date is required.");
-        }
-
-        this.dentalDiagnosisID = dentalDiagnosisID;
-        this.conditionName = conditionName;
-        this.diagnosisDate = diagnosisDate;
-        this.severity = severity;
-        this.notes = "";
-        this.diagnosisStatus = DiagnosisStatus.ACTIVE;
+        this(dentalDiagnosisID, conditionName, diagnosisDate, severity, "");
     }
 
     // Constructor 2: with notes
     public DentalDiagnosis(int dentalDiagnosisID, String conditionName,
-                           LocalDate diagnosisDate, Severity severity, String diagnosisNotes) {
+                           LocalDate diagnosisDate, Severity severity,
+                           String diagnosisNotes) {
+
+        if (dentalDiagnosisID <= 0) {
+            throw new IllegalArgumentException("Diagnosis ID must be greater than zero.");
+        }
 
         if (conditionName == null || conditionName.isBlank()) {
             throw new IllegalArgumentException("Condition name is required.");
         }
+
         if (diagnosisDate == null) {
             throw new IllegalArgumentException("Diagnosis date is required.");
         }
 
+        if (diagnosisDate.isAfter(LocalDate.now())) {
+            throw new IllegalArgumentException("Diagnosis date cannot be in the future.");
+        }
+
+        if (severity == null) {
+            throw new IllegalArgumentException("Severity is required.");
+        }
+
         this.dentalDiagnosisID = dentalDiagnosisID;
-        this.conditionName = conditionName;
+        this.conditionName = conditionName.trim();
         this.diagnosisDate = diagnosisDate;
         this.severity = severity;
-        this.notes = diagnosisNotes;
+        this.notes = diagnosisNotes == null ? "" : diagnosisNotes.trim();
         this.diagnosisStatus = DiagnosisStatus.ACTIVE;
     }
 
+    // Used to associate a specific tooth with a dental diagnosis
     public void addAffectedTooth(Tooth tooth){
         if (tooth == null){
             throw new IllegalArgumentException("Tooth is required.");
         }
 
-        if (affectedTeeth.contains(tooth)){
-            throw new IllegalArgumentException("This tooth is already listed for this diagnosis.");
+        for (Tooth existingTooth : affectedTeeth){
+            if (existingTooth.getToothNumber() == tooth.getToothNumber()){
+                throw new IllegalArgumentException("This tooth is already listed for this diagnosis");
+            }
         }
 
         affectedTeeth.add(tooth);
     }
 
+    // Used to associate a treatment procedure with a dental diagnosis
     public void addTreatment(Treatment treatment) {
         if (treatment == null) {
             throw new IllegalArgumentException("Treatment is required.");
         }
-        if (resolvingTreatments.contains(treatment)) {
-            throw new IllegalArgumentException("This treatment is already linked to this diagnosis.");
+
+        for (Treatment existingTreatment : resolvingTreatments){
+            if (existingTreatment.getTreatmentID() == treatment.getTreatmentID()){
+                throw new IllegalArgumentException("This treatment is already linked with this diagnosis");
+            }
         }
+
         resolvingTreatments.add(treatment);
     }
 
@@ -144,6 +156,6 @@ public class DentalDiagnosis {
     }
 
     public void setDiagnosisNotes(String diagnosisNotes) {
-        this.notes = diagnosisNotes;
+        this.notes = diagnosisNotes == null ? "" : diagnosisNotes.trim();
     }
 }

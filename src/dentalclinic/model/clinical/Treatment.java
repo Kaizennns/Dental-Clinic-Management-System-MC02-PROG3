@@ -123,9 +123,10 @@ public abstract class Treatment implements Billable {
     }
 
     public void setTreatmentDate(LocalDate treatmentDate) {
-        if (treatmentDate == null) {
-            throw new IllegalArgumentException("Treatment date is required.");
+        if (treatmentDate != null && treatmentDate.isAfter(LocalDate.now())) {
+            throw new IllegalArgumentException("Treatment date cannot be in the future.");
         }
+
         this.treatmentDate = treatmentDate;
     }
 

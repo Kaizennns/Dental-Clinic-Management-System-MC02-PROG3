@@ -15,6 +15,8 @@ import java.util.ArrayList;
 
 public class TreatmentDAO {
 
+    // Saves a new treatment as a row in the treatment table
+    // Returns the ID that MySQL generated, or -1 if no ID came back
     public int insert(int recordID, Treatment treatment) throws SQLException {
         if (treatment == null) {
             throw new IllegalArgumentException("Treatment cannot be null.");
@@ -25,6 +27,7 @@ public class TreatmentDAO {
         ResultSet resultSet = null;
         int generatedID = -1;
 
+        // Each ? is filled in below, in order
         String query = "INSERT INTO treatment (" +
                 "recordID, treatmentName, treatmentType, treatmentStatus, treatmentDate, " +
                 "treatmentDescription, cost, notes, " +
@@ -34,8 +37,10 @@ public class TreatmentDAO {
 
         try {
             connection = DatabaseConnection.getConnection();
+            // RETURN_GENERATED_KEYS lets us read the new ID that MySQL creates because of AUTO_INCREMENT
             psmt = connection.prepareStatement(query, Statement.RETURN_GENERATED_KEYS);
 
+            // Inserts the actual values into the (?) marks in our SQL INSERT statement
             psmt.setInt(1, recordID);
             psmt.setString(2, treatment.getTreatmentName());
             psmt.setString(3, treatment.getTypeName());
@@ -55,13 +60,16 @@ public class TreatmentDAO {
             // Parameters 9 to 15 are the columns that belong to one specific treatment type
             bindSubtypeFields(psmt, 9, treatment);
 
+            // executeUpdate() checks if the INSERT was successful
+            // Returns the number of rows affected
             if (psmt.executeUpdate() > 0) {
-                resultSet = psmt.getGeneratedKeys();
-                if (resultSet.next()) {
-                    generatedID = resultSet.getInt(1);
+                resultSet = psmt.getGeneratedKeys(); // Asks MySQL for the auto-generated ID of the row
+                if (resultSet.next()) { // Moves to the first row of that result
+                    generatedID = resultSet.getInt(1); // Reads column 1 which holds the new ID
                 }
             }
         } finally {
+            // Closes our database resources
             if (resultSet != null) {
                 resultSet.close();
             }
@@ -75,21 +83,28 @@ public class TreatmentDAO {
         return generatedID;
     }
 
+    // Loads every treatment that belongs to one dental record, newest first
     public ArrayList<Treatment> getTreatmentsByRecordId(int recordID) throws SQLException {
         Connection connection = null;
         PreparedStatement psmt = null;
         ResultSet resultSet = null;
+        // Holds every row we load
         ArrayList<Treatment> list = new ArrayList<>();
 
+        // The SELECT query that retrieves the rows we need from the MySQL database
         String query = "SELECT * FROM treatment WHERE recordID = ? ORDER BY treatmentDate DESC;";
 
         try {
             connection = DatabaseConnection.getConnection();
             psmt = connection.prepareStatement(query);
+            // Sets the (?) mark in the query to the value we are searching for
             psmt.setInt(1, recordID);
+            // executeQuery() runs the SELECT and gives back the rows it found
             resultSet = psmt.executeQuery();
 
+            // Goes through the rows of the ResultSet one by one until there are no more rows
             while (resultSet.next()) {
+                // The date can be NULL in MySQL, so we check it first before changing it to a LocalDate
                 java.sql.Date dateSql = resultSet.getDate("treatmentDate");
                 LocalDate date = (dateSql != null) ? dateSql.toLocalDate() : LocalDate.now();
 
@@ -115,9 +130,11 @@ public class TreatmentDAO {
                         getNullableInt(resultSet, "extraAnesthesiaCount"),
                         getNullableBoolean(resultSet, "requiresSuturing"));
 
+                // Changes the database row into an object and adds it to our ArrayList
                 list.add(treatment);
             }
         } finally {
+            // Closes our database resources
             if (resultSet != null) {
                 resultSet.close();
             }
@@ -131,6 +148,7 @@ public class TreatmentDAO {
         return list;
     }
 
+    // Changes the details of one treatment. The type-specific columns are filled by the treatment itself
     public boolean update(Treatment treatment) throws SQLException {
         if (treatment == null) {
             throw new IllegalArgumentException("Treatment cannot be null.");
@@ -139,6 +157,7 @@ public class TreatmentDAO {
         Connection connection = null;
         PreparedStatement psmt = null;
 
+        // Each ? is filled in below, in order
         String query = "UPDATE treatment SET " +
                 "treatmentName = ?, treatmentStatus = ?, treatmentDate = ?, " +
                 "treatmentDescription = ?, cost = ?, notes = ?, " +
@@ -150,6 +169,7 @@ public class TreatmentDAO {
             connection = DatabaseConnection.getConnection();
             psmt = connection.prepareStatement(query);
 
+            // Assigns the new values to each (?) mark in our SQL UPDATE query
             psmt.setString(1, treatment.getTreatmentName());
             psmt.setString(2, treatment.getTreatmentStatus() != null
                     ? treatment.getTreatmentStatus().name()
@@ -169,8 +189,9 @@ public class TreatmentDAO {
 
             psmt.setInt(14, treatment.getTreatmentID());
 
-            return psmt.executeUpdate() > 0;
+            return psmt.executeUpdate() > 0; // Returns true if at least one row was affected
         } finally {
+            // Closes our database resources
             if (psmt != null) {
                 psmt.close();
             }
@@ -180,19 +201,23 @@ public class TreatmentDAO {
         }
     }
 
+    // Changes only the status of one treatment (PLANNED, SCHEDULED, COMPLETED, and so on)
     public boolean updateStatus(int treatmentID, TreatmentStatus status) throws SQLException {
         Connection connection = null;
         PreparedStatement psmt = null;
 
+        // Each ? is filled in below, in order
         String query = "UPDATE treatment SET treatmentStatus = ? WHERE treatmentID = ?;";
 
         try {
             connection = DatabaseConnection.getConnection();
             psmt = connection.prepareStatement(query);
+            // Assigns the new values to each (?) mark in our SQL UPDATE query
             psmt.setString(1, status != null ? status.name() : TreatmentStatus.PLANNED.name());
             psmt.setInt(2, treatmentID);
-            return psmt.executeUpdate() > 0;
+            return psmt.executeUpdate() > 0; // Returns true if at least one row was affected
         } finally {
+            // Closes our database resources
             if (psmt != null) {
                 psmt.close();
             }
@@ -202,18 +227,23 @@ public class TreatmentDAO {
         }
     }
 
+    // Deletes one treatment from the treatment table using its ID
+    // Returns true if a row was removed
     public boolean delete(int treatmentID) throws SQLException {
         Connection connection = null;
         PreparedStatement psmt = null;
 
+        // The ? is filled in below with the ID of the row to remove
         String query = "DELETE FROM treatment WHERE treatmentID = ?;";
 
         try {
             connection = DatabaseConnection.getConnection();
             psmt = connection.prepareStatement(query);
+            // Sets the (?) mark in the query to the ID of the row to remove
             psmt.setInt(1, treatmentID);
-            return psmt.executeUpdate() > 0;
+            return psmt.executeUpdate() > 0; // Returns true if at least one row was affected
         } finally {
+            // Closes our database resources
             if (psmt != null) {
                 psmt.close();
             }
@@ -290,11 +320,13 @@ public class TreatmentDAO {
         return treatment;
     }
 
+    // Reads a boolean column but gives back null if the column is NULL in MySQL
     private Boolean getNullableBoolean(ResultSet resultSet, String column) throws SQLException {
         boolean value = resultSet.getBoolean(column);
         return resultSet.wasNull() ? null : value;
     }
 
+    // Reads an int column but gives back null if the column is NULL in MySQL
     private Integer getNullableInt(ResultSet resultSet, String column) throws SQLException {
         int value = resultSet.getInt(column);
         return resultSet.wasNull() ? null : value;

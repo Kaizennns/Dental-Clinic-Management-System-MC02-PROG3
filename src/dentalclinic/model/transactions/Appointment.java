@@ -1,3 +1,4 @@
+
 package dentalclinic.model.transactions;
 
 import dentalclinic.model.actors.ClinicStaff;
@@ -34,12 +35,14 @@ public class Appointment {
             AppointmentStatus appointmentStatus,
             String reasonForVisit,
             String notes) {
+
         validateAppointment(
                 appointmentID,
                 patient,
                 dentist,
                 appointmentDate,
                 appointmentStatus);
+
         validateAppointmentTime(startTime, endTime);
 
         this.appointmentID = appointmentID;
@@ -56,6 +59,7 @@ public class Appointment {
         this.notes = notes;
     }
 
+    // --- GETTERS ---
     public int getAppointmentID() {
         return appointmentID;
     }
@@ -96,6 +100,8 @@ public class Appointment {
         return notes;
     }
 
+
+    // --- SETTERS ---
     public void setAppointmentDate(LocalDate appointmentDate) {
         validateAppointment(
                 appointmentID,
@@ -142,10 +148,10 @@ public class Appointment {
             Dentist dentist,
             LocalDate appointmentDate,
             AppointmentStatus appointmentStatus) {
-        // 0 means "not saved yet": the database assigns the real ID on insert
 
+        // 0 means the appointment has not been saved yet
         if (appointmentID < 0) {
-            throw new IllegalArgumentException("Appointment ID must be positive.");
+            throw new IllegalArgumentException("Appointment ID cannot be negative.");
         }
 
         if (patient == null) {
@@ -166,27 +172,38 @@ public class Appointment {
     }
 
     private void validateAppointmentTime(LocalTime startTime, LocalTime endTime) {
+
         if (startTime == null || endTime == null) {
             throw new IllegalArgumentException("Start time and end time are required.");
         }
+
         if (!endTime.isAfter(startTime)) {
             throw new IllegalArgumentException("End time must be later than start time.");
         }
     }
 
-    // To check if a proposed appointment time overlaps with this appointment
+
+    // Checks whether a proposed appointment overlaps with this appointment.
+    // Cancelled appointments are ignored because they no longer occupy a time slot.
     public boolean overlapsWith(LocalDate targetDate, LocalTime proposedStart, LocalTime proposedEnd) {
-        // Ignore cancelled bookings (they free up the slot) and guard against incomplete input arguments
-        if (this.appointmentStatus == AppointmentStatus.CANCELLED || targetDate == null || proposedStart == null || proposedEnd == null) {
+        // Ignore cancelled appointments and incomplete input arguments.
+        if (this.appointmentStatus == AppointmentStatus.CANCELLED
+                || targetDate == null
+                || proposedStart == null
+                || proposedEnd == null) {
             return false;
         }
 
-        // Bookings on different calendar dates cannot collide
+        if (!proposedEnd.isAfter(proposedStart)) {
+            throw new IllegalArgumentException("End time must be later than start time.");
+        }
+
+        // Appointments on different dates cannot overlap.
         if (!this.appointmentDate.equals(targetDate)) {
             return false;
         }
 
-        return proposedStart.isBefore(this.endTime) && proposedEnd.isAfter(this.startTime);
+        return proposedStart.isBefore(this.endTime)
+                && proposedEnd.isAfter(this.startTime);
     }
 }
-

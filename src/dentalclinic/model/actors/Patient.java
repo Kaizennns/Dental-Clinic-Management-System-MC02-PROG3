@@ -48,10 +48,12 @@ public class Patient extends Person implements Discountable {
         super(personID, firstName, middleName, lastName, contactNumber, email,
                 dateOfBirth, sex);
 
+        // Date of Birth is required
         if (dateOfBirth == null) {
             throw new IllegalArgumentException("Date of birth is required for a patient.");
         }
 
+        // Sets the patients additional information
         setAddress(address);
         setCity(city);
         setProvince(province);
@@ -64,36 +66,40 @@ public class Patient extends Person implements Discountable {
         // Load the patient's actual discount rate
         setDiscountRate(discountRate);
 
+        // Creates the patient's MedicalHistory object
         this.medicalHistory = new MedicalHistory(
                 medicalHistoryID, familyMedicalHistory, isSmoking,
                 isDrinkingAlcohol, isPregnant, isNursing, isTakingBirthControl,
                 additionalNotes
         );
 
+        // Initializes the patient's teeth then populates it with the initial tooth objects
         this.teeth = new ArrayList<>();
         populateTeeth();
     }
 
+    // Initializes the patient's set of 32 teeth by creating a tooth object for each tooth number with its corresponding tooth type
     private void populateTeeth() {
         for (int number = 1; number <= 32; number++) {
             teeth.add(new Tooth(0, number, toothTypeFor(number)));
         }
     }
 
-    private ToothType toothTypeFor(int number) {
-        if (number < 1 || number > 32) {
+    // Used to identify the tooth type of a tooth using its tooth number
+    private ToothType toothTypeFor(int toothNumber) {
+        if (toothNumber < 1 || toothNumber > 32) {
             throw new IllegalArgumentException("Tooth number must be between 1 and 32");
         }
 
         int position;
-        if (number <= 8) {
-            position = 9 - number;
-        } else if (number <= 16) {
-            position = number - 8;
-        } else if (number <= 24) {
-            position = 25 - number;
+        if (toothNumber <= 8) {
+            position = 9 - toothNumber;
+        } else if (toothNumber <= 16) {
+            position = toothNumber - 8;
+        } else if (toothNumber <= 24) {
+            position = 25 - toothNumber;
         } else {
-            position = number - 24;
+            position = toothNumber - 24;
         }
 
         if (position == 1 || position == 2) {
@@ -162,26 +168,26 @@ public class Patient extends Person implements Discountable {
         return new ArrayList<>(teeth); // returns a copy and not the original
     }
 
-    // SETTERS (validated)
+    // SETTERS (with validation)
 
     public void setAddress(String address) {
-        this.address = optionalText(address);
+        this.address = cleanOptionalText(address);
     }
 
     public void setOccupation(String occupation) {
-        this.occupation = optionalText(occupation);
+        this.occupation = cleanOptionalText(occupation);
     }
 
     public void setCity(String city) {
-        this.city = optionalText(city);
+        this.city = cleanOptionalText(city);
     }
 
     public void setProvince(String province) {
-        this.province = optionalText(province);
+        this.province = cleanOptionalText(province);
     }
 
     public void setZipCode(String zipCode) {
-        String cleanedZipCode = optionalText(zipCode);
+        String cleanedZipCode = cleanOptionalText(zipCode);
         if (!cleanedZipCode.isEmpty() && !cleanedZipCode.matches("^[0-9]{3,10}$")) {
             throw new IllegalArgumentException("Zip code must contain digits only.");
         }
@@ -189,7 +195,7 @@ public class Patient extends Person implements Discountable {
     }
 
     public void setBloodType(String bloodType) {
-        String cleanedBloodType = optionalText(bloodType).toUpperCase();
+        String cleanedBloodType = cleanOptionalText(bloodType).toUpperCase();
         if (!cleanedBloodType.isEmpty() && !cleanedBloodType.matches("^(A|B|AB|O)[+-]$")) {
             throw new IllegalArgumentException("Blood type must be A, B, AB or O followed by + or -.");
         }
@@ -197,11 +203,11 @@ public class Patient extends Person implements Discountable {
     }
 
     public void setEmergencyContactName(String emergencyContactName) {
-        this.emergencyContactName = optionalText(emergencyContactName);
+        this.emergencyContactName = cleanOptionalText(emergencyContactName);
     }
 
     public void setEmergencyContactNumber(String emergencyContactNumber) {
-        this.emergencyContactNumber = optionalPhone(emergencyContactNumber, "Emergency contact number");
+        this.emergencyContactNumber = cleanPhoneNumber(emergencyContactNumber, "Emergency contact number");
     }
 
     public void setDiscountRate(double discountRate) {
@@ -233,6 +239,15 @@ public class Patient extends Person implements Discountable {
 
     @Override
     public double calculateDiscount(double subtotal, double discountPercentage) {
+
+        if (!Double.isFinite(subtotal) || subtotal < 0){
+            throw new IllegalArgumentException("Invalid subtotal");
+        }
+
+        if (!Double.isFinite(discountPercentage) || discountPercentage < 0 || discountPercentage > 100){
+            throw new IllegalArgumentException("Discount percentage must be between 0 and 100.");
+        }
+
         return subtotal * (discountPercentage / 100);
     }
 

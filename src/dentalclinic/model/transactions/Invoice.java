@@ -74,8 +74,13 @@ public class Invoice extends Transaction implements Discountable, Billable {
         return "Invoice #" + getTransactionID();
     }
 
-    // Amount still owed, given how much has already been paid
+    // Amount still owed given how much has already been paid
     public double computeBalance(double totalPaid) {
+
+        if (!Double.isFinite(totalPaid) || totalPaid < 0) {
+            throw new IllegalArgumentException("Total paid must be a valid non-negative amount.");
+        }
+
         return Math.max(0, totalAmount - totalPaid);
     }
 
@@ -161,15 +166,6 @@ public class Invoice extends Transaction implements Discountable, Billable {
     }
 
     public void setDueDate(LocalDate dueDate) {
-
-        validateInvoice(
-                patient,
-                dentalRecord,
-                subtotal,
-                discountPercentage,
-                invoiceStatus,
-                dueDate);
-
         this.dueDate = dueDate;
     }
 
@@ -178,8 +174,7 @@ public class Invoice extends Transaction implements Discountable, Billable {
             DentalRecord dentalRecord,
             double subtotal,
             double discountPercentage,
-            InvoiceStatus invoiceStatus,
-            LocalDate dueDate) {
+            InvoiceStatus invoiceStatus) {
 
         if (patient == null) {
             throw new IllegalArgumentException("Patient cannot be null.");

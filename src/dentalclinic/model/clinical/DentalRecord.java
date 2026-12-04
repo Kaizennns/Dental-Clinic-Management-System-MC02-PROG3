@@ -18,6 +18,8 @@ public class DentalRecord {
     private String clinicalNotes;
     private Patient patient;
     private Dentist dentist;
+
+    // A Dental Record can have multiple diagnoses and treatments
     private ArrayList<DentalDiagnosis> dentalDiagnoses;
     private ArrayList<Treatment> treatments;
 
@@ -53,8 +55,12 @@ public class DentalRecord {
             throw new IllegalArgumentException("Diagnosis is required");
         }
 
-        if (dentalDiagnoses.contains(diagnosis)) {
-            throw new IllegalArgumentException("This diagnosis is already in the record");
+        // Loops through ArrayList of Dental Diagnosis and checks if the parameter dental diagnosis
+        // already exists in the ArrayList to avoid duplicates
+        for (DentalDiagnosis existingDiagnosis : dentalDiagnoses){
+            if (existingDiagnosis.getDiagnosisID() == diagnosis.getDiagnosisID()){
+                throw new IllegalArgumentException("This diagnosis is already in the record");
+            }
         }
 
         dentalDiagnoses.add(diagnosis);
@@ -65,8 +71,12 @@ public class DentalRecord {
             throw new IllegalArgumentException("Treatment is required");
         }
 
-        if (treatments.contains(treatment)) {
-            throw new IllegalArgumentException("This treatment is already in the record");
+        // Loops through ArrayList of Treatment objects and checks if the parameter treatment
+        // already exists in the ArrayList to avoid duplicates
+        for (Treatment existingTreatment : treatments){
+            if (existingTreatment.getTreatmentID() == treatment.getTreatmentID()){
+                throw new IllegalArgumentException("This treatment is already in the record");
+            }
         }
 
         treatments.add(treatment);
@@ -107,8 +117,7 @@ public class DentalRecord {
         return breakdown;
     }
 
-    // Checks if there is at least one treatment that is not cancelled
-    // determines whether the dental record has treatments that can potentially be included in an invoice
+    // Determines whether the dental record has treatments that can potentially be included in an invoice
     public boolean hasBillableTreatments() {
         for (Treatment treatment : treatments) {
             if (treatment.getTreatmentStatus() != TreatmentStatus.CANCELLED) {
@@ -159,11 +168,15 @@ public class DentalRecord {
     // ---- SETTERS ----
 
     public void setRecordDate(LocalDate recordDate) {
+        if (recordDate != null && recordDate.isAfter(LocalDate.now())){
+            throw new IllegalArgumentException("Record date cannot be in the future");
+        }
+
         this.recordDate = recordDate;
     }
 
     public void setBloodPressure(String bloodPressure) {
-        this.bloodPressure = bloodPressure;
+        this.bloodPressure = bloodPressure == null ? "" : bloodPressure.trim();
     }
 
     public void setVisitType(VisitType visitType) {
@@ -176,7 +189,7 @@ public class DentalRecord {
     }
 
     public void setClinicalNotes(String clinicalNotes) {
-        this.clinicalNotes = clinicalNotes;
+        this.clinicalNotes = clinicalNotes == null ? "" : clinicalNotes.trim();
     }
 
     public void setDentist(Dentist dentist) {

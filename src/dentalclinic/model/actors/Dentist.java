@@ -44,11 +44,11 @@ public class Dentist extends Person {
     // SETTERS
 
     public void setLicenseNumber(String licenseNumber) {
-        this.licenseNumber = requireText(licenseNumber, "License number");
+        this.licenseNumber = cleanRequiredText(licenseNumber, "License number");
     }
 
     public void setSpecialization(String specialization) {
-        this.specialization = optionalText(specialization);
+        this.specialization = cleanOptionalText(specialization);
     }
 
     @Override
@@ -62,8 +62,8 @@ public class Dentist extends Person {
                 + (specialization.isEmpty() ? "" : " | " + specialization);
     }
 
-    // Checks whether this dentist is available on the given date and time slot.
-    // 'appointmentToIgnore' excludes the appointment currently being edited (null when creating a new one).
+    // Checks whether this dentist is available on the given date and time slot
+    // 'appointmentToIgnore' excludes the appointment currently being edited (null when creating a new one)
     public boolean isAvailable(LocalDate targetDate, LocalTime proposedStartTime, LocalTime proposedEndTime,
                                ArrayList<Appointment> allAppointments, Appointment appointmentToIgnore) {
 
@@ -71,17 +71,17 @@ public class Dentist extends Person {
             return true;
         }
 
-        for (Appointment existingAppointment : allAppointments) {
+        for (Appointment appointment : allAppointments) {
             // Skip if its cancelled or if it is appointmentToIgnore
-            if (existingAppointment == appointmentToIgnore
-                    || existingAppointment.getAppointmentStatus() == AppointmentStatus.CANCELLED) {
+            if (appointment == appointmentToIgnore
+                    || appointment.getAppointmentStatus() == AppointmentStatus.CANCELLED) {
                 continue;
             }
-            // If it belongs to this dentist and is on targetDate, check if the time ranges overlap.
-            if (existingAppointment.getDentist().getPersonID() == this.getPersonID()
-                    && existingAppointment.getAppointmentDate().equals(targetDate)
-                    && proposedStartTime.isBefore(existingAppointment.getEndTime())
-                    && existingAppointment.getStartTime().isBefore(proposedEndTime)) {
+            // If it belongs to this dentist and is on targetDate, check if the time ranges overlap
+            if (appointment.getDentist().getPersonID() == this.getPersonID()
+                    && appointment.getAppointmentDate().equals(targetDate)
+                    && proposedStartTime.isBefore(appointment.getEndTime())
+                    && appointment.getStartTime().isBefore(proposedEndTime)) {
                 return false; // Overlaps with an active appointment
             }
         }

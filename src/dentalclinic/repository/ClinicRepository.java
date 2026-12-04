@@ -17,11 +17,9 @@ import java.time.LocalDate;
 import java.time.LocalTime;
 import java.util.ArrayList;
 
-// Keeps every object of the clinic in memory while the program runs.
-// The DAOs fill it at startup, and the controllers add and remove objects after each database change.
-//
-// Referential integrity: an object that other objects point to cannot be removed.
-// The remove methods throw an IllegalStateException with a message the user can read.
+// Keeps every object of the clinic in memory while the program runs
+// The DAOs fill it at startup, and the controllers add and remove objects after each database change
+// Referential integrity: an object that other objects point to cannot be removed
 public class ClinicRepository {
 
     private final ArrayList<Patient> patients = new ArrayList<>();
@@ -35,8 +33,9 @@ public class ClinicRepository {
     // every invoice and payment together, so reports can work on the parent type
     private final ArrayList<Transaction> transactions = new ArrayList<>();
 
-    // ================= PATIENTS =================
+    // --- PATIENTS ---
 
+    // Used to add a patient to the repository
     public void addPatient(Patient patient) {
         if (patient == null) {
             throw new IllegalArgumentException("Patient cannot be null.");
@@ -47,19 +46,22 @@ public class ClinicRepository {
         patients.add(patient);
     }
 
+    // Used to remove a patient from the repository but makes sure that no records are associated with it before deletion
     public void removePatient(Patient patient) {
-        int links = countLinks(patient);
-        if (links > 0) {
+        int links = countLinks(patient); // Counts how many records, appointments, and invoices are associated with the patient
+        if (links > 0) { // If there are still records associated with the patient, don't delete the object
             throw new IllegalStateException("This patient cannot be deleted because " + links
                     + " appointment, record or invoice entries still use it.");
         }
         patients.remove(patient);
     }
 
+    // Retrieves our ArrayList of Patient objects
     public ArrayList<Patient> getPatients() {
         return new ArrayList<>(patients);
     }
 
+    // Looks for a patient based on its patientID
     public Patient findPatientById(int patientID) {
         for (Patient patient : patients) {
             if (patient.getPersonID() == patientID) {
@@ -69,6 +71,7 @@ public class ClinicRepository {
         return null;
     }
 
+    // Returns an ArrayList of patient objects that matches the keyword
     public ArrayList<Patient> searchPatients(String keyword) {
         ArrayList<Patient> results = new ArrayList<>();
         for (Patient patient : patients) {
@@ -83,20 +86,23 @@ public class ClinicRepository {
         return patients.size();
     }
 
-    // ================= DENTISTS =================
+    // --- DENTISTS ---
 
+    // Adds a patient to our repository
     public void addDentist(Dentist dentist) {
         if (dentist == null) {
             throw new IllegalArgumentException("Dentist cannot be null.");
         }
+        // Throw an error if Dentist already exists in the system
         if (findDentistById(dentist.getPersonID()) != null) {
-            throw new IllegalArgumentException("A dentist with ID " + dentist.getPersonID() + " already exists.");
+            throw new IllegalArgumentException("A dentist with ID " + dentist.getPersonID() + " already exists in the system");
         }
         dentists.add(dentist);
     }
 
+    // Used to remove a dentist from the system as long as no records are associated with it
     public void removeDentist(Dentist dentist) {
-        int links = countLinks(dentist);
+        int links = countLinks(dentist); // Returns the number of records associated with it
         if (links > 0) {
             throw new IllegalStateException("This dentist cannot be deleted because " + links
                     + " appointment or record entries still use it.");
@@ -104,10 +110,12 @@ public class ClinicRepository {
         dentists.remove(dentist);
     }
 
+    // Retrieves our ArrayList of Dentist objects in the system
     public ArrayList<Dentist> getDentists() {
         return new ArrayList<>(dentists);
     }
 
+    // Retrieves the Dentist object based on its DentistID
     public Dentist findDentistById(int dentistID) {
         for (Dentist dentist : dentists) {
             if (dentist.getPersonID() == dentistID) {
@@ -117,6 +125,7 @@ public class ClinicRepository {
         return null;
     }
 
+    // Returns an ArrayList of dentist objects that matches the keyword
     public ArrayList<Dentist> searchDentists(String keyword) {
         ArrayList<Dentist> results = new ArrayList<>();
         for (Dentist dentist : dentists) {
@@ -127,11 +136,12 @@ public class ClinicRepository {
         return results;
     }
 
+    // Returns the number of dentists in the system
     public int countDentists() {
         return dentists.size();
     }
 
-    // ================= CLINIC STAFF =================
+    // --- CLINIC STAFF ---
 
     public void addStaff(ClinicStaff member) {
         if (member == null) {
@@ -143,6 +153,7 @@ public class ClinicRepository {
         staff.add(member);
     }
 
+    // Used to remove a clinic staff as long as no records are associated with it anymore
     public void removeStaff(ClinicStaff member) {
         int links = countLinks(member);
         if (links > 0) {
@@ -152,10 +163,12 @@ public class ClinicRepository {
         staff.remove(member);
     }
 
+    // Retrieves our ArrayList of Clinic staff objects in the system
     public ArrayList<ClinicStaff> getStaff() {
         return new ArrayList<>(staff);
     }
 
+    // Retrieves a Clinic staff object based on its ClinicStaffID
     public ClinicStaff findStaffById(int staffID) {
         for (ClinicStaff member : staff) {
             if (member.getPersonID() == staffID) {
@@ -165,6 +178,7 @@ public class ClinicRepository {
         return null;
     }
 
+    // Returns an ArrayList of clinic staff objects that matches the keyword
     public ArrayList<ClinicStaff> searchStaff(String keyword) {
         ArrayList<ClinicStaff> results = new ArrayList<>();
         for (ClinicStaff member : staff) {
@@ -242,7 +256,7 @@ public class ClinicRepository {
 
     // Business rule: a dentist cannot have two active appointments at the same time.
     // The check itself is in Dentist.isAvailable. Pass the appointment being edited
-    // as appointmentToIgnore (null when creating a new one).
+    // as appointmentToIgnore (null when creating a new one)
     public boolean isDentistAvailable(Dentist dentist, LocalDate date, LocalTime start, LocalTime end,
                                       Appointment appointmentToIgnore) {
         return dentist.isAvailable(date, start, end, appointments, appointmentToIgnore);
@@ -401,18 +415,19 @@ public class ClinicRepository {
         return new ArrayList<>(transactions);
     }
 
-    // ================= REFERENTIAL INTEGRITY =================
-    // countLinks tells how many other objects point to the given one.
-    // The controller can call it first to show a warning, and the remove methods check it too.
+    // --- REFERENTIAL INTEGRITY ---
+    // countLinks tells how many other objects point to the given one
 
+    // Counts the number of records associated with the provided patient parameter object
     public int countLinks(Patient patient) {
         return findAppointments(patient).size()
                 + findRecordsByPatient(patient).size()
                 + countInvoicesOfPatient(patient);
     }
 
+    // Counts the number of records (Appointment and DentalRecords) associated with the provided dentist parameter object
     public int countLinks(Dentist dentist) {
-        int count = findAppointments(dentist).size();
+        int count = findAppointments(dentist).size(); // Returns the number of appointment associated with a dentist
         for (DentalRecord record : dentalRecords) {
             if (record.getDentist().getPersonID() == dentist.getPersonID()) {
                 count++;
@@ -421,12 +436,12 @@ public class ClinicRepository {
         return count;
     }
 
-    public int countLinks(ClinicStaff member) {
+    // Counts the number of records associated with the provided clinic staff parameter object
+    public int countLinks(ClinicStaff clinicstaff) {
         int count = 0;
         for (Appointment appointment : appointments) {
             // the staff member of an appointment is optional
-            if (appointment.getStaff() != null
-                    && appointment.getStaff().getPersonID() == member.getPersonID()) {
+            if (appointment.getStaff() != null && appointment.getStaff().getPersonID() == clinicstaff.getPersonID()) {
                 count++;
             }
         }
@@ -575,12 +590,12 @@ public class ClinicRepository {
     // It takes the parent type Person, so the same code works for patients, dentists and staff.
     // Checks if a person fits what the user typed in the search box
     private boolean matches(Person person, String keyword) {
-        if (keyword == null || keyword.isBlank()) {
+        if (keyword == null || keyword.isBlank()) { // Return true if the user hasn't entered a search keyword, hence, show everyone
             return true;
         }
         String key = keyword.trim().toLowerCase();
-        return person.getFullName().toLowerCase().contains(key)
-                || person.getEmail().toLowerCase().contains(key)
+
+        return person.getFullName().toLowerCase().contains(key) || person.getEmail().toLowerCase().contains(key)
                 || person.getContactNumber().toLowerCase().contains(key);
     }
 }

@@ -4,8 +4,6 @@ import dentalclinic.view.UiStyle;
 import javafx.scene.control.*;
 import javafx.scene.layout.GridPane;
 
-import java.math.BigDecimal;
-import java.math.RoundingMode;
 import java.time.LocalDate;
 
 public class InvoiceDialog extends Dialog<ButtonType> {
@@ -13,6 +11,7 @@ public class InvoiceDialog extends Dialog<ButtonType> {
     private ButtonType saveBtnType;
     private ComboBox<String> patientBox;
     private ComboBox<String> recordBox;
+    private TextArea breakdownArea;
     private DatePicker invoiceDatePicker;
     private DatePicker dueDatePicker;
     private TextField subtotalField;
@@ -41,70 +40,115 @@ public class InvoiceDialog extends Dialog<ButtonType> {
         recordBox.setPromptText("Select dental record");
         recordBox.setMaxWidth(Double.MAX_VALUE);
 
+        // Shows the treatments of the selected record and their costs
+        breakdownArea = new TextArea();
+        breakdownArea.setEditable(false);
+        breakdownArea.setPrefRowCount(5);
+        breakdownArea.setPromptText("Select a dental record to see its treatments");
+
         invoiceDatePicker = new DatePicker(LocalDate.now());
         invoiceDatePicker.setMaxWidth(Double.MAX_VALUE);
+
+        // Due date is a week after the invoice date by default
         dueDatePicker = new DatePicker(LocalDate.now().plusDays(7));
         dueDatePicker.setMaxWidth(Double.MAX_VALUE);
 
+        // The subtotal comes from the record's treatments, so it can't be typed
         subtotalField = new TextField("0.00");
+        subtotalField.setEditable(false);
+        subtotalField.setFocusTraversable(false);
+        subtotalField.setStyle("-fx-opacity: 0.7;");
+
+        // Starts as the patient's discount but the staff can still change it
         discountAmountField = new TextField("0.00");
 
-        // Total is always subtotal minus discount, so it can't be typed in
+        // The total is subtotal minus discount, so it can't be typed either
         totalAmountField = new TextField("0.00");
         totalAmountField.setEditable(false);
         totalAmountField.setFocusTraversable(false);
         totalAmountField.setStyle("-fx-opacity: 0.7;");
 
+        // Recompute the total whenever the subtotal or discount changes
         subtotalField.textProperty().addListener((obs, oldText, newText) -> updateTotal());
         discountAmountField.textProperty().addListener((obs, oldText, newText) -> updateTotal());
 
+        // Same choices the controller can handle (Cancelled is not offered here)
         invoiceStatusBox = new ComboBox<>();
-        invoiceStatusBox.getItems().addAll("Unpaid", "Partially Paid", "Paid", "Overdue");
+        invoiceStatusBox.getItems().addAll("Unpaid", "Partially Paid", "Paid");
         invoiceStatusBox.setValue("Unpaid");
         invoiceStatusBox.setMaxWidth(Double.MAX_VALUE);
 
         UiStyle.addRow(grid, 0, "Patient *:", patientBox);
         UiStyle.addRow(grid, 1, "Dental Record *:", recordBox);
-        UiStyle.addRow(grid, 2, "Invoice Date *:", invoiceDatePicker);
-        UiStyle.addRow(grid, 3, "Due Date *:", dueDatePicker);
-        UiStyle.addRow(grid, 4, "Subtotal (₱) *:", subtotalField);
-        UiStyle.addRow(grid, 5, "Discount Amount (₱):", discountAmountField);
-        UiStyle.addRow(grid, 6, "Total Amount (₱):", totalAmountField);
-        UiStyle.addRow(grid, 7, "Invoice Status *:", invoiceStatusBox);
+        UiStyle.addRow(grid, 2, "Breakdown:", breakdownArea);
+        UiStyle.addRow(grid, 3, "Invoice Date *:", invoiceDatePicker);
+        UiStyle.addRow(grid, 4, "Due Date *:", dueDatePicker);
+        UiStyle.addRow(grid, 5, "Subtotal (₱):", subtotalField);
+        UiStyle.addRow(grid, 6, "Discount Amount (₱):", discountAmountField);
+        UiStyle.addRow(grid, 7, "Total Amount (₱):", totalAmountField);
+        UiStyle.addRow(grid, 8, "Invoice Status *:", invoiceStatusBox);
 
         getDialogPane().setContent(grid);
         UiStyle.styleDialog(this, saveBtnType);
     }
 
+    // Total = subtotal - discount, and it never goes below zero
     private void updateTotal() {
-        BigDecimal total = getSubtotal().subtract(getDiscount()).max(BigDecimal.ZERO);
-        totalAmountField.setText(total.setScale(2, RoundingMode.HALF_UP).toPlainString());
+        double total = getSubtotal() - getDiscount();
+
+        if (total < 0) {
+            total = 0;
+        }
+
+        totalAmountField.setText(String.format("%.2f", total));
     }
 
-    // Anything that isn't a valid non-negative number counts as zero
-    private BigDecimal parseMoney(String text) {
+    // Turns the text of a field into a number.
+    // If it isn't a valid number (or it is negative) we just use 0.
+    private double readAmount(String text) {
         try {
-            return new BigDecimal(text.trim()).max(BigDecimal.ZERO);
+            double amount = Double.parseDouble(text.trim());
+
+            if (amount < 0) {
+                return 0;
+            }
+            return amount;
+
         } catch (NumberFormatException e) {
-            return BigDecimal.ZERO;
+            return 0;
         }
     }
 
-    public BigDecimal getSubtotal() {
-        return parseMoney(subtotalField.getText());
+    // The controller calls these two after a dental record is picked
+    public void setSubtotal(double subtotal) {
+        subtotalField.setText(String.format("%.2f", subtotal));
     }
 
-    public BigDecimal getDiscount() {
-        return parseMoney(discountAmountField.getText());
+    public void setDiscount(double discount) {
+        discountAmountField.setText(String.format("%.2f", discount));
     }
 
-    public BigDecimal getTotalAmount() {
-        return parseMoney(totalAmountField.getText());
+    public void setBreakdown(String text) {
+        breakdownArea.setText(text);
     }
 
-    // The controller can use this to block saving a discount bigger than the subtotal
-    public boolean isDiscountValid() {
-        return getDiscount().compareTo(getSubtotal()) <= 0;
+    // Puts everything back to zero when no record is selected
+    public void clearBilling() {
+        setSubtotal(0);
+        setDiscount(0);
+        setBreakdown("");
+    }
+
+    public double getSubtotal() {
+        return readAmount(subtotalField.getText());
+    }
+
+    public double getDiscount() {
+        return readAmount(discountAmountField.getText());
+    }
+
+    public double getTotalAmount() {
+        return readAmount(totalAmountField.getText());
     }
 
     public ButtonType getSaveBtnType() {

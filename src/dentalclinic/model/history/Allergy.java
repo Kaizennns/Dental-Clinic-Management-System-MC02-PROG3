@@ -58,7 +58,7 @@ public class Allergy {
         if (allergen == null || allergen.isBlank()) {
             throw new IllegalArgumentException("Allergen is required.");
         }
-        this.allergen = allergen;
+        this.allergen = allergen.trim();
     }
 
     public void setSeverity(Severity severity) {
@@ -69,11 +69,19 @@ public class Allergy {
     }
 
     public void setReaction(String reaction) {
-        this.reaction = reaction;
+        if (reaction == null){
+            this.reaction = "";
+        } else {
+            this.reaction = reaction.trim();
+        }
     }
 
     public void setNotes(String notes) {
-        this.notes = notes;
+        if (notes == null){
+            this.notes = "";
+        } else {
+            this.notes = notes.trim();
+        }
     }
 
     @Override

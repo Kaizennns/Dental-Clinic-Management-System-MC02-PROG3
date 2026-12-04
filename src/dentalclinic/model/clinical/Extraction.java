@@ -29,8 +29,13 @@ public class Extraction extends Treatment {
         if (extractionCategory == null) {
             throw new IllegalArgumentException("Extraction category is required.");
         }
+
+        if (extraAnesthesiaCount < 0) {
+            throw new IllegalArgumentException("Extra anesthesia count cannot be negative.");
+        }
+
         this.extractionCategory = extractionCategory;
-        this.extraAnesthesiaCount = Math.max(0, extraAnesthesiaCount);
+        this.extraAnesthesiaCount = extraAnesthesiaCount;
         this.requiresSuturing = requiresSuturing;
     }
 
@@ -39,6 +44,12 @@ public class Extraction extends Treatment {
         if (targetTooth == null) {
             throw new IllegalArgumentException("Target tooth is required for extraction.");
         }
+
+        // Check if a tooth is already extracted
+        if (targetTooth.getToothCondition() == ToothCondition.MISSING){
+            throw new IllegalArgumentException("This tooth has already been extracted.");
+        }
+
         targetTooth.setToothCondition(ToothCondition.MISSING);
         setTreatmentStatus(TreatmentStatus.COMPLETED);
     }
@@ -63,10 +74,13 @@ public class Extraction extends Treatment {
             case COMPLICATED_WITH_BONE_REDUCTION:
                 base = 2500.0;
                 break;
+            default:
+                throw new IllegalArgumentException("Unknown extraction category");
         }
 
         // Each extra anesthesia costs 200, and suturing costs 500
         double total = base + (extraAnesthesiaCount * 200.0);
+
         if (requiresSuturing) {
             total += 500.0;
         }
@@ -93,7 +107,7 @@ public class Extraction extends Treatment {
         return extractionCategory;
     }
 
-    public boolean isRequiresSuturing() {
+    public boolean isSuturingRequired() {
         return requiresSuturing;
     }
 

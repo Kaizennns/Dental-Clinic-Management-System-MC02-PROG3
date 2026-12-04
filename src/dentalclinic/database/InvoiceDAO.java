@@ -13,12 +13,15 @@ import java.util.ArrayList;
 
 public class InvoiceDAO {
 
+    // Saves a new invoice as a row in the invoice table
+    // Returns the ID that MySQL generated, or -1 if no ID came back
     public int insert(Invoice invoice) throws SQLException {
         Connection connection = null;
         PreparedStatement psmt = null;
         ResultSet resultSet = null;
         int generatedID = -1;
 
+        // Each ? is filled in below, in order
         String query = "INSERT INTO invoice (" +
                 "patientID, recordID, invoiceDate, subtotal, discountPercentage, " +
                 "discountAmount, totalAmount, invoiceStatus, dueDate" +
@@ -26,8 +29,10 @@ public class InvoiceDAO {
 
         try {
             connection = DatabaseConnection.getConnection();
+            // RETURN_GENERATED_KEYS lets us read the new ID that MySQL creates because of AUTO_INCREMENT
             psmt = connection.prepareStatement(query, Statement.RETURN_GENERATED_KEYS);
 
+            // Inserts the actual values into the (?) marks in our SQL INSERT statement
             psmt.setInt(1, invoice.getPatient().getPersonID());
             psmt.setInt(2, invoice.getDentalRecord().getRecordID());
 
@@ -45,16 +50,19 @@ public class InvoiceDAO {
             if (invoice.getDueDate() != null) {
                 psmt.setDate(9, java.sql.Date.valueOf(invoice.getDueDate()));
             } else {
-                psmt.setNull(9, java.sql.Types.DATE);
+                psmt.setNull(9, java.sql.Types.DATE); // no value, so MySQL stores NULL
             }
 
+            // executeUpdate() checks if the INSERT was successful
+            // Returns the number of rows affected
             if (psmt.executeUpdate() > 0) {
-                resultSet = psmt.getGeneratedKeys();
-                if (resultSet.next()) {
-                    generatedID = resultSet.getInt(1);
+                resultSet = psmt.getGeneratedKeys(); // Asks MySQL for the auto-generated ID of the row
+                if (resultSet.next()) { // Moves to the first row of that result
+                    generatedID = resultSet.getInt(1); // Reads column 1 which holds the new ID
                 }
             }
         } finally {
+            // Closes our database resources
             if (resultSet != null) resultSet.close();
             if (psmt != null) psmt.close();
             if (connection != null) connection.close();
@@ -62,12 +70,16 @@ public class InvoiceDAO {
         return generatedID;
     }
 
+    // Loads every invoice together with its patient, dental record and dentist (joined from their tables)
+    // and returns them as an ArrayList of Invoice objects, newest first
     public ArrayList<Invoice> getAllInvoices() throws SQLException {
         Connection connection = null;
         PreparedStatement psmt = null;
         ResultSet resultSet = null;
+        // Holds every row we load
         ArrayList<Invoice> list = new ArrayList<>();
 
+        // The SELECT query that retrieves the rows we need from the MySQL database
         String query = "SELECT i.*, " +
                 "p.first_name AS p_first, p.middle_name AS p_mid, p.last_name AS p_last, " +
                 "p.sex AS p_sex, p.contact_number AS p_contact, p.email AS p_email, " +
@@ -88,10 +100,13 @@ public class InvoiceDAO {
         try {
             connection = DatabaseConnection.getConnection();
             psmt = connection.prepareStatement(query);
+            // executeQuery() runs the SELECT and gives back the rows it found
             resultSet = psmt.executeQuery();
 
+            // Goes through the rows of the ResultSet one by one until there are no more rows
             while (resultSet.next()) {
                 java.sql.Date pDobSql = resultSet.getDate("p_dob");
+                // Builds the Patient object from the columns of the current row
                 Patient patient = new Patient(
                         resultSet.getInt("patientID"),
                         resultSet.getString("p_first"),
@@ -112,6 +127,7 @@ public class InvoiceDAO {
                 );
 
                 java.sql.Date dDobSql = resultSet.getDate("d_dob");
+                // Builds the Dentist object from the columns of the current row
                 Dentist dentist = new Dentist(
                         resultSet.getInt("dentistID"),
                         resultSet.getString("d_first"),
@@ -125,6 +141,7 @@ public class InvoiceDAO {
                         resultSet.getString("specialization")
                 );
 
+                // Builds the DentalRecord object from the columns of the current row
                 DentalRecord record = new DentalRecord(
                         resultSet.getInt("recordID"),
                         patient,
@@ -134,9 +151,11 @@ public class InvoiceDAO {
                         resultSet.getString("clinicalNotes")
                 );
 
+                // The date can be NULL in MySQL, so we check it first before changing it to a LocalDate
                 java.sql.Date dueSql = resultSet.getDate("dueDate");
                 LocalDate dueDate = (dueSql != null) ? dueSql.toLocalDate() : null;
 
+                // Builds the Invoice object from the columns of the current row
                 Invoice invoice = new Invoice(
                         resultSet.getInt("invoiceID"),
                         patient,
@@ -147,9 +166,11 @@ public class InvoiceDAO {
                         InvoiceStatus.fromDb(resultSet.getString("invoiceStatus")),
                         dueDate
                 );
+                // Changes the database row into an object and adds it to our ArrayList
                 list.add(invoice);
             }
         } finally {
+            // Closes our database resources
             if (resultSet != null) resultSet.close();
             if (psmt != null) psmt.close();
             if (connection != null) connection.close();
@@ -157,10 +178,12 @@ public class InvoiceDAO {
         return list;
     }
 
+    // Changes the dates, amounts and status of one invoice in the MySQL database
     public boolean update(Invoice invoice) throws SQLException {
         Connection connection = null;
         PreparedStatement psmt = null;
 
+        // Each ? is filled in below, in order
         String query = "UPDATE invoice SET " +
                 "invoiceDate = ?, subtotal = ?, discountPercentage = ?, discountAmount = ?, " +
                 "totalAmount = ?, invoiceStatus = ?, dueDate = ? " +
@@ -173,6 +196,7 @@ public class InvoiceDAO {
             LocalDate invDate = (invoice.getTransactionDate() != null)
                     ? invoice.getTransactionDate()
                     : LocalDate.now();
+            // Assigns the new values to each (?) mark in our SQL UPDATE query
             psmt.setDate(1, java.sql.Date.valueOf(invDate));
             psmt.setDouble(2, invoice.getSubtotal());
             psmt.setDouble(3, invoice.getDiscountPercentage());
@@ -183,30 +207,36 @@ public class InvoiceDAO {
             if (invoice.getDueDate() != null) {
                 psmt.setDate(7, java.sql.Date.valueOf(invoice.getDueDate()));
             } else {
-                psmt.setNull(7, java.sql.Types.DATE);
+                psmt.setNull(7, java.sql.Types.DATE); // no value, so MySQL stores NULL
             }
 
             psmt.setInt(8, invoice.getTransactionID());
 
-            return psmt.executeUpdate() > 0;
+            return psmt.executeUpdate() > 0; // Returns true if at least one row was affected
         } finally {
+            // Closes our database resources
             if (psmt != null) psmt.close();
             if (connection != null) connection.close();
         }
     }
 
+    // Deletes one invoice from the invoice table using its ID
+    // Returns true if a row was removed
     public boolean delete(int invoiceID) throws SQLException {
         Connection connection = null;
         PreparedStatement psmt = null;
 
+        // The ? is filled in below with the ID of the row to remove
         String query = "DELETE FROM invoice WHERE invoiceID = ?;";
 
         try {
             connection = DatabaseConnection.getConnection();
             psmt = connection.prepareStatement(query);
+            // Sets the (?) mark in the query to the ID of the row to remove
             psmt.setInt(1, invoiceID);
-            return psmt.executeUpdate() > 0;
+            return psmt.executeUpdate() > 0; // Returns true if at least one row was affected
         } finally {
+            // Closes our database resources
             if (psmt != null) psmt.close();
             if (connection != null) connection.close();
         }

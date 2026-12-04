@@ -23,9 +23,11 @@ public class Filling extends Treatment {
                    String treatmentDescription, String notes,
                    RestorationClass restorationClass, boolean withBase) {
         super(treatmentID, treatmentName, treatmentDate, treatmentDescription, notes);
+
         if (restorationClass == null) {
             throw new IllegalArgumentException("Restoration class is required.");
         }
+
         this.restorationClass = restorationClass;
         this.withBase = withBase;
     }
@@ -35,6 +37,21 @@ public class Filling extends Treatment {
         if (targetTooth == null) {
             throw new IllegalArgumentException("Target tooth is required for filling.");
         }
+
+        // Value is valid but request is not
+        if (getTreatmentStatus() == TreatmentStatus.COMPLETED) {
+            throw new IllegalStateException("This treatment has already been completed.");
+        }
+
+        // Value is valid but request is not
+        if (getTreatmentStatus() == TreatmentStatus.CANCELLED) {
+            throw new IllegalStateException("A cancelled treatment cannot be performed.");
+        }
+
+        if (targetTooth.getToothCondition() == ToothCondition.MISSING){
+            throw new IllegalArgumentException("Cannot apply a filling to a missing tooth");
+        }
+
         targetTooth.setToothCondition(ToothCondition.FILLED);
         setTreatmentStatus(TreatmentStatus.COMPLETED);
     }
@@ -63,6 +80,8 @@ public class Filling extends Treatment {
             case GLASS_IONOMER:
                 base = 700.0;
                 break;
+            default:
+                throw new IllegalArgumentException("Unknown restoration class");
         }
 
         // A base layer adds a fixed fee

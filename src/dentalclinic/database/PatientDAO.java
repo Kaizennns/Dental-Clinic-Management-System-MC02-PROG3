@@ -13,11 +13,13 @@ public class PatientDAO {
     // Returns an ArrayList of Patient objects retrieved from the MySQL patient table
     public ArrayList<Patient> getAllPatients() throws SQLException {
 
+        // Holds every row we load
         ArrayList<Patient> patients = new ArrayList<>();
         Connection connection = null;
         PreparedStatement psmt = null;
         ResultSet resultSet = null;
 
+        // The SELECT query that retrieves the rows we need from the MySQL database
         String query = "SELECT p.*, " +
                 "m.medicalHistoryID, m.familyMedicalHistory, m.isSmoking, " +
                 "m.isDrinkingAlcohol, m.isPregnant, m.isNursing, m.isTakingBirthControl, " +
@@ -28,8 +30,10 @@ public class PatientDAO {
         try {
             connection = DatabaseConnection.getConnection();
             psmt = connection.prepareStatement(query);
+            // executeQuery() runs the SELECT and gives back the rows it found
             resultSet = psmt.executeQuery();
 
+            // Goes through the rows of the ResultSet one by one until there are no more rows
             while (resultSet.next()) {
 
                 int patientID = resultSet.getInt("patientID");
@@ -40,6 +44,7 @@ public class PatientDAO {
                 String contactNumber = resultSet.getString("contact_number");
                 String email = resultSet.getString("email");
 
+                // The date can be NULL in MySQL, so we check it first before changing it to a LocalDate
                 java.sql.Date sqlDob = resultSet.getDate("dateOfBirth");
                 LocalDate dateOfBirth = (sqlDob != null) ? sqlDob.toLocalDate() : null;
 
@@ -95,6 +100,7 @@ public class PatientDAO {
                 patients.add(patient);
             }
         } finally {
+            // Closes our database resources
             if (resultSet != null) {
                 resultSet.close();
             }
@@ -118,6 +124,7 @@ public class PatientDAO {
         ResultSet resultSet = null;
         int generatedPatientID = -1;
 
+        // Each ? is filled in below, in order
         String query = "INSERT INTO patient (" +
                 "first_name, middle_name, last_name, sex, contact_number, email, " +
                 "dateOfBirth, occupation, address, city, province, zip_code, " +
@@ -126,18 +133,20 @@ public class PatientDAO {
 
         try {
             connection = DatabaseConnection.getConnection();
+            // RETURN_GENERATED_KEYS lets us read the new ID that MySQL creates because of AUTO_INCREMENT
             psmt = connection.prepareStatement(query, Statement.RETURN_GENERATED_KEYS);
             bindPatientFields(psmt, patient);
 
             int affectedRows = psmt.executeUpdate();
             if (affectedRows > 0) {
-                resultSet = psmt.getGeneratedKeys();
-                if (resultSet.next()) {
+                resultSet = psmt.getGeneratedKeys(); // Asks MySQL for the auto-generated ID of the row
+                if (resultSet.next()) { // Moves to the first row of that result
                     generatedPatientID = resultSet.getInt(1);
                 }
             }
 
         } finally {
+            // Closes our database resources
             if (resultSet != null) {
                 resultSet.close();
             }
@@ -152,12 +161,15 @@ public class PatientDAO {
         return generatedPatientID;
     }
 
+    // Saves the medical history of one patient as a row in the medicalhistory table
+    // Returns the ID that MySQL generated, or -1 if no ID came back
     public int insertMedicalHistory(int patientID, MedicalHistory history) throws SQLException {
         Connection connection = null;
         PreparedStatement psmt = null;
         ResultSet resultSet = null;
         int generatedHistoryID = -1;
 
+        // Each ? is filled in below, in order
         String query = "INSERT INTO medicalhistory (" +
                 "patientID, familyMedicalHistory, isSmoking, isDrinkingAlcohol, isPregnant, " +
                 "isNursing, isTakingBirthControl, additionalNotes" +
@@ -165,8 +177,10 @@ public class PatientDAO {
 
         try {
             connection = DatabaseConnection.getConnection();
+            // RETURN_GENERATED_KEYS lets us read the new ID that MySQL creates because of AUTO_INCREMENT
             psmt = connection.prepareStatement(query, Statement.RETURN_GENERATED_KEYS);
 
+            // Inserts the actual values into the (?) marks in our SQL INSERT statement
             psmt.setInt(1, patientID);
             psmt.setString(2, history != null ? history.getFamilyMedicalHistory() : "");
             psmt.setBoolean(3, history != null && history.getSmokingStatus());
@@ -178,12 +192,13 @@ public class PatientDAO {
 
             int affectedRows = psmt.executeUpdate();
             if (affectedRows > 0) {
-                resultSet = psmt.getGeneratedKeys();
-                if (resultSet.next()) {
+                resultSet = psmt.getGeneratedKeys(); // Asks MySQL for the auto-generated ID of the row
+                if (resultSet.next()) { // Moves to the first row of that result
                     generatedHistoryID = resultSet.getInt(1);
                 }
             }
         } finally {
+            // Closes our database resources
             if (resultSet != null) {
                 resultSet.close();
             }
@@ -215,8 +230,9 @@ public class PatientDAO {
                 "isNursing = ?, isTakingBirthControl = ?, additionalNotes = ? " +
                 "WHERE patientID = ?;";
 
+        // try-with-resources closes the connection and statement for us, so no finally block is needed
         try (Connection connection = DatabaseConnection.getConnection()) {
-            connection.setAutoCommit(false);
+            connection.setAutoCommit(false); // starts a transaction: nothing is saved until we commit
             try {
                 boolean patientUpdated;
 
@@ -229,6 +245,7 @@ public class PatientDAO {
                 MedicalHistory history = patient.getMedicalHistory();
                 if (history != null) {
                     try (PreparedStatement psmt = connection.prepareStatement(updateHistorySql)) {
+                        // Assigns the new values to each (?) mark in our SQL UPDATE query
                         psmt.setString(1, history.getFamilyMedicalHistory());
                         psmt.setBoolean(2, history.getSmokingStatus());
                         psmt.setBoolean(3, history.getAlcoholUse());
@@ -237,15 +254,16 @@ public class PatientDAO {
                         psmt.setBoolean(6, history.getIsTakingBirthControl());
                         psmt.setString(7, history.getAdditionalNotes());
                         psmt.setInt(8, patient.getPersonID());
+                        // executeUpdate() runs the query that changes the data in the table
                         psmt.executeUpdate();
                     }
                 }
 
-                connection.commit();
+                connection.commit(); // everything worked, so save all the changes
                 return patientUpdated;
 
             } catch (SQLException | RuntimeException exception) {
-                connection.rollback();
+                connection.rollback(); // something failed, so undo all the changes
                 throw exception;
             }
         }
@@ -270,13 +288,16 @@ public class PatientDAO {
                 "patientID, toothNumber, toothType, toothCondition, notes" +
                 ") VALUES (?, ?, ?, ?, ?);";
 
+        // try-with-resources closes the connection and statement for us, so no finally block is needed
         try (Connection connection = DatabaseConnection.getConnection()) {
-            connection.setAutoCommit(false);
+            connection.setAutoCommit(false); // starts a transaction: nothing is saved until we commit
             try {
                 int patientID;
 
+                // RETURN_GENERATED_KEYS lets us read the new ID that MySQL creates because of AUTO_INCREMENT
                 try (PreparedStatement psmt = connection.prepareStatement(patientSql, Statement.RETURN_GENERATED_KEYS)) {
                     bindPatientFields(psmt, patient);
+                    // executeUpdate() runs the query that changes the data in the table
                     psmt.executeUpdate();
 
                     try (ResultSet keys = psmt.getGeneratedKeys()) {
@@ -289,6 +310,7 @@ public class PatientDAO {
 
                 MedicalHistory history = patient.getMedicalHistory();
                 try (PreparedStatement psmt = connection.prepareStatement(historySql)) {
+                    // Inserts the actual values into the (?) marks in our SQL INSERT statement
                     psmt.setInt(1, patientID);
                     psmt.setString(2, history != null ? history.getFamilyMedicalHistory() : "");
                     psmt.setBoolean(3, history != null && history.getSmokingStatus());
@@ -307,16 +329,16 @@ public class PatientDAO {
                         psmt.setString(3, tooth.getToothType().name());
                         psmt.setString(4, tooth.getToothCondition().name());
                         psmt.setString(5, tooth.getNotes());
-                        psmt.addBatch();
+                        psmt.addBatch(); // queues this row so all rows are sent together
                     }
-                    psmt.executeBatch();
+                    psmt.executeBatch(); // sends all the queued rows to MySQL at once
                 }
 
-                connection.commit();
+                connection.commit(); // everything worked, so save all the changes
                 return patientID;
 
             } catch (SQLException | RuntimeException exception) {
-                connection.rollback();
+                connection.rollback(); // something failed, so undo all the changes
                 throw exception;
             }
         }
@@ -331,11 +353,14 @@ public class PatientDAO {
                 "(SELECT COUNT(*) FROM dentalrecord WHERE patientID = ?) + " +
                 "(SELECT COUNT(*) FROM invoice      WHERE patientID = ?) AS total";
 
+        // try-with-resources closes the connection and statement for us, so no finally block is needed
         try (Connection connection = DatabaseConnection.getConnection();
              PreparedStatement psmt = connection.prepareStatement(sql)) {
+            // Sets the (?) mark in the query to the value we are searching for
             psmt.setInt(1, patientID);
             psmt.setInt(2, patientID);
             psmt.setInt(3, patientID);
+            // Runs the SELECT and goes through the rows it gives back
             try (ResultSet resultSet = psmt.executeQuery()) {
                 return resultSet.next() && resultSet.getInt("total") > 0;
             }
@@ -344,6 +369,7 @@ public class PatientDAO {
 
     // Shared by insert, insertWithHistory, and update: parameters 1 to 16 are identical
     private void bindPatientFields(PreparedStatement psmt, Patient patient) throws SQLException {
+        // Fills the (?) marks 1 to 16 with the values of the patient, in the same order as the queries
         psmt.setString(1, patient.getFirstName());
         psmt.setString(2, patient.getMiddleName());
         psmt.setString(3, patient.getLastName());
@@ -354,7 +380,7 @@ public class PatientDAO {
         if (patient.getDateOfBirth() != null) {
             psmt.setDate(7, java.sql.Date.valueOf(patient.getDateOfBirth()));
         } else {
-            psmt.setNull(7, Types.DATE);
+            psmt.setNull(7, Types.DATE); // no value, so MySQL stores NULL
         }
 
         psmt.setString(8, patient.getOccupation());
@@ -368,20 +394,25 @@ public class PatientDAO {
         psmt.setDouble(16, patient.getDiscountRate());
     }
 
+    // Removes one patient from the MySQL database using the patientID
+    // Returns true if a row was removed
     public boolean delete(int patientID) throws SQLException {
         Connection connection = null;
         PreparedStatement psmt = null;
 
+        // The ? is filled in below with the ID of the row to remove
         String query = "DELETE FROM patient WHERE patientID = ?;";
 
         try {
             connection = DatabaseConnection.getConnection();
             psmt = connection.prepareStatement(query);
+            // Sets the (?) mark in the query to the ID of the row to remove
             psmt.setInt(1, patientID);
 
-            return psmt.executeUpdate() > 0;
+            return psmt.executeUpdate() > 0; // Returns true if at least one row was affected
 
         } finally {
+            // Closes our database resources
             if (psmt != null) {
                 psmt.close();
             }
