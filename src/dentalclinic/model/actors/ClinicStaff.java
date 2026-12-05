@@ -1,3 +1,4 @@
+
 package dentalclinic.model.actors;
 
 import java.time.LocalDate;
@@ -7,6 +8,8 @@ public class ClinicStaff extends Person {
     private LocalDate hiredate;
     private String role;
 
+
+    // Constructor
     public ClinicStaff(
             int personID,
             String firstName,
@@ -20,14 +23,18 @@ public class ClinicStaff extends Person {
             String role
     ) {
         super(personID, firstName, middleName, lastName, contactNumber, email, dateOfBirth, sex);
+
         setHiredate(hiredate);
         setRole(role);
     }
 
+    // Updates this staff member's information using another ClinicStaff object.
+    // The existing person ID is preserved.
     public void updateFrom(ClinicStaff updated) {
         if (updated == null) {
             throw new IllegalArgumentException("Updated staff member cannot be null.");
         }
+
         setFirstName(updated.getFirstName());
         setMiddleName(updated.getMiddleName());
         setLastName(updated.getLastName());
@@ -39,6 +46,8 @@ public class ClinicStaff extends Person {
         setRole(updated.getRole());
     }
 
+    // --- GETTERS ---
+
     public LocalDate getHiredate() {
         return hiredate;
     }
@@ -48,11 +57,16 @@ public class ClinicStaff extends Person {
         return role;
     }
 
+    // Returns the person's summary along with their hire date, if available.
     @Override
     public String getSummary() {
         return super.getSummary() + (hiredate == null ? "" : " | Hired: " + hiredate);
     }
 
+    // --- SETTERS ---
+
+    // The hireDate column in the database is nullable, so null is accepted.
+    // However, a recorded hire date cannot be in the future.
     public void setHiredate(LocalDate hiredate) {
         if (hiredate != null && hiredate.isAfter(LocalDate.now())) {
             throw new IllegalArgumentException("Hire date cannot be in the future.");
@@ -60,6 +74,8 @@ public class ClinicStaff extends Person {
         this.hiredate = hiredate;
     }
 
+    // Updates the staff member's role.
+    // A valid role is required.
     public void setRole(String role) {
         this.role = cleanRequiredText(role, "Role");
     }

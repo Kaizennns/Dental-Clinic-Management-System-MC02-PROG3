@@ -1,3 +1,4 @@
+
 package dentalclinic.model.history;
 
 import java.util.ArrayList;
@@ -19,6 +20,7 @@ public class MedicalHistory {
     private boolean isPregnant;
     private String additionalNotes;
 
+    // Constructor with additional notes
     public MedicalHistory(int medicalHistoryID, String familyMedicalHistory, boolean isSmoking,
                           boolean isDrinkingAlcohol, boolean isPregnant, boolean isNursing,
                           boolean isTakingBirthControl, String additionalNotes) {
@@ -31,12 +33,14 @@ public class MedicalHistory {
         this.isTakingBirthControl = isTakingBirthControl;
         this.additionalNotes = (additionalNotes == null) ? "" : additionalNotes;
 
+        // Initializes empty lists for the patient's medical history records
         this.conditions = new ArrayList<>();
         this.allergies = new ArrayList<>();
         this.medications = new ArrayList<>();
         this.surgeries = new ArrayList<>();
     }
 
+    // Constructor without additional notes
     public MedicalHistory(int medicalHistoryID, String familyMedicalHistory, boolean isSmoking,
                           boolean isDrinkingAlcohol, boolean isPregnant, boolean isNursing,
                           boolean isTakingBirthControl) {
@@ -45,6 +49,8 @@ public class MedicalHistory {
     }
 
     // --- Adding, Removing & Hydrating ---
+
+    // Adds a medical condition to the patient's medical history
     public void addCondition(MedicalCondition condition) {
         if (condition == null) {
             throw new IllegalArgumentException("Condition is required.");
@@ -52,15 +58,20 @@ public class MedicalHistory {
         conditions.add(condition);
     }
 
+    // Removes a medical condition from the patient's medical history
     public void removeCondition(MedicalCondition condition) {
         conditions.remove(condition);
     }
 
+    // Replaces the current medical conditions with the loaded list
     public void setConditions(List<MedicalCondition> loaded) {
         conditions.clear();
-        if (loaded != null) conditions.addAll(loaded);
+        if (loaded != null) {
+            conditions.addAll(loaded);
+        }
     }
 
+    // Adds an allergy to the patient's medical history
     public void addAllergy(Allergy allergy) {
         if (allergy == null) {
             throw new IllegalArgumentException("Allergy is required.");
@@ -68,15 +79,20 @@ public class MedicalHistory {
         allergies.add(allergy);
     }
 
+    // Removes an allergy from the patient's medical history
     public void removeAllergy(Allergy allergy) {
         allergies.remove(allergy);
     }
 
+    // Replaces the current allergies with the loaded list
     public void setAllergies(List<Allergy> loaded) {
         allergies.clear();
-        if (loaded != null) allergies.addAll(loaded);
+        if (loaded != null) {
+            allergies.addAll(loaded);
+        }
     }
 
+    // Adds a medication to the patient's medical history
     public void addMedication(Medication medication) {
         if (medication == null) {
             throw new IllegalArgumentException("Medication is required.");
@@ -84,15 +100,20 @@ public class MedicalHistory {
         medications.add(medication);
     }
 
+    // Removes a medication from the patient's medical history
     public void removeMedication(Medication medication) {
         medications.remove(medication);
     }
 
+    // Replaces the current medications with the loaded list
     public void setMedications(List<Medication> loaded) {
         medications.clear();
-        if (loaded != null) medications.addAll(loaded);
+        if (loaded != null) {
+            medications.addAll(loaded);
+        }
     }
 
+    // Adds a past surgery to the patient's medical history
     public void addSurgery(PatientPastSurgery surgery) {
         if (surgery == null) {
             throw new IllegalArgumentException("Surgery is required.");
@@ -100,16 +121,21 @@ public class MedicalHistory {
         surgeries.add(surgery);
     }
 
+    // Removes a past surgery from the patient's medical history
     public void removeSurgery(PatientPastSurgery surgery) {
         surgeries.remove(surgery);
     }
 
+    // Replaces the current surgeries with the loaded list
     public void setSurgeries(List<PatientPastSurgery> loaded) {
         surgeries.clear();
-        if (loaded != null) surgeries.addAll(loaded);
+        if (loaded != null) {
+            surgeries.addAll(loaded);
+        }
     }
 
     // --- GETTERS ---
+
     public String getFamilyMedicalHistory() {
         return familyMedicalHistory;
     }
@@ -130,18 +156,22 @@ public class MedicalHistory {
         return additionalNotes;
     }
 
+    // Returns a copy of the patient's medical conditions
     public ArrayList<MedicalCondition> getConditions() {
         return new ArrayList<>(conditions);
     }
 
+    // Returns a copy of the patient's allergies
     public ArrayList<Allergy> getAllergies() {
         return new ArrayList<>(allergies);
     }
 
+    // Returns a copy of the patient's medications
     public ArrayList<Medication> getMedications() {
         return new ArrayList<>(medications);
     }
 
+    // Returns a copy of the patient's past surgeries
     public ArrayList<PatientPastSurgery> getSurgeries() {
         return new ArrayList<>(surgeries);
     }
@@ -159,6 +189,7 @@ public class MedicalHistory {
     }
 
     // --- SETTERS ---
+
     public void setFamilyMedicalHistory(String familyMedicalHistory) {
         this.familyMedicalHistory = familyMedicalHistory;
     }
