@@ -1,4 +1,3 @@
-
 package dentalclinic.model.history;
 
 import java.time.LocalDate;
@@ -13,17 +12,14 @@ public class PatientPastSurgery {
 
     public PatientPastSurgery(int surgeryID, String surgeryName, LocalDate surgeryDate,
                               String hospitalName, String notes) {
-
         validateSurgery(surgeryID, surgeryName, surgeryDate);
 
         this.surgeryID = surgeryID;
-        this.surgeryName = surgeryName;
+        this.surgeryName = surgeryName.trim();
         this.surgeryDate = surgeryDate;
-        this.hospitalName = hospitalName;
-        this.notes = notes;
+        this.hospitalName = hospitalName == null ? "" : hospitalName.trim();
+        this.notes = notes == null ? "" : notes.trim();
     }
-
-    // --- GETTERS ---
 
     public int getSurgeryID() {
         return surgeryID;
@@ -45,11 +41,9 @@ public class PatientPastSurgery {
         return notes;
     }
 
-    // --- SETTERS ---
-
     public void setSurgeryName(String surgeryName) {
         validateSurgery(surgeryID, surgeryName, surgeryDate);
-        this.surgeryName = surgeryName;
+        this.surgeryName = surgeryName.trim();
     }
 
     public void setSurgeryDate(LocalDate surgeryDate) {
@@ -65,18 +59,13 @@ public class PatientPastSurgery {
         this.notes = notes;
     }
 
-    // --- VALIDATION ---
-
     private void validateSurgery(int surgeryID, String surgeryName, LocalDate surgeryDate) {
-
-        if (surgeryID <= 0) {
-            throw new IllegalArgumentException("Surgery ID must be positive.");
+        if (surgeryID < 0) {
+            throw new IllegalArgumentException("Surgery ID cannot be negative.");
         }
-
         if (surgeryName == null || surgeryName.isBlank()) {
             throw new IllegalArgumentException("Surgery name cannot be empty.");
         }
-
         if (surgeryDate != null && surgeryDate.isAfter(LocalDate.now())) {
             throw new IllegalArgumentException("Surgery date cannot be in the future.");
         }

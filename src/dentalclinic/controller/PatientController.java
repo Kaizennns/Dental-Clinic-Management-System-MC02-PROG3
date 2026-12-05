@@ -1,12 +1,10 @@
 package dentalclinic.controller;
 
-import dentalclinic.database.PatientDAO;
 import dentalclinic.model.actors.Patient;
 import dentalclinic.repository.ClinicRepository;
 import dentalclinic.view.PatientsView;
 import dentalclinic.view.dialog.AddPatientDialog;
 import dentalclinic.view.dialog.PatientClinicalProfileDialog;
-
 import javafx.scene.control.Alert;
 
 import java.sql.SQLException;
@@ -14,261 +12,281 @@ import java.time.LocalDate;
 import java.util.ArrayList;
 
 public class PatientController {
+
     private final PatientsView view;
-
-    private final PatientDAO patientDAO = new PatientDAO();
-
-    // All patients are kept here, shared with the other controllers
     private final ClinicRepository repository;
 
     public PatientController(PatientsView view, ClinicRepository repository) {
         this.view = view;
         this.repository = repository;
-        view.getAddPatientBtn().setOnAction(event -> handleAddPatient());
 
-        // Listens for changes in the patient search field.
-        view.getSearchField().textProperty().addListener(
-                (observable, oldValue, newValue) -> handleSearch(newValue)
-        );
+        this.repository.addChangeListener(this::handleFilterAndSearch);
 
-        // Handles patient deletion requests from the table.
-        view.setOnDeleteAction(patientName -> handleDeletePatient(patientName));
+        view.getAddPatientBtn().setOnAction(e -> handleAddPatient());
+        view.getSearchField().textProperty().addListener((obs, oldVal, newVal) -> handleFilterAndSearch());
+        view.getSexFilter().setOnAction(e -> handleFilterAndSearch());
+        view.getBloodTypeFilter().setOnAction(e -> handleFilterAndSearch());
 
-        // Handles requests to view a patient's clinical profile.
-        view.setOnClinicalProfileAction(
-                patientName -> handleClinicalProfile(patientName)
-        );
+        view.setOnClinicalProfileAction(this::handleClinicalProfile);
+        view.setOnEditAction(this::handleEditPatient);
+        view.setOnDeleteAction(this::handleDeletePatient);
 
-        // The repository was already filled at startup, so just show what it holds
-        handleSearch(view.getSearchField().getText());
+        handleFilterAndSearch();
     }
 
+    private void showPatients(ArrayList<Patient> patientList) {
+        ArrayList<String> patientRows = new ArrayList<>();
+        for (Patient patient : patientList) {
+            patientRows.add(formatPatientRow(patient));
+        }
+        view.getPatientsTable().getItems().setAll(patientRows);
+    }
+
+    private String formatPatientRow(Patient patient) {
+        return patient.getPersonID() + " | "
+                + patient.getFullName() + " | "
+                + patient.getSex() + " | "
+                + patient.getDateOfBirth() + " | "
+                + patient.getBloodType() + " | "
+                + patient.getContactNumber() + " | "
+                + patient.getEmail() + " | "
+                + patient.getCity();
+    }
+
+    private void handleFilterAndSearch() {
+        String keyword = view.getSearchField().getText();
+        String selectedSex = view.getSexFilter().getValue();
+        String selectedBloodType = view.getBloodTypeFilter().getValue();
+
+        String sexFilter = (selectedSex == null || selectedSex.equalsIgnoreCase("All sexes"))
+                ? null : selectedSex;
+
+        ArrayList<Patient> matching = repository.searchPatients(keyword, sexFilter);
+        ArrayList<Patient> filtered = new ArrayList<>();
+
+        for (Patient p : matching) {
+            boolean matchesBlood = (selectedBloodType == null || selectedBloodType.equalsIgnoreCase("All blood types"))
+                    || (p.getBloodType() != null && p.getBloodType().equalsIgnoreCase(selectedBloodType));
+            if (matchesBlood) {
+                filtered.add(p);
+            }
+        }
+        showPatients(filtered);
+    }
 
     private void handleAddPatient() {
         AddPatientDialog dialog = new AddPatientDialog();
 
         dialog.showAndWait().ifPresent(response -> {
-            if (response == dialog.getRegisterBtnType()) {
+            if (response != dialog.getRegisterBtnType()) return;
 
-                // Retrieve patient information
-                String firstName = dialog.getFirstNameField().getText();
-                String middleName = dialog.getMiddleNameField().getText();
-                String lastName = dialog.getLastNameField().getText();
+            String firstName = dialog.getFirstNameField().getText();
+            String middleName = dialog.getMiddleNameField().getText();
+            String lastName = dialog.getLastNameField().getText();
+            String sex = dialog.getSexBox().getValue();
+            LocalDate dob = dialog.getDateOfBirthPicker().getValue();
+            String bloodType = dialog.getBloodTypeBox().getValue();
+            String contact = dialog.getContactNumberField().getText();
+            String email = dialog.getEmailField().getText();
+            String occupation = dialog.getOccupationField().getText();
+            String street = dialog.getStreetAddressField().getText();
+            String city = dialog.getCityField().getText();
+            String provZip = dialog.getProvinceZipField().getText();
+            String guardian = dialog.getGuardianNameField().getText();
+            String emergencyName = dialog.getEmergencyContactField().getText();
+            String emergencyPhone = dialog.getEmergencyPhoneField().getText();
 
-                String sex = dialog.getSexBox().getValue();
-                LocalDate dateOfBirth = dialog.getDateOfBirthPicker().getValue();
-                String bloodType = dialog.getBloodTypeBox().getValue();
+            boolean isPregnant = dialog.getIsPregnantCheck().isSelected();
+            boolean isBirthControl = dialog.getIsTakingBirthControlCheck().isSelected();
+            boolean isNursing = dialog.getIsNursingCheck().isSelected();
 
-                String contactNumber = dialog.getContactNumberField().getText();
-                String email = dialog.getEmailField().getText();
-                String occupation = dialog.getOccupationField().getText();
+            String smokingVal = dialog.getSmokingStatusBox().getValue();
+            boolean isSmoking = smokingVal != null && !smokingVal.equalsIgnoreCase("Never Smoker");
 
-                String streetAddress = dialog.getStreetAddressField().getText();
-                String city = dialog.getCityField().getText();
+            String alcoholVal = dialog.getAlcoholUseBox().getValue();
+            boolean isDrinking = alcoholVal != null && !alcoholVal.equalsIgnoreCase("None");
 
-                // Separate province and ZIP code
-                String provinceZip = dialog.getProvinceZipField().getText().trim();
-                String province = provinceZip;
-                String zipCode = "";
+            String familyHistory = dialog.getFamilyHistoryNotesField().getText();
 
-                String[] parts = provinceZip.split("\\s+");
+            if (firstName == null || firstName.isBlank()
+                    || lastName == null || lastName.isBlank()
+                    || dob == null
+                    || contact == null || contact.isBlank()) {
+                new Alert(Alert.AlertType.WARNING, "Please complete all required fields (*).").showAndWait();
+                return;
+            }
 
-                if (parts.length > 1 && parts[parts.length - 1].matches("\\d{4}")) {
-                    zipCode = parts[parts.length - 1];
-                    province = provinceZip.substring(
-                            0, provinceZip.lastIndexOf(zipCode)
-                    ).trim();
+            // Splits "Laguna 4025" into province ("Laguna") and zipCode ("4025") if digits are at the end
+            String province = "";
+            String zipCode = "";
+            if (provZip != null && !provZip.isBlank()) {
+                String trimmed = provZip.trim();
+                String[] tokens = trimmed.split("\\s+");
+                String lastToken = tokens[tokens.length - 1];
+                if (lastToken.matches("^[0-9]{3,10}$")) {
+                    zipCode = lastToken;
+                    province = trimmed.substring(0, trimmed.length() - lastToken.length()).trim();
+                } else {
+                    province = trimmed;
                 }
+            }
 
-                String emergencyContact = dialog.getEmergencyContactField().getText();
-                String emergencyPhone = dialog.getEmergencyPhoneField().getText();
+            String combinedNotes = (guardian != null && !guardian.isBlank() && !guardian.equalsIgnoreCase("N/A"))
+                    ? "Guardian: " + guardian.trim()
+                    : "";
 
-                boolean isPregnant = dialog.getIsPregnantCheck().isSelected();
-                boolean isTakingBirthControl =
-                        dialog.getIsTakingBirthControlCheck().isSelected();
-                boolean isNursing = dialog.getIsNursingCheck().isSelected();
+            try {
+                Patient draft = new Patient(
+                        0, firstName.trim(),
+                        (middleName == null || middleName.isBlank()) ? null : middleName.trim(),
+                        lastName.trim(), contact.trim(), email, dob, sex,
+                        street, city, province, zipCode,
+                        occupation, bloodType,
+                        emergencyName, emergencyPhone,
+                        0, familyHistory,
+                        isSmoking, isDrinking,
+                        isPregnant, isNursing, isBirthControl,
+                        combinedNotes, 0.0
+                );
 
-                String smokingStatus = dialog.getSmokingStatusBox().getValue();
-                String alcoholUse = dialog.getAlcoholUseBox().getValue();
-                String familyHistoryNotes =
-                        dialog.getFamilyHistoryNotesField().getText();
+                repository.registerPatient(draft);
+                new Alert(Alert.AlertType.INFORMATION, "Patient registered successfully!").showAndWait();
 
-                // Convert selections into boolean values
-                boolean isSmoking =
-                        smokingStatus != null && !smokingStatus.equals("Never Smoker");
-
-                boolean isDrinkingAlcohol =
-                        alcoholUse != null && !alcoholUse.equals("None");
-
-                try {
-                    // Create Patient with Medical History information
-                    Patient patient = new Patient(
-                            0,
-                            firstName,
-                            middleName,
-                            lastName,
-                            contactNumber,
-                            email,
-                            dateOfBirth,
-                            sex,
-                            streetAddress,
-                            city,
-                            province,
-                            zipCode,
-                            occupation,
-                            bloodType,
-                            emergencyContact,
-                            emergencyPhone,
-                            0,
-                            familyHistoryNotes,
-                            isSmoking,
-                            isDrinkingAlcohol,
-                            isPregnant,
-                            isNursing,
-                            isTakingBirthControl,
-                            "",
-                            0.0
-                    );
-
-                    // Save patient, medical history, and teeth
-                    patientDAO.insertWithHistory(patient);
-
-                    // Refresh the repository from the database (the new patient has its ID now)
-                    loadPatients();
-
-                    Alert alert = new Alert(Alert.AlertType.INFORMATION);
-                    alert.setTitle("Registration Successful");
-                    alert.setHeaderText("Patient Registered");
-                    alert.setContentText(
-                            firstName + " " + lastName + " has been registered successfully."
-                    );
-                    alert.showAndWait();
-
-                } catch (SQLException | IllegalArgumentException e) {
-                    e.printStackTrace();
-                    showError("Unable to register patient. Please check the information and try again.");
-                }
+            } catch (IllegalArgumentException e) {
+                new Alert(Alert.AlertType.WARNING, e.getMessage()).showAndWait();
+            } catch (SQLException e) {
+                e.printStackTrace();
+                new Alert(Alert.AlertType.ERROR, "Unable to save patient to the database.").showAndWait();
             }
         });
     }
 
+    private void handleClinicalProfile(String patientFullName) {
+        if (patientFullName == null || patientFullName.isBlank()) return;
 
-    // Filters the patient table using the repository's search (name, email or contact number).
-    private void handleSearch(String keyword) {
-        ArrayList<String> results = new ArrayList<>();
+        Patient selectedPatient = repository.findPatient(patientFullName);
+        if (selectedPatient == null) return;
 
-        // Loop through our ArrayList of patient objects that matches the search keyword
-        for (Patient patient : repository.searchPatients(keyword)) {
-            results.add(patient.getPersonID()
-                    + " | " + patient.getFullName()
-                    + " | " + nullToEmpty(patient.getSex())
-                    + " | " + patient.getDateOfBirth()
-                    + " | " + nullToEmpty(patient.getBloodType())
-                    + " | " + nullToEmpty(patient.getContactNumber())
-                    + " | " + nullToEmpty(patient.getEmail())
-                    + " | " + nullToEmpty(patient.getCity()));
-        }
-
-        view.getPatientsTable().getItems().setAll(results);
+        PatientClinicalProfileDialog dialog = new PatientClinicalProfileDialog();
+        new MedicalHistoryController(dialog, selectedPatient, repository);
+        dialog.showAndWait();
     }
 
-    // Deletes a patient from MySQL and from the repository.
-    // A patient that still has appointments, dental records or invoices cannot be deleted.
-    private void handleDeletePatient(String patientName) {
-        Patient patient = null;
+    private void handleEditPatient(String patientFullName) {
+        if (patientFullName == null || patientFullName.isBlank()) return;
 
-        for (Patient p : repository.getPatients()) {
-            if (p.getFullName().equals(patientName)) {
-                patient = p;
-                break;
+        Patient selected = repository.findPatient(patientFullName);
+        if (selected == null) return;
+
+        AddPatientDialog dialog = new AddPatientDialog();
+        dialog.setTitle("Edit Patient");
+        dialog.setHeaderText("Update Patient Information");
+
+        dialog.getFirstNameField().setText(selected.getFirstName());
+        dialog.getMiddleNameField().setText(selected.getMiddleName() != null ? selected.getMiddleName() : "");
+        dialog.getLastNameField().setText(selected.getLastName());
+        dialog.getSexBox().setValue(selected.getSex());
+        dialog.getDateOfBirthPicker().setValue(selected.getDateOfBirth());
+        if (selected.getBloodType() != null && !selected.getBloodType().isEmpty()) {
+            dialog.getBloodTypeBox().setValue(selected.getBloodType());
+        }
+        dialog.getContactNumberField().setText(selected.getContactNumber());
+        dialog.getEmailField().setText(selected.getEmail());
+        dialog.getOccupationField().setText(selected.getOccupation());
+        dialog.getStreetAddressField().setText(selected.getAddress());
+        dialog.getCityField().setText(selected.getCity());
+        String provZip = (selected.getProvince() + " " + selected.getZipCode()).trim();
+        dialog.getProvinceZipField().setText(provZip);
+        dialog.getEmergencyContactField().setText(selected.getEmergencyContactName());
+        dialog.getEmergencyPhoneField().setText(selected.getEmergencyContactNumber());
+
+        if (selected.getMedicalHistory() != null) {
+            dialog.getIsPregnantCheck().setSelected(selected.getMedicalHistory().getIsPregnant());
+            dialog.getIsTakingBirthControlCheck().setSelected(selected.getMedicalHistory().getIsTakingBirthControl());
+            dialog.getIsNursingCheck().setSelected(selected.getMedicalHistory().getIsNursing());
+            dialog.getSmokingStatusBox().setValue(selected.getMedicalHistory().getSmokingStatus() ? "Regular Smoker" : "Never Smoker");
+            dialog.getAlcoholUseBox().setValue(selected.getMedicalHistory().getAlcoholUse() ? "Occasional / Social" : "None");
+            dialog.getFamilyHistoryNotesField().setText(selected.getMedicalHistory().getFamilyMedicalHistory());
+        }
+
+        dialog.showAndWait().ifPresent(response -> {
+            if (response != dialog.getRegisterBtnType()) return;
+
+            try {
+                selected.setFirstName(dialog.getFirstNameField().getText());
+                selected.setMiddleName(dialog.getMiddleNameField().getText());
+                selected.setLastName(dialog.getLastNameField().getText());
+                selected.setSex(dialog.getSexBox().getValue());
+                selected.setDateOfBirth(dialog.getDateOfBirthPicker().getValue());
+                selected.setBloodType(dialog.getBloodTypeBox().getValue());
+                selected.setContactNumber(dialog.getContactNumberField().getText());
+                selected.setEmail(dialog.getEmailField().getText());
+                selected.setOccupation(dialog.getOccupationField().getText());
+                selected.setAddress(dialog.getStreetAddressField().getText());
+                selected.setCity(dialog.getCityField().getText());
+
+                String updatedProvZip = dialog.getProvinceZipField().getText();
+                if (updatedProvZip != null && !updatedProvZip.isBlank()) {
+                    String trimmed = updatedProvZip.trim();
+                    String[] tokens = trimmed.split("\\s+");
+                    String lastToken = tokens[tokens.length - 1];
+                    if (lastToken.matches("^[0-9]{3,10}$")) {
+                        selected.setZipCode(lastToken);
+                        selected.setProvince(trimmed.substring(0, trimmed.length() - lastToken.length()).trim());
+                    } else {
+                        selected.setProvince(trimmed);
+                        selected.setZipCode("");
+                    }
+                } else {
+                    selected.setProvince("");
+                    selected.setZipCode("");
+                }
+
+                selected.setEmergencyContactName(dialog.getEmergencyContactField().getText());
+                selected.setEmergencyContactNumber(dialog.getEmergencyPhoneField().getText());
+
+                if (selected.getMedicalHistory() != null) {
+                    selected.getMedicalHistory().setPregnant(dialog.getIsPregnantCheck().isSelected());
+                    selected.getMedicalHistory().setTakingBirthControl(dialog.getIsTakingBirthControlCheck().isSelected());
+                    selected.getMedicalHistory().setNursing(dialog.getIsNursingCheck().isSelected());
+
+                    String smokingVal = dialog.getSmokingStatusBox().getValue();
+                    selected.getMedicalHistory().setSmokingStatus(smokingVal != null && !smokingVal.equalsIgnoreCase("Never Smoker"));
+
+                    String alcoholVal = dialog.getAlcoholUseBox().getValue();
+                    selected.getMedicalHistory().setAlcoholUse(alcoholVal != null && !alcoholVal.equalsIgnoreCase("None"));
+
+                    selected.getMedicalHistory().setFamilyMedicalHistory(dialog.getFamilyHistoryNotesField().getText());
+                    repository.updatePatient(selected);
+                }
+
+                repository.notifyDataChanged();
+                new Alert(Alert.AlertType.INFORMATION, "Patient updated successfully!").showAndWait();
+
+            } catch (IllegalArgumentException | IllegalStateException e) {
+                new Alert(Alert.AlertType.WARNING, e.getMessage()).showAndWait();
+            } catch (SQLException e) {
+                e.printStackTrace();
+                new Alert(Alert.AlertType.ERROR, "Unable to update patient medical history.").showAndWait();
             }
-        }
+        });
+    }
 
-        if (patient == null) {
-            showError("The selected patient could not be found.");
-            return;
-        }
-
-        int links = repository.countLinks(patient);
-
-        if (links > 0) {
-            new Alert(Alert.AlertType.WARNING,
-                    "This patient cannot be deleted because " + links
-                            + " appointment, record or invoice entries still use it.").showAndWait();
-            return;
-        }
+    private void handleDeletePatient(String patientFullName) {
+        if (patientFullName == null || patientFullName.isBlank()) return;
 
         try {
-            if (patientDAO.delete(patient.getPersonID())) {
-                repository.removePatient(patient);
-                handleSearch(view.getSearchField().getText());
-            } else {
-                showError("The patient could not be deleted.");
-            }
+            Patient selectedPatient = repository.findPatient(patientFullName);
+            if (selectedPatient == null) return;
 
-        } catch (SQLException e) {
-            e.printStackTrace();
-            showError("Unable to delete the patient from the database.");
+            repository.deletePatient(selectedPatient);
+            new Alert(Alert.AlertType.INFORMATION, "Patient deleted successfully!").showAndWait();
 
-        } catch (IllegalStateException e) {
+        } catch (IllegalArgumentException | IllegalStateException e) {
             new Alert(Alert.AlertType.WARNING, e.getMessage()).showAndWait();
-        }
-    }
-
-    private void handleClinicalProfile(String patientName) {
-        for (Patient patient : repository.getPatients()) {
-            if (patient.getFullName().equals(patientName)) {
-
-                PatientClinicalProfileDialog dialog =
-                        new PatientClinicalProfileDialog();
-
-                dialog.getPatientHeaderLabel().setText(
-                        patient.getFullName()
-                );
-
-                MedicalHistoryController controller =
-                        new MedicalHistoryController(dialog, patient);
-
-                dialog.showAndWait();
-
-                return;
-            }
-        }
-    }
-
-    // Reads the patients from MySQL again, puts them in the repository, and redraws the table.
-    // Used after a new patient is saved.
-    private void loadPatients() {
-        try {
-            repository.loadPatients(patientDAO.getAllPatients());
-
-            handleSearch(view.getSearchField().getText());
-
         } catch (SQLException e) {
             e.printStackTrace();
-
-            showError("Unable to load patients from the database.");
+            new Alert(Alert.AlertType.ERROR, "The patient could not be deleted from the database.").showAndWait();
         }
     }
-
-    // Converts null values to empty strings to ensure that a missing String values is treated as
-    // an empty String instead of remaining null to avoid NullPointerExceptions when performing
-    // String operations
-    private String nullToEmpty(String value) {
-        if (value == null) {
-            return "";
-        }
-        return value;
-    }
-
-    // Helper method display an error message to the User through an Alert dialog
-    // Alert dialog - pre-built pop up window to display warnings and errors to the user
-    private void showError(String message) {
-        Alert alert = new Alert(Alert.AlertType.ERROR);
-        alert.setTitle("Database Error");
-        alert.setHeaderText("Patient Management Error");
-        alert.setContentText(message);
-        alert.showAndWait();
-    }
-
 }

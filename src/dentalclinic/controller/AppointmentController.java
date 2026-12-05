@@ -1,19 +1,14 @@
 package dentalclinic.controller;
 
-import dentalclinic.database.AppointmentDAO;
-import dentalclinic.repository.ClinicRepository;
-
 import dentalclinic.model.actors.ClinicStaff;
 import dentalclinic.model.actors.Dentist;
 import dentalclinic.model.actors.Patient;
 import dentalclinic.model.enums.AppointmentStatus;
 import dentalclinic.model.transactions.Appointment;
-
-
+import dentalclinic.repository.ClinicRepository;
 import dentalclinic.view.AppointmentsView;
 import dentalclinic.view.dialog.AppointmentDialog;
 import dentalclinic.view.dialog.RescheduleDialog;
-
 import javafx.scene.control.Alert;
 
 import java.sql.SQLException;
@@ -25,513 +20,210 @@ import java.util.ArrayList;
 public class AppointmentController {
 
     private final AppointmentsView view;
-
-    private final AppointmentDAO appointmentDAO = new AppointmentDAO();
-
-    // Patients, dentists, staff and appointments all come from the shared repository
     private final ClinicRepository repository;
-
     private final ArrayList<String> appointmentRows = new ArrayList<>();
 
     public AppointmentController(AppointmentsView view, ClinicRepository repository) {
         this.view = view;
         this.repository = repository;
 
+        this.repository.addChangeListener(this::showAppointments);
+
         view.getNewApptBtn().setOnAction(e -> handleNewAppointment());
-
-        view.getSearchField().textProperty().addListener(
-                (observable, oldValue, newValue) -> handleSearch(newValue)
-        );
-
-        view.getStatusFilter().setOnAction(e ->
-                handleSearch(view.getSearchField().getText())
-        );
-
+        view.getSearchField().textProperty().addListener((obs, oldVal, newVal) -> handleSearch(newVal));
+        view.getStatusFilter().setOnAction(e -> handleSearch(view.getSearchField().getText()));
         view.setOnDeleteAction(this::handleDeleteAppointment);
         view.setOnRescheduleAction(this::handleRescheduleAppointment);
+
         showAppointments();
     }
 
-
-    // Builds the table rows from the appointments in the repository
     private void showAppointments() {
         appointmentRows.clear();
-
         for (Appointment appointment : repository.getAppointments()) {
-            String patientName =
-                    appointment.getPatient().getFirstName() + " "
-                            + appointment.getPatient().getLastName();
-
-            String dentistName =
-                    appointment.getDentist().getFirstName() + " "
-                            + appointment.getDentist().getLastName();
-
+            String patientName = appointment.getPatient().getFirstName() + " " + appointment.getPatient().getLastName();
+            String dentistName = appointment.getDentist().getFirstName() + " " + appointment.getDentist().getLastName();
             String staffName = appointment.getStaff() == null
                     ? "Unassigned"
-                    : appointment.getStaff().getFirstName() + " "
-                    + appointment.getStaff().getLastName();
+                    : appointment.getStaff().getFirstName() + " " + appointment.getStaff().getLastName();
 
-            String row =
-                    appointment.getAppointmentID() + " | "
-                            + patientName + " | "
-                            + dentistName + " | "
-                            + staffName + " | "
-                            + appointment.getAppointmentDate() + " "
-                            + appointment.getStartTime() + " - "
-                            + appointment.getEndTime() + " | "
-                            + appointment.getReasonForVisit() + " | "
-                            + appointment.getNotes() + " | "
-                            + appointment.getAppointmentStatus();
-
-            appointmentRows.add(row);
+            appointmentRows.add(appointment.getAppointmentID() + " | "
+                    + patientName + " | "
+                    + dentistName + " | "
+                    + staffName + " | "
+                    + appointment.getAppointmentDate() + " "
+                    + appointment.getStartTime() + " - "
+                    + appointment.getEndTime() + " | "
+                    + appointment.getReasonForVisit() + " | "
+                    + appointment.getNotes() + " | "
+                    + appointment.getAppointmentStatus());
         }
-
         handleSearch(view.getSearchField().getText());
     }
 
-    // Reads the appointments from MySQL again and puts them in the repository
-    // Used after a reschedule because the database decides what was actually saved
-    private void reloadAppointments() throws SQLException {
-        repository.loadAppointments(
-                appointmentDAO.getAllAppointments(
-                        repository.getPatients(),
-                        repository.getDentists(),
-                        repository.getStaff()
-                )
-        );
-    }
-
-    // The dropdown items look like "3 - Juan Dela Cruz", so the ID is the part before the dash
     private Patient findPatientByLabel(String label) {
-        int id = Integer.parseInt(label.split(" - ")[0]);
-        return repository.findPatientById(id);
+        return repository.findPatient(Integer.parseInt(label.split(" - ")[0]));
     }
 
     private Dentist findDentistByLabel(String label) {
-        int id = Integer.parseInt(label.split(" - ")[0]);
-        return repository.findDentistById(id);
+        return repository.findDentistById(Integer.parseInt(label.split(" - ")[0]));
     }
 
     private ClinicStaff findStaffByLabel(String label) {
-        int id = Integer.parseInt(label.split(" - ")[0]);
-        return repository.findStaffById(id);
+        return repository.findStaffById(Integer.parseInt(label.split(" - ")[0]));
     }
 
     private Appointment findAppointmentByRow(String appointmentInfo) {
-        String[] parts = appointmentInfo.split(" \\| ");
-        int appointmentID = Integer.parseInt(parts[0]);
-
+        int appointmentID = Integer.parseInt(appointmentInfo.split(" \\| ")[0]);
         return repository.findAppointmentById(appointmentID);
     }
 
     private void handleNewAppointment() {
         AppointmentDialog dialog = new AppointmentDialog();
 
-
-        dialog.getPatientBox().getItems().clear();
-        dialog.getDentistBox().getItems().clear();
-        dialog.getStaffBox().getItems().clear();
-
-        // Populate patient dropdown
         for (Patient patient : repository.getPatients()) {
-            String label = patient.getPersonID() + " - "
-                    + patient.getFirstName() + " "
-                    + patient.getLastName();
-
-            dialog.getPatientBox().getItems().add(label);
+            dialog.getPatientBox().getItems().add(patient.getPersonID() + " - " + patient.getFirstName() + " " + patient.getLastName());
         }
-
-        // Populate dentist dropdown
         for (Dentist dentist : repository.getDentists()) {
-            String label = dentist.getPersonID() + " - "
-                    + dentist.getFirstName() + " "
-                    + dentist.getLastName();
-
-            dialog.getDentistBox().getItems().add(label);
+            dialog.getDentistBox().getItems().add(dentist.getPersonID() + " - " + dentist.getFirstName() + " " + dentist.getLastName());
         }
-
-        // Populate staff dropdown
         for (ClinicStaff staff : repository.getStaff()) {
-            String label = staff.getPersonID() + " - "
-                    + staff.getFirstName() + " "
-                    + staff.getLastName();
-
-            dialog.getStaffBox().getItems().add(label);
+            dialog.getStaffBox().getItems().add(staff.getPersonID() + " - " + staff.getFirstName() + " " + staff.getLastName());
         }
 
         dialog.showAndWait().ifPresent(response -> {
-
-            if (response != dialog.getSaveBtnType()) {
-                return;
-            }
+            if (response != dialog.getSaveBtnType()) return;
 
             String patientLabel = dialog.getPatientBox().getValue();
             String dentistLabel = dialog.getDentistBox().getValue();
             String staffLabel = dialog.getStaffBox().getValue();
-
             LocalDate date = dialog.getAppointmentDatePicker().getValue();
-
             String start = dialog.getStartTimeBox().getValue();
             String end = dialog.getEndTimeBox().getValue();
-
             String reason = dialog.getReasonForVisitField().getText();
             String status = dialog.getAppointmentStatusBox().getValue();
             String notes = dialog.getNotesArea().getText();
 
-            if (patientLabel == null || dentistLabel == null
-                    || date == null || start == null || end == null
-                    || reason == null || reason.isBlank() || status == null) {
-
-                new Alert(
-                        Alert.AlertType.WARNING,
-                        "Please complete all required fields."
-                ).showAndWait();
-
+            if (patientLabel == null || dentistLabel == null || date == null
+                    || start == null || end == null || reason == null || reason.isBlank() || status == null) {
+                new Alert(Alert.AlertType.WARNING, "Please complete all required fields.").showAndWait();
                 return;
             }
 
             try {
-                Patient selectedPatient = findPatientByLabel(patientLabel);
-                Dentist selectedDentist = findDentistByLabel(dentistLabel);
-
-                // The staff member is optional
-                ClinicStaff selectedStaff = null;
-                if (staffLabel != null) {
-                    selectedStaff = findStaffByLabel(staffLabel);
-                }
-
-                DateTimeFormatter formatter =
-                        DateTimeFormatter.ofPattern("h:mm a");
-
-                LocalTime startTime = LocalTime.parse(start, formatter);
-                LocalTime endTime = LocalTime.parse(end, formatter);
-
-                if (!endTime.isAfter(startTime)) {
-                    new Alert(
-                            Alert.AlertType.WARNING,
-                            "End time must be later than start time."
-                    ).showAndWait();
-
-                    return;
-                }
-
-                AppointmentStatus newStatus = AppointmentStatus.valueOf(status);
-
-                // Business rule: a dentist cannot have two active appointments at the same time
-                if (newStatus != AppointmentStatus.CANCELLED
-                        && !repository.isDentistAvailable(
-                        selectedDentist, date, startTime, endTime, null)) {
-
-                    new Alert(
-                            Alert.AlertType.WARNING,
-                            "Dr. " + selectedDentist.getLastName()
-                                    + " already has an appointment that overlaps this time."
-                    ).showAndWait();
-
-                    return;
-                }
-
-                Appointment appointment = new Appointment(
-                        1,
-                        selectedPatient,
-                        selectedDentist,
-                        selectedStaff,
+                DateTimeFormatter formatter = DateTimeFormatter.ofPattern("h:mm a");
+                repository.scheduleAppointment(
+                        findPatientByLabel(patientLabel),
+                        findDentistByLabel(dentistLabel),
+                        staffLabel != null ? findStaffByLabel(staffLabel) : null,
                         date,
-                        startTime,
-                        endTime,
-                        newStatus,
+                        LocalTime.parse(start, formatter),
+                        LocalTime.parse(end, formatter),
+                        AppointmentStatus.valueOf(status),
                         reason,
                         notes
                 );
-
-                int generatedID = appointmentDAO.insert(appointment);
-
-                if (generatedID > 0) {
-                    // Same appointment again, now with the ID that MySQL gave it
-                    repository.addAppointment(new Appointment(
-                            generatedID,
-                            selectedPatient,
-                            selectedDentist,
-                            selectedStaff,
-                            date,
-                            startTime,
-                            endTime,
-                            newStatus,
-                            reason,
-                            notes
-                    ));
-
-                    showAppointments();
-
-                    new Alert(
-                            Alert.AlertType.INFORMATION,
-                            "Appointment saved successfully!"
-                    ).showAndWait();
-                } else {
-                    new Alert(
-                            Alert.AlertType.ERROR,
-                            "Unable to save the appointment."
-                    ).showAndWait();
-                }
-
-            } catch (SQLException e) {
-                e.printStackTrace();
-
-                new Alert(
-                        Alert.AlertType.ERROR,
-                        "Database error while saving the appointment."
-                ).showAndWait();
+                new Alert(Alert.AlertType.INFORMATION, "Appointment saved successfully!").showAndWait();
 
             } catch (IllegalArgumentException e) {
-                new Alert(
-                        Alert.AlertType.ERROR,
-                        "Invalid appointment information: " + e.getMessage()
-                ).showAndWait();
+                new Alert(Alert.AlertType.WARNING, e.getMessage()).showAndWait();
+            } catch (SQLException e) {
+                e.printStackTrace();
+                new Alert(Alert.AlertType.ERROR, "Database error while saving the appointment.").showAndWait();
             }
         });
     }
 
-
-
-
     private void handleSearch(String keyword) {
-        String search = keyword.toLowerCase().trim();
+        String search = keyword == null ? "" : keyword.toLowerCase().trim();
         String selectedStatus = view.getStatusFilter().getValue();
-
         ArrayList<String> results = new ArrayList<>();
 
         for (String row : appointmentRows) {
             boolean matchesSearch = row.toLowerCase().contains(search);
-
-            boolean matchesStatus =
-                    selectedStatus == null
-                            || selectedStatus.equalsIgnoreCase("All statuses")
-                            || row.toLowerCase().contains(selectedStatus.toLowerCase());
-
+            boolean matchesStatus = selectedStatus == null
+                    || selectedStatus.equalsIgnoreCase("All statuses")
+                    || row.toLowerCase().contains(selectedStatus.toLowerCase());
             if (matchesSearch && matchesStatus) {
                 results.add(row);
             }
         }
-
         view.getAppointmentsTable().getItems().setAll(results);
     }
 
-
-
-
     private void handleDeleteAppointment(String appointmentInfo) {
         try {
-            // Get the appointment ID from the table row
-            String[] parts = appointmentInfo.split(" \\| ");
-            int appointmentID = Integer.parseInt(parts[0]); // Retrieves the appointmentID in the first column
-
-            // Finds the Appointment object using the appointmentID
-            Appointment appointment = repository.findAppointmentById(appointmentID);
-
-            if (appointment == null) {
-                new Alert(
-                        Alert.AlertType.ERROR,
-                        "Appointment not found."
-                ).showAndWait();
-                return;
-            }
-
-            // Delete from database, then from the repository
-            appointmentDAO.delete(appointmentID);
-            repository.removeAppointment(appointment);
-
-            // Redraw the appointment table
-            showAppointments();
-
-            new Alert(
-                    Alert.AlertType.INFORMATION,
-                    "Appointment deleted successfully!"
-            ).showAndWait();
-
+            int appointmentID = Integer.parseInt(appointmentInfo.split(" \\| ")[0]);
+            repository.deleteAppointment(appointmentID);
+            new Alert(Alert.AlertType.INFORMATION, "Appointment deleted successfully!").showAndWait();
+        } catch (IllegalArgumentException e) {
+            new Alert(Alert.AlertType.ERROR, e.getMessage()).showAndWait();
         } catch (SQLException e) {
             e.printStackTrace();
-
-            new Alert(
-                    Alert.AlertType.ERROR,
-                    "Unable to delete appointment from the database."
-            ).showAndWait();
-
-        } catch (Exception e) {
-            new Alert(
-                    Alert.AlertType.ERROR,
-                    "Unable to identify the selected appointment."
-            ).showAndWait();
+            new Alert(Alert.AlertType.ERROR, "Unable to delete appointment from the database.").showAndWait();
         }
     }
 
-
-
-    // Opens the RescheduleDialog so the user can change the dentist, staff, date, time, and notes of an appointment
     private void handleRescheduleAppointment(String appointmentInfo) {
-
-        // Finds the appointment of the row that was clicked
         Appointment existing = findAppointmentByRow(appointmentInfo);
-
         if (existing == null) {
-            new Alert(
-                    Alert.AlertType.ERROR,
-                    "Appointment not found."
-            ).showAndWait();
+            new Alert(Alert.AlertType.ERROR, "Appointment not found.").showAndWait();
             return;
         }
 
         RescheduleDialog dialog = new RescheduleDialog();
-
-        // Fills the dentist dropdown with every dentist
         for (Dentist dentist : repository.getDentists()) {
-            String label = dentist.getPersonID() + " - "
-                    + dentist.getFirstName() + " "
-                    + dentist.getLastName();
-
-            dialog.getDentistBox().getItems().add(label);
+            dialog.getDentistBox().getItems().add(dentist.getPersonID() + " - " + dentist.getFirstName() + " " + dentist.getLastName());
         }
-
-        // Fills the staff dropdown with every staff member
         for (ClinicStaff staff : repository.getStaff()) {
-            String label = staff.getPersonID() + " - "
-                    + staff.getFirstName() + " "
-                    + staff.getLastName();
-
-            dialog.getStaffBox().getItems().add(label);
+            dialog.getStaffBox().getItems().add(staff.getPersonID() + " - " + staff.getFirstName() + " " + staff.getLastName());
         }
 
-        // The patient and the reason are only shown, they cannot be changed here
         Patient patient = existing.getPatient();
-        dialog.getPatientField().setText(
-                patient.getPersonID() + " - "
-                        + patient.getFirstName() + " "
-                        + patient.getLastName()
-        );
+        dialog.getPatientField().setText(patient.getPersonID() + " - " + patient.getFirstName() + " " + patient.getLastName());
         dialog.getReasonField().setText(existing.getReasonForVisit());
 
-        // Shows the current dentist and staff of the appointment
         Dentist dentist = existing.getDentist();
-        dialog.getDentistBox().setValue(
-                dentist.getPersonID() + " - "
-                        + dentist.getFirstName() + " "
-                        + dentist.getLastName()
-        );
-
-        ClinicStaff staff = existing.getStaff();
-        if (staff != null) {
-            dialog.getStaffBox().setValue(
-                    staff.getPersonID() + " - "
-                            + staff.getFirstName() + " "
-                            + staff.getLastName()
-            );
+        dialog.getDentistBox().setValue(dentist.getPersonID() + " - " + dentist.getFirstName() + " " + dentist.getLastName());
+        if (existing.getStaff() != null) {
+            ClinicStaff staff = existing.getStaff();
+            dialog.getStaffBox().setValue(staff.getPersonID() + " - " + staff.getFirstName() + " " + staff.getLastName());
         }
 
-        // Shows the current date, times, and notes
-        DateTimeFormatter timeFormatter =
-                DateTimeFormatter.ofPattern("hh:mm a");
-
+        DateTimeFormatter timeFormatter = DateTimeFormatter.ofPattern("hh:mm a");
         dialog.getAppointmentDatePicker().setValue(existing.getAppointmentDate());
         dialog.getStartTimeBox().setValue(existing.getStartTime().format(timeFormatter));
         dialog.getEndTimeBox().setValue(existing.getEndTime().format(timeFormatter));
         dialog.getNotesArea().setText(existing.getNotes());
 
         dialog.showAndWait().ifPresent(response -> {
-
-            // Stops if the user did not click Save
-            if (response != dialog.getSaveBtnType()) {
-                return;
-            }
+            if (response != dialog.getSaveBtnType()) return;
 
             try {
                 String dentistLabel = dialog.getDentistBox().getValue();
                 String staffLabel = dialog.getStaffBox().getValue();
 
-                // The dentist, date, and a valid time range are required
-                if (dentistLabel == null
-                        || dialog.getAppointmentDatePicker().getValue() == null
-                        || !dialog.hasValidTimeRange()) {
-
-                    new Alert(
-                            Alert.AlertType.WARNING,
-                            "Please complete the required fields and check the time range."
-                    ).showAndWait();
-
+                if (dentistLabel == null || dialog.getAppointmentDatePicker().getValue() == null || !dialog.hasValidTimeRange()) {
+                    new Alert(Alert.AlertType.WARNING, "Please complete the required fields and check the time range.").showAndWait();
                     return;
                 }
 
-                Dentist selectedDentist = findDentistByLabel(dentistLabel);
-
-                // The staff member is optional
-                ClinicStaff selectedStaff = null;
-                if (staffLabel != null) {
-                    selectedStaff = findStaffByLabel(staffLabel);
-                }
-
-                LocalTime startTime = LocalTime.parse(
-                        dialog.getStartTimeBox().getValue(), timeFormatter
-                );
-
-                LocalTime endTime = LocalTime.parse(
-                        dialog.getEndTimeBox().getValue(), timeFormatter
-                );
-
-                // The status stays the same, rescheduling only moves the appointment
-                AppointmentStatus status = existing.getAppointmentStatus();
-
-                // The appointment being edited is ignored, so it does not clash with itself
-                if (status != AppointmentStatus.CANCELLED
-                        && !repository.isDentistAvailable(
-                        selectedDentist,
+                repository.rescheduleAppointment(
+                        existing,
+                        findDentistByLabel(dentistLabel),
+                        staffLabel != null ? findStaffByLabel(staffLabel) : null,
                         dialog.getAppointmentDatePicker().getValue(),
-                        startTime, endTime, existing)) {
-
-                    new Alert(
-                            Alert.AlertType.WARNING,
-                            "Dr. " + selectedDentist.getLastName()
-                                    + " already has an appointment that overlaps this time."
-                    ).showAndWait();
-
-                    return;
-                }
-
-                // The patient and the reason are copied from the existing appointment
-                Appointment updatedAppointment = new Appointment(
-                        existing.getAppointmentID(),
-                        existing.getPatient(),
-                        selectedDentist,
-                        selectedStaff,
-                        dialog.getAppointmentDatePicker().getValue(),
-                        startTime,
-                        endTime,
-                        status,
-                        existing.getReasonForVisit(),
+                        LocalTime.parse(dialog.getStartTimeBox().getValue(), timeFormatter),
+                        LocalTime.parse(dialog.getEndTimeBox().getValue(), timeFormatter),
                         dialog.getNotesArea().getText()
                 );
-
-                appointmentDAO.reschedule(updatedAppointment);
-
-                // Take the saved version from MySQL, then redraw the table
-                reloadAppointments();
-                showAppointments();
-
-                new Alert(
-                        Alert.AlertType.INFORMATION,
-                        "Appointment rescheduled successfully!"
-                ).showAndWait();
-
-            } catch (SQLException e) {
-                e.printStackTrace();
-
-                new Alert(
-                        Alert.AlertType.ERROR,
-                        "Unable to reschedule appointment."
-                ).showAndWait();
+                new Alert(Alert.AlertType.INFORMATION, "Appointment rescheduled successfully!").showAndWait();
 
             } catch (IllegalArgumentException e) {
-                new Alert(
-                        Alert.AlertType.ERROR,
-                        "Invalid appointment information: " + e.getMessage()
-                ).showAndWait();
+                new Alert(Alert.AlertType.WARNING, e.getMessage()).showAndWait();
+            } catch (SQLException e) {
+                e.printStackTrace();
+                new Alert(Alert.AlertType.ERROR, "Unable to reschedule appointment.").showAndWait();
             }
         });
     }

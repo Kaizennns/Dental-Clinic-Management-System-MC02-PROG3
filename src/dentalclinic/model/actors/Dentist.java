@@ -5,14 +5,13 @@ import dentalclinic.model.transactions.Appointment;
 
 import java.time.LocalDate;
 import java.time.LocalTime;
-import java.util.ArrayList;
+import java.util.List;
 
 public class Dentist extends Person {
 
     private String licenseNumber;
     private String specialization;
 
-    // Constructor
     public Dentist(int personID,
                    String firstName,
                    String middleName,
@@ -31,7 +30,20 @@ public class Dentist extends Person {
         setSpecialization(specialization);
     }
 
-    // GETTERS
+    public void updateFrom(Dentist updated) {
+        if (updated == null) {
+            throw new IllegalArgumentException("Updated dentist cannot be null.");
+        }
+        setFirstName(updated.getFirstName());
+        setMiddleName(updated.getMiddleName());
+        setLastName(updated.getLastName());
+        setContactNumber(updated.getContactNumber());
+        setEmail(updated.getEmail());
+        setDateOfBirth(updated.getDateOfBirth());
+        setSex(updated.getSex());
+        setLicenseNumber(updated.getLicenseNumber());
+        setSpecialization(updated.getSpecialization());
+    }
 
     public String getLicenseNumber() {
         return licenseNumber;
@@ -40,8 +52,6 @@ public class Dentist extends Person {
     public String getSpecialization() {
         return specialization;
     }
-
-    // SETTERS
 
     public void setLicenseNumber(String licenseNumber) {
         this.licenseNumber = cleanRequiredText(licenseNumber, "License number");
@@ -62,29 +72,29 @@ public class Dentist extends Person {
                 + (specialization.isEmpty() ? "" : " | " + specialization);
     }
 
-    // Checks whether this dentist is available on the given date and time slot
-    // 'appointmentToIgnore' excludes the appointment currently being edited (null when creating a new one)
     public boolean isAvailable(LocalDate targetDate, LocalTime proposedStartTime, LocalTime proposedEndTime,
-                               ArrayList<Appointment> allAppointments, Appointment appointmentToIgnore) {
+                               List<Appointment> allAppointments, Appointment appointmentToIgnore) {
 
+        if (targetDate == null || proposedStartTime == null || proposedEndTime == null
+                || !proposedEndTime.isAfter(proposedStartTime)) {
+            return false;
+        }
         if (allAppointments == null) {
             return true;
         }
 
         for (Appointment appointment : allAppointments) {
-            // Skip if its cancelled or if it is appointmentToIgnore
-            if (appointment == appointmentToIgnore
+            if (appointment == null || appointment == appointmentToIgnore
                     || appointment.getAppointmentStatus() == AppointmentStatus.CANCELLED) {
                 continue;
             }
-            // If it belongs to this dentist and is on targetDate, check if the time ranges overlap
             if (appointment.getDentist().getPersonID() == this.getPersonID()
                     && appointment.getAppointmentDate().equals(targetDate)
                     && proposedStartTime.isBefore(appointment.getEndTime())
                     && appointment.getStartTime().isBefore(proposedEndTime)) {
-                return false; // Overlaps with an active appointment
+                return false;
             }
         }
-        return true; // No conflicts found; the dentist is available
+        return true;
     }
 }

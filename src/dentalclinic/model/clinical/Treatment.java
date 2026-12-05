@@ -6,13 +6,8 @@ import dentalclinic.model.enums.TreatmentStatus;
 import java.time.LocalDate;
 import java.util.ArrayList;
 
-// This is Abstract which means you cannot instantiate objects from it directly
-// or call its constructor directly
 public abstract class Treatment implements Billable {
 
-    // Positions of the type-specific columns in the treatment table:
-    // 0 restorationClass, 1 withBase, 2 cleaningType, 3 hasNicotineStains,
-    // 4 extractionCategory, 5 extraAnesthesiaCount, 6 requiresSuturing
     public static final int SUBTYPE_COLUMN_COUNT = 7;
 
     private final int treatmentID;
@@ -24,37 +19,32 @@ public abstract class Treatment implements Billable {
 
     private ArrayList<Tooth> treatedTeeth = new ArrayList<>();
 
-
-    // Protected because we have an abstract parent
-    // Constructor 1: without notes
     protected Treatment(int treatmentID, String treatmentName, LocalDate treatmentDate,
                         String treatmentDescription) {
         this(treatmentID, treatmentName, treatmentDate, treatmentDescription, "");
     }
 
-    // Constructor 2: with notes
     protected Treatment(int treatmentID, String treatmentName, LocalDate treatmentDate,
                         String treatmentDescription, String notes) {
-
         if (treatmentName == null || treatmentName.isBlank()) {
             throw new IllegalArgumentException("Treatment name is required.");
         }
-
         this.treatmentID = treatmentID;
         this.treatmentName = treatmentName;
         this.treatmentDate = treatmentDate;
         this.treatmentDescription = treatmentDescription;
         this.notes = notes;
-        this.treatmentStatus = TreatmentStatus.PLANNED; // Default
+        this.treatmentStatus = TreatmentStatus.PLANNED;
     }
 
     public abstract double computeCost();
     public abstract String getTypeName();
-
-    // To collect the specific attributes of a treatment subclass into an array so they can be saved into the database
-    // and are placed in their corresponding database column positions
-    // Unused positions are left null
     public abstract Object[] getSubtypeColumnValues();
+
+    // Polymorphic hook overridden by Filling and Extraction without needing instanceof checks
+    public void applyToTooth(Tooth targetTooth) {
+        // Default: treatments like Cleaning do not alter a single tooth's structural condition
+    }
 
     public void addTooth(Tooth tooth) {
         if (tooth == null) {
@@ -66,7 +56,6 @@ public abstract class Treatment implements Billable {
         treatedTeeth.add(tooth);
     }
 
-    // --- Billable ---
     @Override
     public double getCost() {
         return computeCost();
@@ -77,7 +66,6 @@ public abstract class Treatment implements Billable {
         return treatmentName;
     }
 
-    // --- GETTERS ---
     public int getTreatmentID() {
         return treatmentID;
     }
@@ -103,10 +91,8 @@ public abstract class Treatment implements Billable {
     }
 
     public ArrayList<Tooth> getTreatedTeeth() {
-        return new ArrayList<>(treatedTeeth);   // a copy, never the original list
+        return new ArrayList<>(treatedTeeth);
     }
-
-    // ---- Setters --- (with validation)
 
     public void setTreatmentName(String treatmentName) {
         if (treatmentName == null || treatmentName.isBlank()) {
@@ -126,7 +112,6 @@ public abstract class Treatment implements Billable {
         if (treatmentDate != null && treatmentDate.isAfter(LocalDate.now())) {
             throw new IllegalArgumentException("Treatment date cannot be in the future.");
         }
-
         this.treatmentDate = treatmentDate;
     }
 

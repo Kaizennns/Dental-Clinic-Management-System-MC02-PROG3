@@ -7,7 +7,6 @@ public class ClinicStaff extends Person {
     private LocalDate hiredate;
     private String role;
 
-    // Constructor
     public ClinicStaff(
             int personID,
             String firstName,
@@ -20,14 +19,26 @@ public class ClinicStaff extends Person {
             LocalDate hiredate,
             String role
     ) {
-
         super(personID, firstName, middleName, lastName, contactNumber, email, dateOfBirth, sex);
-
         setHiredate(hiredate);
         setRole(role);
     }
 
-    // --- GETTERS ---
+    public void updateFrom(ClinicStaff updated) {
+        if (updated == null) {
+            throw new IllegalArgumentException("Updated staff member cannot be null.");
+        }
+        setFirstName(updated.getFirstName());
+        setMiddleName(updated.getMiddleName());
+        setLastName(updated.getLastName());
+        setContactNumber(updated.getContactNumber());
+        setEmail(updated.getEmail());
+        setDateOfBirth(updated.getDateOfBirth());
+        setSex(updated.getSex());
+        setHiredate(updated.getHiredate());
+        setRole(updated.getRole());
+    }
+
     public LocalDate getHiredate() {
         return hiredate;
     }
@@ -42,8 +53,6 @@ public class ClinicStaff extends Person {
         return super.getSummary() + (hiredate == null ? "" : " | Hired: " + hiredate);
     }
 
-    // --- SETTERS ---
-    // The hireDate column in the database is nullable so null is accepted
     public void setHiredate(LocalDate hiredate) {
         if (hiredate != null && hiredate.isAfter(LocalDate.now())) {
             throw new IllegalArgumentException("Hire date cannot be in the future.");

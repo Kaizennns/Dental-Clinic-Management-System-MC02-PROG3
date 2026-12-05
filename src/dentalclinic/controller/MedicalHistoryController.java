@@ -1,15 +1,9 @@
 package dentalclinic.controller;
 
-import dentalclinic.database.AllergyDAO;
-import dentalclinic.database.MedicalConditionDAO;
-import dentalclinic.database.MedicationDAO;
-import dentalclinic.database.PatientPastSurgeryDAO;
 import dentalclinic.model.actors.Patient;
 import dentalclinic.model.enums.Severity;
-import dentalclinic.model.history.Allergy;
-import dentalclinic.model.history.MedicalCondition;
-import dentalclinic.model.history.Medication;
-import dentalclinic.model.history.PatientPastSurgery;
+import dentalclinic.model.history.*;
+import dentalclinic.repository.ClinicRepository;
 import dentalclinic.view.dialog.PatientClinicalProfileDialog;
 import javafx.scene.control.Alert;
 
@@ -18,268 +12,222 @@ import java.time.LocalDate;
 
 public class MedicalHistoryController {
 
-    private final PatientClinicalProfileDialog view;
+    private final PatientClinicalProfileDialog dialog;
     private final Patient patient;
-    private final int medicalHistoryID;
+    private final ClinicRepository repository;
 
-    private final AllergyDAO allergyDAO = new AllergyDAO();
-    private final MedicalConditionDAO conditionDAO = new MedicalConditionDAO();
-    private final MedicationDAO medicationDAO = new MedicationDAO();
-    private final PatientPastSurgeryDAO surgeryDAO = new PatientPastSurgeryDAO();
-
-    public MedicalHistoryController(PatientClinicalProfileDialog view, Patient patient) {
-        this.view = view;
+    public MedicalHistoryController(PatientClinicalProfileDialog dialog, Patient patient, ClinicRepository repository) {
+        this.dialog = dialog;
         this.patient = patient;
-        this.medicalHistoryID = patient.getMedicalHistory().getMedicalHistoryID();
+        this.repository = repository;
 
-        view.getAddAllergyBtn().setOnAction(e -> handleAddAllergy());
-        view.getAddConditionBtn().setOnAction(e -> handleAddCondition());
-        view.getAddMedicationBtn().setOnAction(e -> handleAddMedication());
-        view.getAddSurgeryBtn().setOnAction(e -> handleAddSurgery());
+        Runnable listener = this::refreshProfileView;
+        this.repository.addChangeListener(listener);
+        dialog.setOnHidden(e -> this.repository.removeChangeListener(listener));
 
-        view.setOnDeleteAllergyAction(this::handleDeleteAllergy);
-        view.setOnDeleteConditionAction(this::handleDeleteCondition);
-        view.setOnDeleteMedicationAction(this::handleDeleteMedication);
-        view.setOnDeleteSurgeryAction(this::handleDeleteSurgery);
-
-        loadAll();
+        wireActions();
+        loadMedicalHistory();
     }
 
-    // ================= LOAD =================
+    private void wireActions() {
+        dialog.getAddAllergyBtn().setOnAction(e -> handleAddAllergy());
+        dialog.setOnDeleteAllergyAction(this::handleDeleteAllergy);
 
-    private void loadAll() {
-        if (medicalHistoryID <= 0) {
-            return; // this patient has no medical history row yet
-        }
+        dialog.getAddConditionBtn().setOnAction(e -> handleAddCondition());
+        dialog.setOnDeleteConditionAction(this::handleDeleteCondition);
+
+        dialog.getAddMedicationBtn().setOnAction(e -> handleAddMedication());
+        dialog.setOnDeleteMedicationAction(this::handleDeleteMedication);
+
+        dialog.getAddSurgeryBtn().setOnAction(e -> handleAddSurgery());
+        dialog.setOnDeleteSurgeryAction(this::handleDeleteSurgery);
+    }
+
+    private void loadMedicalHistory() {
         try {
-            view.getAllergyTable().getItems().setAll(
-                    allergyDAO.getAllergiesByMedicalHistoryId(medicalHistoryID));
-            view.getConditionTable().getItems().setAll(
-                    conditionDAO.getConditionsByMedicalHistoryId(medicalHistoryID));
-            view.getMedicationTable().getItems().setAll(
-                    medicationDAO.getMedicationsByMedicalHistoryId(medicalHistoryID));
-            view.getSurgeryTable().getItems().setAll(
-                    surgeryDAO.getSurgeriesByMedicalHistoryId(medicalHistoryID));
-        } catch (SQLException ex) {
-            showError("Failed to load medical history: " + ex.getMessage());
+            repository.loadPatientMedicalHistory(patient);
+            refreshProfileView();
+        } catch (SQLException e) {
+            e.printStackTrace();
+            showAlert(Alert.AlertType.ERROR, "Database Error", "Unable to load medical history: " + e.getMessage());
         }
     }
 
-    private boolean hasHistory() {
-        if (medicalHistoryID <= 0) {
-            showWarning("This patient has no medical history record yet.");
-            return false;
-        }
-        return true;
+    private void refreshProfileView() {
+        dialog.getPatientHeaderLabel().setText(patient.getFullName() + " (" + patient.getSex() + ")");
+
+        MedicalHistory history = patient.getMedicalHistory();
+        if (history == null) return;
+
+        String blood = (patient.getBloodType() == null || patient.getBloodType().isEmpty()) ? "—" : patient.getBloodType();
+        String smoking = history.getSmokingStatus() ? "Yes" : "No";
+        String alcohol = history.getAlcoholUse() ? "Yes" : "No";
+        String pregnant = history.getIsPregnant() ? "Yes" : "No";
+
+        dialog.getHistorySummaryLabel().setText(
+                "Blood Type: " + blood
+                        + " | Smoking: " + smoking
+                        + " | Alcohol: " + alcohol
+                        + " | Pregnant: " + pregnant
+        );
+
+        dialog.getAllergyTable().getItems().setAll(history.getAllergies());
+        dialog.getConditionTable().getItems().setAll(history.getConditions());
+        dialog.getMedicationTable().getItems().setAll(history.getMedications());
+        dialog.getSurgeryTable().getItems().setAll(history.getSurgeries());
     }
 
-    // ================= ADD =================
+    // --- ALLERGIES ---
 
     private void handleAddAllergy() {
-        if (!hasHistory()) return;
-
-        String allergen = view.getAllergenField().getText();
-        String severityText = view.getAllergySeverityBox().getValue();
-        String reaction = view.getReactionField().getText();
-        String notes = view.getAllergyNotesField().getText();
-
-        if (allergen == null || allergen.isBlank() || severityText == null) {
-            showWarning("Please enter the allergen and severity.");
-            return;
-        }
-
         try {
-            Allergy allergy = new Allergy(0, allergen.trim(),
-                    Severity.valueOf(severityText.toUpperCase()), reaction, notes);
+            String allergen = dialog.getAllergenField().getText();
+            String severityStr = dialog.getAllergySeverityBox().getValue();
+            String reaction = dialog.getReactionField().getText();
+            String notes = dialog.getAllergyNotesField().getText();
 
-            if (allergyDAO.insert(medicalHistoryID, allergy) > 0) {
-                view.getAllergenField().clear();
-                view.getReactionField().clear();
-                view.getAllergyNotesField().clear();
-                loadAll();
-                showInfo("Allergy added successfully!");
-            } else {
-                showError("Failed to save allergy.");
+            if (severityStr == null) {
+                showAlert(Alert.AlertType.WARNING, "Missing Field", "Please select a severity level.");
+                return;
             }
-        } catch (IllegalArgumentException ex) {
-            showWarning(ex.getMessage());
-        } catch (SQLException ex) {
-            showError("Database error: " + ex.getMessage());
+
+            Allergy draft = new Allergy(0, allergen, Severity.valueOf(severityStr.toUpperCase()), reaction, notes);
+            repository.addAllergy(patient, draft);
+
+            dialog.getAllergenField().clear();
+            dialog.getReactionField().clear();
+            dialog.getAllergyNotesField().clear();
+
+        } catch (IllegalArgumentException | IllegalStateException e) {
+            showAlert(Alert.AlertType.WARNING, "Validation Error", e.getMessage());
+        } catch (SQLException e) {
+            e.printStackTrace();
+            showAlert(Alert.AlertType.ERROR, "Database Error", "Unable to save allergy: " + e.getMessage());
         }
     }
-
-    private void handleAddCondition() {
-        if (!hasHistory()) return;
-
-        String name = view.getConditionNameField().getText();
-        LocalDate date = view.getConditionDatePicker().getValue();
-        String severityText = view.getConditionSeverityBox().getValue();
-        String notes = view.getConditionNotesField().getText();
-
-        if (name == null || name.isBlank() || date == null || severityText == null) {
-            showWarning("Please enter the condition, diagnosis date, and severity.");
-            return;
-        }
-        if (date.isAfter(LocalDate.now())) {
-            showWarning("Diagnosis date cannot be in the future.");
-            return;
-        }
-
-        try {
-            MedicalCondition condition = new MedicalCondition(0, name.trim(), date,
-                    Severity.valueOf(severityText.toUpperCase()), notes);
-
-            if (conditionDAO.insert(medicalHistoryID, condition) > 0) {
-                view.getConditionNameField().clear();
-                view.getConditionDatePicker().setValue(null);
-                view.getConditionNotesField().clear();
-                loadAll();
-                showInfo("Medical condition added successfully!");
-            } else {
-                showError("Failed to save medical condition.");
-            }
-        } catch (IllegalArgumentException ex) {
-            showWarning(ex.getMessage());
-        } catch (SQLException ex) {
-            showError("Database error: " + ex.getMessage());
-        }
-    }
-
-    private void handleAddMedication() {
-        if (!hasHistory()) return;
-
-        String name = view.getMedicationNameField().getText();
-        String dosage = view.getDosageField().getText();
-        String frequency = view.getFrequencyField().getText();
-        LocalDate startDate = view.getMedicationStartDatePicker().getValue();
-        String notes = view.getMedicationNotesField().getText();
-
-        if (name == null || name.isBlank() || dosage == null || dosage.isBlank()
-                || frequency == null || frequency.isBlank() || startDate == null) {
-            showWarning("Please enter the medication name, dosage, frequency, and start date.");
-            return;
-        }
-
-        try {
-            // ID 1 is only a placeholder (the model requires a positive ID); the database assigns the real one
-            Medication medication = new Medication(1, name.trim(), dosage.trim(),
-                    frequency.trim(), startDate, notes);
-
-            if (medicationDAO.insert(medicalHistoryID, medication) > 0) {
-                view.getMedicationNameField().clear();
-                view.getDosageField().clear();
-                view.getFrequencyField().clear();
-                view.getMedicationStartDatePicker().setValue(null);
-                view.getMedicationNotesField().clear();
-                loadAll();
-                showInfo("Medication added successfully!");
-            } else {
-                showError("Failed to save medication.");
-            }
-        } catch (IllegalArgumentException ex) {
-            showWarning(ex.getMessage());
-        } catch (SQLException ex) {
-            showError("Database error: " + ex.getMessage());
-        }
-    }
-
-    private void handleAddSurgery() {
-        if (!hasHistory()) return;
-
-        String procedure = view.getProcedureNameField().getText();
-        LocalDate date = view.getSurgeryDatePicker().getValue();
-        String hospital = view.getHospitalNameField().getText();
-        String notes = view.getSurgeryNotesField().getText();
-
-        if (procedure == null || procedure.isBlank() || date == null
-                || hospital == null || hospital.isBlank()) {
-            showWarning("Please enter the procedure name, surgery date, and hospital name.");
-            return;
-        }
-
-        try {
-            // ID 1 is only a placeholder; the database assigns the real one
-            PatientPastSurgery surgery = new PatientPastSurgery(1, procedure.trim(),
-                    date, hospital.trim(), notes);
-
-            if (surgeryDAO.insert(medicalHistoryID, surgery) > 0) {
-                view.getProcedureNameField().clear();
-                view.getSurgeryDatePicker().setValue(null);
-                view.getHospitalNameField().clear();
-                view.getSurgeryNotesField().clear();
-                loadAll();
-                showInfo("Surgery record added successfully!");
-            } else {
-                showError("Failed to save surgery record.");
-            }
-        } catch (IllegalArgumentException ex) {
-            showWarning(ex.getMessage());
-        } catch (SQLException ex) {
-            showError("Database error: " + ex.getMessage());
-        }
-    }
-
-    // ================= DELETE =================
 
     private void handleDeleteAllergy(Allergy allergy) {
+        if (allergy == null) return;
         try {
-            if (allergyDAO.delete(allergy.getAllergyID())) {
-                loadAll();
-            } else {
-                showError("Failed to delete allergy.");
-            }
-        } catch (SQLException ex) {
-            showError("Database error: " + ex.getMessage());
+            repository.deleteAllergy(patient, allergy);
+        } catch (SQLException e) {
+            e.printStackTrace();
+            showAlert(Alert.AlertType.ERROR, "Database Error", "Unable to delete allergy: " + e.getMessage());
+        }
+    }
+
+    // --- MEDICAL CONDITIONS ---
+
+    private void handleAddCondition() {
+        try {
+            String name = dialog.getConditionNameField().getText();
+            LocalDate date = dialog.getConditionDatePicker().getValue();
+            String severityStr = dialog.getConditionSeverityBox().getValue();
+            String notes = dialog.getConditionNotesField().getText();
+
+            Severity severity = (severityStr == null) ? null : Severity.valueOf(severityStr.toUpperCase());
+            MedicalCondition draft = new MedicalCondition(0, name, date, severity, notes);
+            repository.addMedicalCondition(patient, draft);
+
+            dialog.getConditionNameField().clear();
+            dialog.getConditionDatePicker().setValue(null);
+            dialog.getConditionNotesField().clear();
+
+        } catch (IllegalArgumentException | IllegalStateException e) {
+            showAlert(Alert.AlertType.WARNING, "Validation Error", e.getMessage());
+        } catch (SQLException e) {
+            e.printStackTrace();
+            showAlert(Alert.AlertType.ERROR, "Database Error", "Unable to save condition: " + e.getMessage());
         }
     }
 
     private void handleDeleteCondition(MedicalCondition condition) {
+        if (condition == null) return;
         try {
-            if (conditionDAO.delete(condition.getMedicalConditionID())) {
-                loadAll();
-            } else {
-                showError("Failed to delete medical condition.");
-            }
-        } catch (SQLException ex) {
-            showError("Database error: " + ex.getMessage());
+            repository.deleteMedicalCondition(patient, condition);
+        } catch (SQLException e) {
+            e.printStackTrace();
+            showAlert(Alert.AlertType.ERROR, "Database Error", "Unable to delete condition: " + e.getMessage());
+        }
+    }
+
+    // --- MEDICATIONS ---
+
+    private void handleAddMedication() {
+        try {
+            String name = dialog.getMedicationNameField().getText();
+            String dosage = dialog.getDosageField().getText();
+            String frequency = dialog.getFrequencyField().getText();
+            LocalDate startDate = dialog.getMedicationStartDatePicker().getValue();
+            String notes = dialog.getMedicationNotesField().getText();
+
+            Medication draft = new Medication(0, name, dosage, frequency, startDate, notes);
+            repository.addMedication(patient, draft);
+
+            dialog.getMedicationNameField().clear();
+            dialog.getDosageField().clear();
+            dialog.getFrequencyField().clear();
+            dialog.getMedicationStartDatePicker().setValue(null);
+            dialog.getMedicationNotesField().clear();
+
+        } catch (IllegalArgumentException | IllegalStateException e) {
+            showAlert(Alert.AlertType.WARNING, "Validation Error", e.getMessage());
+        } catch (SQLException e) {
+            e.printStackTrace();
+            showAlert(Alert.AlertType.ERROR, "Database Error", "Unable to save medication: " + e.getMessage());
         }
     }
 
     private void handleDeleteMedication(Medication medication) {
+        if (medication == null) return;
         try {
-            if (medicationDAO.delete(medication.getMedicationID())) {
-                loadAll();
-            } else {
-                showError("Failed to delete medication.");
-            }
-        } catch (SQLException ex) {
-            showError("Database error: " + ex.getMessage());
+            repository.deleteMedication(patient, medication);
+        } catch (SQLException e) {
+            e.printStackTrace();
+            showAlert(Alert.AlertType.ERROR, "Database Error", "Unable to delete medication: " + e.getMessage());
+        }
+    }
+
+    // --- PAST SURGERIES ---
+
+    private void handleAddSurgery() {
+        try {
+            String procedureName = dialog.getProcedureNameField().getText();
+            LocalDate date = dialog.getSurgeryDatePicker().getValue();
+            String hospital = dialog.getHospitalNameField().getText();
+            String notes = dialog.getSurgeryNotesField().getText();
+
+            PatientPastSurgery draft = new PatientPastSurgery(0, procedureName, date, hospital, notes);
+            repository.addSurgery(patient, draft);
+
+            dialog.getProcedureNameField().clear();
+            dialog.getSurgeryDatePicker().setValue(null);
+            dialog.getHospitalNameField().clear();
+            dialog.getSurgeryNotesField().clear();
+
+        } catch (IllegalArgumentException | IllegalStateException e) {
+            showAlert(Alert.AlertType.WARNING, "Validation Error", e.getMessage());
+        } catch (SQLException e) {
+            e.printStackTrace();
+            showAlert(Alert.AlertType.ERROR, "Database Error", "Unable to save surgery: " + e.getMessage());
         }
     }
 
     private void handleDeleteSurgery(PatientPastSurgery surgery) {
+        if (surgery == null) return;
         try {
-            if (surgeryDAO.delete(surgery.getSurgeryID())) {
-                loadAll();
-            } else {
-                showError("Failed to delete surgery record.");
-            }
-        } catch (SQLException ex) {
-            showError("Database error: " + ex.getMessage());
+            repository.deleteSurgery(patient, surgery);
+        } catch (SQLException e) {
+            e.printStackTrace();
+            showAlert(Alert.AlertType.ERROR, "Database Error", "Unable to delete surgery: " + e.getMessage());
         }
     }
 
-    // ================= ALERT HELPERS =================
-
-    private void showInfo(String message) {
-        new Alert(Alert.AlertType.INFORMATION, message).showAndWait();
-    }
-
-    private void showWarning(String message) {
-        new Alert(Alert.AlertType.WARNING, message).showAndWait();
-    }
-
-    private void showError(String message) {
-        new Alert(Alert.AlertType.ERROR, message).showAndWait();
+    private void showAlert(Alert.AlertType type, String title, String content) {
+        Alert alert = new Alert(type);
+        alert.setTitle(title);
+        alert.setHeaderText(null);
+        alert.setContentText(content);
+        alert.showAndWait();
     }
 }

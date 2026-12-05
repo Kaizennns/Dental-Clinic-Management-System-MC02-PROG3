@@ -1,27 +1,24 @@
 package dentalclinic.repository;
 
+import dentalclinic.database.*;
 import dentalclinic.model.actors.ClinicStaff;
 import dentalclinic.model.actors.Dentist;
 import dentalclinic.model.actors.Patient;
 import dentalclinic.model.actors.Person;
-import dentalclinic.model.clinical.DentalRecord;
-import dentalclinic.model.enums.AppointmentStatus;
-import dentalclinic.model.enums.InvoiceStatus;
-import dentalclinic.model.enums.PaymentStatus;
-import dentalclinic.model.transactions.Appointment;
-import dentalclinic.model.transactions.Invoice;
-import dentalclinic.model.transactions.Payment;
-import dentalclinic.model.transactions.Transaction;
+import dentalclinic.model.clinical.*;
+import dentalclinic.model.enums.*;
+import dentalclinic.model.history.*;
+import dentalclinic.model.transactions.*;
 
+import java.sql.SQLException;
 import java.time.LocalDate;
 import java.time.LocalTime;
 import java.util.ArrayList;
+import java.util.List;
 
-// Keeps every object of the clinic in memory while the program runs
-// The DAOs fill it at startup, and the controllers add and remove objects after each database change
-// Referential integrity: an object that other objects point to cannot be removed
 public class ClinicRepository {
 
+    private final ArrayList<Person> people = new ArrayList<>();
     private final ArrayList<Patient> patients = new ArrayList<>();
     private final ArrayList<Dentist> dentists = new ArrayList<>();
     private final ArrayList<ClinicStaff> staff = new ArrayList<>();
@@ -29,40 +26,122 @@ public class ClinicRepository {
     private final ArrayList<DentalRecord> dentalRecords = new ArrayList<>();
     private final ArrayList<Invoice> invoices = new ArrayList<>();
     private final ArrayList<Payment> payments = new ArrayList<>();
-
-    // every invoice and payment together, so reports can work on the parent type
     private final ArrayList<Transaction> transactions = new ArrayList<>();
 
-    // --- PATIENTS ---
+    private final PatientDAO patientDAO = new PatientDAO();
+    private final DentistDAO dentistDAO = new DentistDAO();
+    private final ClinicStaffDAO staffDAO = new ClinicStaffDAO();
+    private final AppointmentDAO appointmentDAO = new AppointmentDAO();
+    private final DentalRecordDAO dentalRecordDAO = new DentalRecordDAO();
+    private final DentalDiagnosisDAO diagnosisDAO = new DentalDiagnosisDAO();
+    private final ToothDAO toothDAO = new ToothDAO();
+    private final ToothChartDAO toothChartDAO = new ToothChartDAO();
+    private final TreatmentDAO treatmentDAO = new TreatmentDAO();
+    private final InvoiceDAO invoiceDAO = new InvoiceDAO();
+    private final PaymentDAO paymentDAO = new PaymentDAO();
+    private final AllergyDAO allergyDAO = new AllergyDAO();
+    private final MedicalConditionDAO conditionDAO = new MedicalConditionDAO();
+    private final MedicationDAO medicationDAO = new MedicationDAO();
+    private final PatientPastSurgeryDAO surgeryDAO = new PatientPastSurgeryDAO();
 
-    // Used to add a patient to the repository
-    public void addPatient(Patient patient) {
+    private final List<Runnable> changeListeners = new ArrayList<>();
+
+    public void addChangeListener(Runnable listener) {
+        if (listener != null && !changeListeners.contains(listener)) {
+            changeListeners.add(listener);
+        }
+    }
+
+    public void removeChangeListener(Runnable listener) {
+        changeListeners.remove(listener);
+    }
+
+    public void notifyDataChanged() {
+        for (Runnable listener : new ArrayList<>(changeListeners)) {
+            listener.run();
+        }
+    }
+
+    public void loadAllFromDatabase() throws SQLException {
+        loadPatients(patientDAO.getAllPatients());
+        loadDentists(dentistDAO.getAllDentists());
+        loadStaff(staffDAO.getAllStaff());
+        loadAppointments(appointmentDAO.getAllAppointments(patients, dentists, staff));
+        loadDentalRecords(dentalRecordDAO.getAllDentalRecords());
+        reloadBillingFromDatabase();
+        notifyDataChanged();
+    }
+
+    private void rebuildPeopleList() {
+        people.clear();
+        people.addAll(patients);
+        people.addAll(dentists);
+        people.addAll(staff);
+    }
+
+    public ArrayList<Person> getAllPeople() {
+        return new ArrayList<>(people);
+    }
+
+    public ArrayList<Transaction> getAllTransactions() {
+        return new ArrayList<>(transactions);
+    }
+
+    // ================= PATIENTS =================
+
+    public Patient registerPatient(Patient draft) throws SQLException {
+        if (draft == null) {
+            throw new IllegalArgumentException("Patient cannot be null.");
+        }
+        int generatedID = patientDAO.insertWithHistory(draft);
+        if (generatedID <= 0) {
+            throw new SQLException("Failed to generate patient ID.");
+        }
+        loadPatients(patientDAO.getAllPatients());
+        notifyDataChanged();
+        return findPatient(generatedID);
+    }
+
+    public void updatePatient(Patient patient) throws SQLException {
         if (patient == null) {
             throw new IllegalArgumentException("Patient cannot be null.");
         }
-        if (findPatientById(patient.getPersonID()) != null) {
-            throw new IllegalArgumentException("A patient with ID " + patient.getPersonID() + " already exists.");
+        if (!patientDAO.update(patient)) {
+            throw new SQLException("Unable to update patient details.");
         }
-        patients.add(patient);
+        notifyDataChanged();
     }
 
-    // Used to remove a patient from the repository but makes sure that no records are associated with it before deletion
-    public void removePatient(Patient patient) {
-        int links = countLinks(patient); // Counts how many records, appointments, and invoices are associated with the patient
-        if (links > 0) { // If there are still records associated with the patient, don't delete the object
+    public void deletePatient(Patient patient) throws SQLException {
+        if (patient == null) {
+            throw new IllegalArgumentException("Patient cannot be null.");
+        }
+        int links = countLinks(patient);
+        if (links > 0) {
             throw new IllegalStateException("This patient cannot be deleted because " + links
                     + " appointment, record or invoice entries still use it.");
         }
+        if (!patientDAO.delete(patient.getPersonID())) {
+            throw new SQLException("The patient could not be deleted from the database.");
+        }
         patients.remove(patient);
+        people.remove(patient);
+        notifyDataChanged();
     }
 
-    // Retrieves our ArrayList of Patient objects
+    public void loadPatients(List<Patient> loaded) {
+        patients.clear();
+        if (loaded != null) {
+            patients.addAll(loaded);
+        }
+        rebuildPeopleList();
+    }
+
     public ArrayList<Patient> getPatients() {
         return new ArrayList<>(patients);
     }
 
-    // Looks for a patient based on its patientID
-    public Patient findPatientById(int patientID) {
+    public Patient findPatient(int patientID) {
         for (Patient patient : patients) {
             if (patient.getPersonID() == patientID) {
                 return patient;
@@ -71,7 +150,25 @@ public class ClinicRepository {
         return null;
     }
 
-    // Returns an ArrayList of patient objects that matches the keyword
+    public Patient findPatient(String fullName) {
+        if (fullName == null) return null;
+        for (Patient patient : patients) {
+            if (patient.getFullName().equals(fullName)
+                    || (patient.getFirstName() + " " + patient.getLastName()).equals(fullName)) {
+                return patient;
+            }
+        }
+        return null;
+    }
+
+    public Patient findPatientById(int patientID) {
+        return findPatient(patientID);
+    }
+
+    public Patient findPatientByName(String fullName) {
+        return findPatient(fullName);
+    }
+
     public ArrayList<Patient> searchPatients(String keyword) {
         ArrayList<Patient> results = new ArrayList<>();
         for (Patient patient : patients) {
@@ -82,543 +179,767 @@ public class ClinicRepository {
         return results;
     }
 
-    public int countPatients() {
-        return patients.size();
+    public ArrayList<Patient> searchPatients(String keyword, String sexFilter) {
+        ArrayList<Patient> results = new ArrayList<>();
+        for (Patient patient : patients) {
+            boolean matchesSex = (sexFilter == null || sexFilter.isBlank())
+                    || (patient.getSex() != null && patient.getSex().equalsIgnoreCase(sexFilter.trim()));
+            if (matches(patient, keyword) && matchesSex) {
+                results.add(patient);
+            }
+        }
+        return results;
     }
 
-    // --- DENTISTS ---
+    // ================= MEDICAL HISTORY =================
 
-    // Adds a patient to our repository
-    public void addDentist(Dentist dentist) {
-        if (dentist == null) {
-            throw new IllegalArgumentException("Dentist cannot be null.");
-        }
-        // Throw an error if Dentist already exists in the system
-        if (findDentistById(dentist.getPersonID()) != null) {
-            throw new IllegalArgumentException("A dentist with ID " + dentist.getPersonID() + " already exists in the system");
-        }
-        dentists.add(dentist);
+    public void loadPatientMedicalHistory(Patient patient) throws SQLException {
+        if (patient == null || patient.getMedicalHistory() == null) return;
+        MedicalHistory history = patient.getMedicalHistory();
+        int mhId = history.getMedicalHistoryID();
+        if (mhId <= 0) return;
+
+        history.setAllergies(allergyDAO.getAllergiesByMedicalHistoryId(mhId));
+        history.setConditions(conditionDAO.getConditionsByMedicalHistoryId(mhId));
+        history.setMedications(medicationDAO.getMedicationsByMedicalHistoryId(mhId));
+        history.setSurgeries(surgeryDAO.getSurgeriesByMedicalHistoryId(mhId));
     }
 
-    // Used to remove a dentist from the system as long as no records are associated with it
-    public void removeDentist(Dentist dentist) {
-        int links = countLinks(dentist); // Returns the number of records associated with the dentist
+    public void addAllergy(Patient patient, Allergy draft) throws SQLException {
+        MedicalHistory history = requireMedicalHistory(patient);
+        int id = allergyDAO.insert(history.getMedicalHistoryID(), draft);
+        if (id <= 0) throw new SQLException("Failed to save allergy.");
+
+        Allergy saved = new Allergy(id, draft.getAllergen(), draft.getSeverity(), draft.getReaction(), draft.getNotes());
+        history.addAllergy(saved);
+        notifyDataChanged();
+    }
+
+    public void deleteAllergy(Patient patient, Allergy allergy) throws SQLException {
+        MedicalHistory history = requireMedicalHistory(patient);
+        if (allergyDAO.delete(allergy.getAllergyID())) {
+            history.removeAllergy(allergy);
+            notifyDataChanged();
+        }
+    }
+
+    public void addMedicalCondition(Patient patient, MedicalCondition draft) throws SQLException {
+        MedicalHistory history = requireMedicalHistory(patient);
+        int id = conditionDAO.insert(history.getMedicalHistoryID(), draft);
+        if (id <= 0) throw new SQLException("Failed to save medical condition.");
+
+        MedicalCondition saved = new MedicalCondition(
+                id, draft.getConditionName(), draft.getDiagnosisDate(),
+                draft.getSeverity(), draft.getNotes()
+        );
+        history.addCondition(saved);
+        notifyDataChanged();
+    }
+
+    public void deleteMedicalCondition(Patient patient, MedicalCondition condition) throws SQLException {
+        MedicalHistory history = requireMedicalHistory(patient);
+        if (conditionDAO.delete(condition.getMedicalConditionID())) {
+            history.removeCondition(condition);
+            notifyDataChanged();
+        }
+    }
+
+    public void addMedication(Patient patient, Medication draft) throws SQLException {
+        MedicalHistory history = requireMedicalHistory(patient);
+        int id = medicationDAO.insert(history.getMedicalHistoryID(), draft);
+        if (id <= 0) throw new SQLException("Failed to save medication.");
+
+        Medication saved = new Medication(
+                id, draft.getMedicationName(), draft.getDosage(),
+                draft.getFrequency(), draft.getStartDate(), draft.getNotes()
+        );
+        history.addMedication(saved);
+        notifyDataChanged();
+    }
+
+    public void deleteMedication(Patient patient, Medication medication) throws SQLException {
+        MedicalHistory history = requireMedicalHistory(patient);
+        if (medicationDAO.delete(medication.getMedicationID())) {
+            history.removeMedication(medication);
+            notifyDataChanged();
+        }
+    }
+
+    public void addSurgery(Patient patient, PatientPastSurgery draft) throws SQLException {
+        MedicalHistory history = requireMedicalHistory(patient);
+        int id = surgeryDAO.insert(history.getMedicalHistoryID(), draft);
+        if (id <= 0) throw new SQLException("Failed to save surgery.");
+
+        PatientPastSurgery saved = new PatientPastSurgery(
+                id, draft.getSurgeryName(), draft.getSurgeryDate(),
+                draft.getHospitalName(), draft.getNotes()
+        );
+        history.addSurgery(saved);
+        notifyDataChanged();
+    }
+
+    public void deleteSurgery(Patient patient, PatientPastSurgery surgery) throws SQLException {
+        MedicalHistory history = requireMedicalHistory(patient);
+        if (surgeryDAO.delete(surgery.getSurgeryID())) {
+            history.removeSurgery(surgery);
+            notifyDataChanged();
+        }
+    }
+
+    private MedicalHistory requireMedicalHistory(Patient patient) {
+        if (patient == null || patient.getMedicalHistory() == null
+                || patient.getMedicalHistory().getMedicalHistoryID() <= 0) {
+            throw new IllegalStateException("This patient has no medical history record yet.");
+        }
+        return patient.getMedicalHistory();
+    }
+
+    // ================= DENTISTS =================
+
+    public Dentist registerDentist(Dentist draft) throws SQLException {
+        if (draft == null) throw new IllegalArgumentException("Dentist cannot be null.");
+        int generatedID = dentistDAO.insert(draft);
+        if (generatedID <= 0) throw new SQLException("Unable to save the dentist.");
+
+        Dentist saved = new Dentist(
+                generatedID, draft.getFirstName(), draft.getMiddleName(), draft.getLastName(),
+                draft.getContactNumber(), draft.getEmail(), draft.getDateOfBirth(),
+                draft.getSex(), draft.getLicenseNumber(), draft.getSpecialization()
+        );
+        dentists.add(saved);
+        rebuildPeopleList();
+        notifyDataChanged();
+        return saved;
+    }
+
+    public void updateDentist(Dentist existing, Dentist updatedValues) throws SQLException {
+        if (existing == null || updatedValues == null) {
+            throw new IllegalArgumentException("Dentist data is required.");
+        }
+        if (!dentistDAO.update(updatedValues)) {
+            throw new SQLException("Unable to update the dentist.");
+        }
+        existing.updateFrom(updatedValues);
+        notifyDataChanged();
+    }
+
+    public void deleteDentist(Dentist dentist) throws SQLException {
+        if (dentist == null) throw new IllegalArgumentException("Dentist cannot be null.");
+        int links = countLinks(dentist);
         if (links > 0) {
             throw new IllegalStateException("This dentist cannot be deleted because " + links
                     + " appointment or record entries still use it.");
         }
+        if (!dentistDAO.delete(dentist.getPersonID())) {
+            throw new SQLException("The dentist could not be deleted.");
+        }
         dentists.remove(dentist);
+        people.remove(dentist);
+        notifyDataChanged();
     }
 
-    // Retrieves our ArrayList of Dentist objects in the system
+    public void loadDentists(List<Dentist> loaded) {
+        dentists.clear();
+        if (loaded != null) dentists.addAll(loaded);
+        rebuildPeopleList();
+    }
+
     public ArrayList<Dentist> getDentists() {
         return new ArrayList<>(dentists);
     }
 
-    // Retrieves the Dentist object based on its DentistID
     public Dentist findDentistById(int dentistID) {
         for (Dentist dentist : dentists) {
-            if (dentist.getPersonID() == dentistID) {
-                return dentist;
-            }
+            if (dentist.getPersonID() == dentistID) return dentist;
         }
         return null;
     }
 
-    // Returns an ArrayList of dentist objects that matches the keyword
     public ArrayList<Dentist> searchDentists(String keyword) {
         ArrayList<Dentist> results = new ArrayList<>();
         for (Dentist dentist : dentists) {
-            if (matches(dentist, keyword)) {
-                results.add(dentist);
-            }
+            if (matches(dentist, keyword)) results.add(dentist);
         }
         return results;
     }
 
-    // Returns the number of dentists in the system
-    public int countDentists() {
-        return dentists.size();
+    // ================= CLINIC STAFF =================
+
+    public ClinicStaff registerStaff(ClinicStaff draft) throws SQLException {
+        if (draft == null) throw new IllegalArgumentException("Staff member cannot be null.");
+        int generatedID = staffDAO.insert(draft);
+        if (generatedID <= 0) throw new SQLException("Unable to save the staff member.");
+
+        ClinicStaff saved = new ClinicStaff(
+                generatedID, draft.getFirstName(), draft.getMiddleName(), draft.getLastName(),
+                draft.getContactNumber(), draft.getEmail(), draft.getDateOfBirth(),
+                draft.getSex(), draft.getHiredate(), draft.getRole()
+        );
+        staff.add(saved);
+        rebuildPeopleList();
+        notifyDataChanged();
+        return saved;
     }
 
-    // --- CLINIC STAFF ---
-
-    public void addStaff(ClinicStaff member) {
-        if (member == null) {
-            throw new IllegalArgumentException("Staff member cannot be null.");
+    public void updateStaff(ClinicStaff existing, ClinicStaff updatedValues) throws SQLException {
+        if (existing == null || updatedValues == null) {
+            throw new IllegalArgumentException("Staff data is required.");
         }
-        if (findStaffById(member.getPersonID()) != null) {
-            throw new IllegalArgumentException("A staff member with ID " + member.getPersonID() + " already exists.");
+        if (!staffDAO.update(updatedValues)) {
+            throw new SQLException("Unable to update the staff member.");
         }
-        staff.add(member);
+        existing.updateFrom(updatedValues);
+        notifyDataChanged();
     }
 
-    // Used to remove a clinic staff as long as no records are associated with it anymore
-    public void removeStaff(ClinicStaff member) {
+    public void deleteStaff(ClinicStaff member) throws SQLException {
+        if (member == null) throw new IllegalArgumentException("Staff member cannot be null.");
         int links = countLinks(member);
         if (links > 0) {
             throw new IllegalStateException("This staff member cannot be deleted because " + links
-                    + " appointment entries still use it.");
+                    + " appointment entries still use them.");
+        }
+        if (!staffDAO.delete(member.getPersonID())) {
+            throw new SQLException("The staff member could not be deleted.");
         }
         staff.remove(member);
+        people.remove(member);
+        notifyDataChanged();
     }
 
-    // Retrieves our ArrayList of Clinic staff objects in the system
+    public void loadStaff(List<ClinicStaff> loaded) {
+        staff.clear();
+        if (loaded != null) staff.addAll(loaded);
+        rebuildPeopleList();
+    }
+
     public ArrayList<ClinicStaff> getStaff() {
         return new ArrayList<>(staff);
     }
 
-    // Retrieves a Clinic staff object based on its ClinicStaffID
     public ClinicStaff findStaffById(int staffID) {
         for (ClinicStaff member : staff) {
-            if (member.getPersonID() == staffID) {
-                return member;
-            }
+            if (member.getPersonID() == staffID) return member;
         }
         return null;
     }
 
-    // Returns an ArrayList of clinic staff objects that matches the keyword
     public ArrayList<ClinicStaff> searchStaff(String keyword) {
         ArrayList<ClinicStaff> results = new ArrayList<>();
         for (ClinicStaff member : staff) {
-            if (matches(member, keyword)) {
-                results.add(member);
-            }
+            if (matches(member, keyword)) results.add(member);
         }
         return results;
     }
 
-    // Returns the number of clinic staff in the system
-    public int countStaff() {
-        return staff.size();
+    // ================= APPOINTMENTS =================
+
+    public Appointment scheduleAppointment(Patient patient, Dentist dentist, ClinicStaff assignedStaff,
+                                           LocalDate date, LocalTime startTime, LocalTime endTime,
+                                           AppointmentStatus status, String reason, String notes) throws SQLException {
+        Appointment draft = new Appointment(
+                0, patient, dentist, assignedStaff, date, startTime, endTime, status, reason, notes
+        );
+
+        if (status != AppointmentStatus.CANCELLED
+                && !dentist.isAvailable(date, startTime, endTime, appointments, null)) {
+            throw new IllegalArgumentException("Dr. " + dentist.getLastName()
+                    + " already has an appointment that overlaps this time.");
+        }
+
+        int generatedID = appointmentDAO.insert(draft);
+        if (generatedID <= 0) {
+            throw new SQLException("Unable to save the appointment.");
+        }
+
+        Appointment saved = new Appointment(
+                generatedID, patient, dentist, assignedStaff, date, startTime, endTime, status, reason, notes
+        );
+        appointments.add(saved);
+        notifyDataChanged();
+        return saved;
     }
 
-    // --- APPOINTMENTS ---
+    public void rescheduleAppointment(Appointment existing, Dentist newDentist, ClinicStaff newStaff,
+                                      LocalDate newDate, LocalTime newStart, LocalTime newEnd,
+                                      String newNotes) throws SQLException {
+        if (existing == null) {
+            throw new IllegalArgumentException("Appointment not found.");
+        }
+        if (existing.getAppointmentStatus() != AppointmentStatus.CANCELLED
+                && !newDentist.isAvailable(newDate, newStart, newEnd, appointments, existing)) {
+            throw new IllegalArgumentException("Dr. " + newDentist.getLastName()
+                    + " already has an appointment that overlaps this time.");
+        }
 
-    // Adds an appointment to our repository
-    public void addAppointment(Appointment appointment) {
+        Appointment updated = new Appointment(
+                existing.getAppointmentID(),
+                existing.getPatient(),
+                newDentist,
+                newStaff,
+                newDate,
+                newStart,
+                newEnd,
+                existing.getAppointmentStatus(),
+                existing.getReasonForVisit(),
+                newNotes
+        );
+
+        appointmentDAO.reschedule(updated);
+        loadAppointments(appointmentDAO.getAllAppointments(patients, dentists, staff));
+        notifyDataChanged();
+    }
+
+    public void deleteAppointment(int appointmentID) throws SQLException {
+        Appointment appointment = findAppointmentById(appointmentID);
         if (appointment == null) {
-            throw new IllegalArgumentException("Appointment cannot be null.");
+            throw new IllegalArgumentException("Appointment not found.");
         }
-
-        // If the appointment we are trying to add to our repository already exists in the system, then throw an error
-        if (findAppointmentById(appointment.getAppointmentID()) != null) {
-            throw new IllegalArgumentException("An appointment with ID " + appointment.getAppointmentID() + " already exists.");
-        }
-        appointments.add(appointment);
-    }
-
-    // Removes an appointment from the repository
-    public void removeAppointment(Appointment appointment) {
+        appointmentDAO.delete(appointmentID);
         appointments.remove(appointment);
+        notifyDataChanged();
     }
 
-    // Returns our ArrayList of Appointment objects
+    public void loadAppointments(List<Appointment> loaded) {
+        appointments.clear();
+        if (loaded != null) {
+            appointments.addAll(loaded);
+        }
+    }
+
     public ArrayList<Appointment> getAppointments() {
         return new ArrayList<>(appointments);
     }
 
-    // Finds an Appointment based on its appointmentID
     public Appointment findAppointmentById(int appointmentID) {
         for (Appointment appointment : appointments) {
-            if (appointment.getAppointmentID() == appointmentID) {
-                return appointment;
-            }
+            if (appointment.getAppointmentID() == appointmentID) return appointment;
         }
         return null;
     }
 
-    // three versions of findAppointments (overloading): by date, by patient, by dentist
+    // ================= DENTAL RECORDS, TEETH & TREATMENTS =================
 
-    // Returns an ArrayList of Appointment objects scheduled on a specific date
-    public ArrayList<Appointment> findAppointments(LocalDate date) {
-        ArrayList<Appointment> results = new ArrayList<>();
-        for (Appointment appointment : appointments) {
-            if (appointment.getAppointmentDate().equals(date)) {
-                results.add(appointment);
-            }
+    public DentalRecord createDentalRecord(Patient patient, Dentist dentist, String bloodPressure,
+                                           VisitType visitType, String clinicalNotes) throws SQLException {
+        DentalRecord draft = new DentalRecord(0, patient, dentist, bloodPressure, visitType, clinicalNotes);
+        int generatedID = dentalRecordDAO.insert(draft);
+        if (generatedID <= 0) {
+            throw new SQLException("Unable to save dental record.");
         }
-        return results;
+        loadDentalRecords(dentalRecordDAO.getAllDentalRecords());
+        notifyDataChanged();
+        return findRecordById(generatedID);
     }
 
-    // Returns an ArrayList of Appointment objects associated with the provided patient parameter object
-    public ArrayList<Appointment> findAppointments(Patient patient) {
-        ArrayList<Appointment> results = new ArrayList<>();
-        for (Appointment appointment : appointments) {
-            if (appointment.getPatient().getPersonID() == patient.getPersonID()) {
-                results.add(appointment);
-            }
-        }
-        return results;
-    }
-
-    // Returns an ArrayList of Appointment objects associated with the provided dentist parameter object
-    public ArrayList<Appointment> findAppointments(Dentist dentist) {
-        ArrayList<Appointment> results = new ArrayList<>();
-        for (Appointment appointment : appointments) {
-            if (appointment.getDentist().getPersonID() == dentist.getPersonID()) {
-                results.add(appointment);
-            }
-        }
-        return results;
-    }
-
-    // Business rule: a dentist cannot have two active appointments at the same time.
-    public boolean isDentistAvailable(Dentist dentist, LocalDate date, LocalTime start, LocalTime end,
-                                      Appointment appointmentToIgnore) {
-        return dentist.isAvailable(date, start, end, appointments, appointmentToIgnore);
-    }
-
-    // Returns the number of appointments in our repository or system
-    public int countAppointments() {
-        return appointments.size();
-    }
-
-    // Returns the number of appointments that meet the provided appointment status parameter
-    public int countAppointments(AppointmentStatus status) {
-        int count = 0;
-        for (Appointment appointment : appointments) {
-            if (appointment.getAppointmentStatus() == status) {
-                count++;
-            }
-        }
-        return count;
-    }
-
-    // --- DENTAL RECORDS ---
-
-    // Used to add a dental record to our system or repository
-    public void addDentalRecord(DentalRecord record) {
+    public void deleteDentalRecord(int recordID) throws SQLException {
+        DentalRecord record = findRecordById(recordID);
         if (record == null) {
-            throw new IllegalArgumentException("Dental record cannot be null.");
+            throw new IllegalArgumentException("Dental record could not be found.");
         }
-        // Makes sure that the dental record we are trying to add doesn't exist yet in our system
-        // Else, throw an error
-        if (findRecordById(record.getRecordID()) != null) {
-            throw new IllegalArgumentException("A dental record with ID " + record.getRecordID() + " already exists.");
-        }
-        dentalRecords.add(record);
-    }
-
-    // Used to remove a dental record from our repository as long as no other records is associated with it
-    public void removeDentalRecord(DentalRecord record) {
-        int links = countLinks(record);
-        if (links > 0) {
+        if (countLinks(record) > 0) {
             throw new IllegalStateException("This dental record cannot be deleted because it already has an invoice.");
         }
+        if (!dentalRecordDAO.delete(recordID)) {
+            throw new SQLException("Dental record could not be deleted.");
+        }
         dentalRecords.remove(record);
+        notifyDataChanged();
     }
 
-    // Retrieves our ArrayList of Dental Records
+    public ArrayList<Tooth> getPatientTeeth(int patientID) throws SQLException {
+        return toothDAO.getTeethByPatientId(patientID);
+    }
+
+    public String getRecordDiagnosisSummary(int recordID) {
+        try {
+            ArrayList<DentalDiagnosis> list = diagnosisDAO.getDiagnosesByRecordId(recordID);
+            if (list.isEmpty()) return "Pending diagnosis";
+
+            DentalDiagnosis latest = list.get(0);
+            String text = latest.getConditionName().replace("|", "/")
+                    + " (" + latest.getSeverity() + ", " + latest.getDiagnosisStatus() + ")";
+            if (list.size() > 1) {
+                text += " +" + (list.size() - 1) + " more";
+            }
+            return text;
+        } catch (SQLException e) {
+            return "Pending diagnosis";
+        }
+    }
+
+    public String getRecordPrimaryDiagnosisName(int recordID) {
+        try {
+            ArrayList<DentalDiagnosis> list = diagnosisDAO.getDiagnosesByRecordId(recordID);
+            if (list.isEmpty()) return "No diagnosis";
+            return list.get(0).getConditionName().replace("|", "/");
+        } catch (SQLException e) {
+            return "No diagnosis";
+        }
+    }
+
+    public ArrayList<DentalDiagnosis> getDiagnosesForRecord(int recordID) throws SQLException {
+        return diagnosisDAO.getDiagnosesByRecordId(recordID);
+    }
+
+    public ArrayList<Integer> getToothNumbersForDiagnosis(int diagnosisID) throws SQLException {
+        return toothChartDAO.getToothNumbersForDiagnosis(diagnosisID);
+    }
+
+    public String getToothNumbersForTreatment(int treatmentID) throws SQLException {
+        return toothChartDAO.getToothNumbersForTreatment(treatmentID);
+    }
+
+    public ArrayList<String[]> getToothDiagnosesHistory(int toothID) throws SQLException {
+        return toothChartDAO.getDiagnosesForTooth(toothID);
+    }
+
+    public ArrayList<String[]> getToothTreatmentsHistory(int toothID) throws SQLException {
+        return toothChartDAO.getTreatmentsForTooth(toothID);
+    }
+
+    public void logToothFinding(int recordID, int toothNumber, String conditionName, LocalDate date,
+                                Severity severity, DiagnosisStatus status, String diagnosisNotes,
+                                ToothCondition newCondition, String toothNotes) throws SQLException {
+        DentalRecord record = findRecordById(recordID);
+        if (record == null) {
+            throw new IllegalArgumentException("The dental record could not be found.");
+        }
+
+        // Validate domain rules via DentalDiagnosis (uses placeholder ID 1 since constructor requires > 0)
+        DentalDiagnosis validated = new DentalDiagnosis(1, conditionName, date, severity, diagnosisNotes);
+        validated.setDiagnosisStatus(status);
+
+        Patient patient = record.getPatient();
+        patient.setTeeth(toothDAO.getTeethByPatientId(patient.getPersonID()));
+        Tooth tooth = patient.getTooth(toothNumber);
+        if (tooth == null) {
+            throw new IllegalArgumentException("Tooth " + toothNumber + " was not found for this patient.");
+        }
+
+        if (newCondition != null) {
+            tooth.setToothCondition(newCondition);
+        }
+        if (toothNotes != null && !toothNotes.isBlank()) {
+            tooth.setNotes(toothNotes.trim());
+        }
+
+        int diagnosisID = toothChartDAO.logFinding(
+                recordID, tooth.getToothID(), validated.getConditionName(), validated.getDiagnosisDate(),
+                validated.getSeverity().name(), validated.getDiagnosisStatus().name(),
+                validated.getDiagnosisNotes(), tooth.getToothCondition().name(), tooth.getNotes()
+        );
+        if (diagnosisID <= 0) {
+            throw new SQLException("Unable to save the finding.");
+        }
+
+        DentalDiagnosis saved = new DentalDiagnosis(
+                diagnosisID, validated.getConditionName(), validated.getDiagnosisDate(),
+                validated.getSeverity(), validated.getDiagnosisNotes()
+        );
+        saved.setDiagnosisStatus(validated.getDiagnosisStatus());
+        saved.addAffectedTooth(tooth);
+        record.addDiagnosis(saved);
+        notifyDataChanged();
+    }
+
+    public void addTreatmentToRecord(int patientID, int recordID, Integer toothNumber,
+                                     Treatment treatment) throws SQLException {
+        DentalRecord selectedRecord = findRecordById(recordID);
+        if (selectedRecord == null || selectedRecord.getPatient().getPersonID() != patientID) {
+            throw new IllegalArgumentException("The selected dental record does not belong to this patient.");
+        }
+
+        Tooth targetTooth = null;
+        if (toothNumber != null) {
+            Patient patient = selectedRecord.getPatient();
+            patient.setTeeth(toothDAO.getTeethByPatientId(patientID));
+            targetTooth = patient.getTooth(toothNumber);
+            if (targetTooth == null) {
+                throw new IllegalArgumentException("Tooth " + toothNumber + " was not found for this patient.");
+            }
+        }
+
+        if (targetTooth != null && treatment.getTreatmentStatus() == TreatmentStatus.COMPLETED) {
+            treatment.applyToTooth(targetTooth);
+            toothDAO.update(targetTooth);
+        }
+
+        int generatedID = treatmentDAO.insert(recordID, treatment);
+        if (generatedID <= 0) {
+            throw new SQLException("Failed to save treatment.");
+        }
+
+        if (targetTooth != null) {
+            toothChartDAO.linkTreatmentToTooth(targetTooth.getToothID(), generatedID);
+        }
+
+        selectedRecord.setTreatments(treatmentDAO.getTreatmentsByRecordId(recordID));
+        notifyDataChanged();
+    }
+
+    public void deleteTreatment(int treatmentID) throws SQLException {
+        if (!treatmentDAO.delete(treatmentID)) {
+            throw new SQLException("Treatment could not be deleted.");
+        }
+        for (DentalRecord record : dentalRecords) {
+            record.setTreatments(treatmentDAO.getTreatmentsByRecordId(record.getRecordID()));
+        }
+        notifyDataChanged();
+    }
+
+    public void loadDentalRecords(List<DentalRecord> loaded) throws SQLException {
+        dentalRecords.clear();
+        if (loaded != null) {
+            for (DentalRecord r : loaded) {
+                r.setTreatments(treatmentDAO.getTreatmentsByRecordId(r.getRecordID()));
+                dentalRecords.add(r);
+            }
+        }
+    }
+
     public ArrayList<DentalRecord> getDentalRecords() {
         return new ArrayList<>(dentalRecords);
     }
 
-    // Finds a record based on its dental record ID
     public DentalRecord findRecordById(int recordID) {
         for (DentalRecord record : dentalRecords) {
-            if (record.getRecordID() == recordID) {
-                return record;
-            }
+            if (record.getRecordID() == recordID) return record;
         }
         return null;
     }
 
-    // Returns an ArrayList of Dental Records that are associated with the parameter patient object
-    public ArrayList<DentalRecord> findRecordsByPatient(Patient patient) {
-        ArrayList<DentalRecord> results = new ArrayList<>();
-        for (DentalRecord record : dentalRecords) {
-            if (record.getPatient().getPersonID() == patient.getPersonID()) {
-                results.add(record);
-            }
+    // ================= BILLING (INVOICES & PAYMENTS) =================
+
+    public Invoice createInvoice(DentalRecord selectedRecord, LocalDate invoiceDate,
+                                 LocalDate dueDate, double discountAmount,
+                                 InvoiceStatus status) throws SQLException {
+        if (selectedRecord == null) {
+            throw new IllegalArgumentException("Please select a valid dental record.");
         }
-        return results;
+        if (findInvoiceByRecord(selectedRecord) != null) {
+            throw new IllegalStateException("This dental record already has an invoice.");
+        }
+        if (!selectedRecord.hasBillableTreatments()) {
+            throw new IllegalStateException("This dental record has no treatments to bill.");
+        }
+        if (dueDate != null && invoiceDate != null && dueDate.isBefore(invoiceDate)) {
+            throw new IllegalArgumentException("The due date cannot be before the invoice date.");
+        }
+
+        double subtotalAmount = selectedRecord.computeTotalCost();
+        if (discountAmount < 0 || discountAmount > subtotalAmount) {
+            throw new IllegalArgumentException("The discount cannot be negative or more than the subtotal.");
+        }
+
+        double discountPercentage = (subtotalAmount > 0) ? (discountAmount / subtotalAmount) * 100.0 : 0.0;
+
+        Invoice newInvoice = new Invoice(
+                0,
+                selectedRecord.getPatient(),
+                selectedRecord,
+                invoiceDate,
+                subtotalAmount,
+                discountPercentage,
+                status,
+                dueDate
+        );
+
+        int generatedID = invoiceDAO.insert(newInvoice);
+        if (generatedID <= 0) {
+            throw new SQLException("Failed to create invoice.");
+        }
+
+        reloadBillingFromDatabase();
+        notifyDataChanged();
+        return findInvoiceById(generatedID);
     }
 
+    public Payment recordPayment(int invoiceID, LocalDate paymentDate, double amount,
+                                 String method, PaymentStatus status, String referenceNumber) throws SQLException {
+        Invoice selectedInvoice = findInvoiceById(invoiceID);
+        if (selectedInvoice == null) {
+            throw new IllegalArgumentException("The selected invoice could not be found.");
+        }
 
-    // --- INVOICES ---
+        double alreadyPaid = getTotalPaid(selectedInvoice);
+        selectedInvoice.validatePayment(amount, status, alreadyPaid);
 
-    // Adds an invoice to the repository and the combined transactions list
-    public void addInvoice(Invoice invoice) {
+        String cleanRef = (referenceNumber == null || referenceNumber.isBlank()) ? null : referenceNumber.trim();
+        Payment newPayment = new Payment(0, selectedInvoice, paymentDate, amount, method, status, cleanRef);
+        selectedInvoice.applyPayment(newPayment, alreadyPaid);
+
+        int generatedID = paymentDAO.recordPayment(newPayment);
+        if (generatedID <= 0) {
+            throw new SQLException("Failed to record payment.");
+        }
+
+        reloadBillingFromDatabase();
+        notifyDataChanged();
+        return findPaymentById(generatedID);
+    }
+
+    public void deleteInvoice(int invoiceID) throws SQLException {
+        Invoice invoice = findInvoiceById(invoiceID);
         if (invoice == null) {
-            throw new IllegalArgumentException("Invoice cannot be null.");
+            throw new IllegalArgumentException("Invoice could not be found.");
         }
-        if (findInvoiceById(invoice.getTransactionID()) != null) {
-            throw new IllegalArgumentException("An invoice with ID " + invoice.getTransactionID() + " already exists.");
-        }
-        if (findInvoiceByRecord(invoice.getDentalRecord()) != null) {
-            throw new IllegalArgumentException("This dental record already has an invoice.");
-        }
-        invoices.add(invoice);
-        transactions.add(invoice);
-    }
-
-    // Removes an invoice from the repository as long as no payments are associated with it
-    public void removeInvoice(Invoice invoice) {
-        int links = countLinks(invoice);
-        if (links > 0) {
+        int linkedPayments = countLinks(invoice);
+        if (linkedPayments > 0) {
             throw new IllegalStateException("This invoice cannot be deleted because it already has "
-                    + links + " payment(s).");
+                    + linkedPayments + " payment(s).");
+        }
+        if (!invoiceDAO.delete(invoiceID)) {
+            throw new SQLException("Invoice could not be deleted.");
         }
         invoices.remove(invoice);
         transactions.remove(invoice);
+        notifyDataChanged();
     }
 
-    // Retrieves our ArrayList of Invoice objects
+    public void deletePayment(int paymentID) throws SQLException {
+        if (!paymentDAO.delete(paymentID)) {
+            throw new SQLException("Payment could not be deleted.");
+        }
+        reloadBillingFromDatabase();
+        notifyDataChanged();
+    }
+
+    public void reloadBillingFromDatabase() throws SQLException {
+        ArrayList<Invoice> loadedInvoices = invoiceDAO.getAllInvoices();
+        ArrayList<Payment> loadedPayments = new ArrayList<>();
+        for (Invoice invoice : loadedInvoices) {
+            loadedPayments.addAll(paymentDAO.getPaymentsByInvoice(invoice));
+        }
+        loadInvoices(loadedInvoices);
+        loadPayments(loadedPayments);
+    }
+
+    public void loadInvoices(List<Invoice> loaded) {
+        invoices.clear();
+        transactions.removeIf(t -> t instanceof Invoice);
+        if (loaded != null) {
+            invoices.addAll(loaded);
+            transactions.addAll(loaded);
+        }
+    }
+
+    public void loadPayments(List<Payment> loaded) {
+        payments.clear();
+        transactions.removeIf(t -> t instanceof Payment);
+        if (loaded != null) {
+            payments.addAll(loaded);
+            transactions.addAll(loaded);
+        }
+    }
+
     public ArrayList<Invoice> getInvoices() {
         return new ArrayList<>(invoices);
     }
 
-    // Finds an invoice based on its invoice ID
-    public Invoice findInvoiceById(int invoiceID) {
-        for (Invoice invoice : invoices) {
-            if (invoice.getTransactionID() == invoiceID) {
-                return invoice;
-            }
-        }
-        return null;
-    }
-
-    // Finds the invoice associated with the provided dental record parameter object
-    public Invoice findInvoiceByRecord(DentalRecord record) {
-        for (Invoice invoice : invoices) {
-            if (invoice.getDentalRecord().getRecordID() == record.getRecordID()) {
-                return invoice;
-            }
-        }
-        return null;
-    }
-
-    // --- PAYMENTS ---
-
-    // Adds a payment to the repository and the combined transactions list
-    public void addPayment(Payment payment) {
-        if (payment == null) {
-            throw new IllegalArgumentException("Payment cannot be null.");
-        }
-        if (findPaymentById(payment.getTransactionID()) != null) {
-            throw new IllegalArgumentException("A payment with ID " + payment.getTransactionID() + " already exists.");
-        }
-        payments.add(payment);
-        transactions.add(payment);
-    }
-
-    // Removes a payment from the repository and the combined transactions list
-    public void removePayment(Payment payment) {
-        payments.remove(payment);
-        transactions.remove(payment);
-    }
-
-    // Retrieves our ArrayList of Payment objects
     public ArrayList<Payment> getPayments() {
         return new ArrayList<>(payments);
     }
 
-    // Finds a payment based on its payment ID
-    public Payment findPaymentById(int paymentID) {
-        for (Payment payment : payments) {
-            if (payment.getTransactionID() == paymentID) {
-                return payment;
-            }
+    public Invoice findInvoiceById(int invoiceID) {
+        for (Invoice invoice : invoices) {
+            if (invoice.getTransactionID() == invoiceID) return invoice;
         }
         return null;
     }
 
-    // Returns an ArrayList of payments associated with the provided invoice parameter object
-    public ArrayList<Payment> findPayments(Invoice invoice) {
-        ArrayList<Payment> results = new ArrayList<>();
+    public Payment findPaymentById(int paymentID) {
         for (Payment payment : payments) {
-            if (payment.getInvoice().getTransactionID() == invoice.getTransactionID()) {
-                results.add(payment);
+            if (payment.getTransactionID() == paymentID) return payment;
+        }
+        return null;
+    }
+
+    public Invoice findInvoiceByRecord(DentalRecord record) {
+        if (record == null) return null;
+        for (Invoice invoice : invoices) {
+            if (invoice.getDentalRecord().getRecordID() == record.getRecordID()) return invoice;
+        }
+        return null;
+    }
+
+    public double getTotalPaid(Invoice invoice) {
+        double total = 0;
+        for (Payment p : payments) {
+            if (p.getInvoice().getTransactionID() == invoice.getTransactionID()
+                    && p.getPaymentStatus() == PaymentStatus.COMPLETED) {
+                total += p.getAmount();
+            }
+        }
+        return total;
+    }
+
+    // ================= REFERENTIAL INTEGRITY & SEARCH HELPERS =================
+
+    public int countLinks(Patient patient) {
+        int count = 0;
+        for (Appointment a : appointments) if (a.getPatient().getPersonID() == patient.getPersonID()) count++;
+        for (DentalRecord r : dentalRecords) if (r.getPatient().getPersonID() == patient.getPersonID()) count++;
+        for (Invoice i : invoices) if (i.getPatient().getPersonID() == patient.getPersonID()) count++;
+        return count;
+    }
+
+    public int countLinks(Dentist dentist) {
+        int count = 0;
+        for (Appointment a : appointments) if (a.getDentist().getPersonID() == dentist.getPersonID()) count++;
+        for (DentalRecord r : dentalRecords) if (r.getDentist().getPersonID() == dentist.getPersonID()) count++;
+        return count;
+    }
+
+    public int countLinks(ClinicStaff member) {
+        int count = 0;
+        for (Appointment a : appointments) {
+            if (a.getStaff() != null && a.getStaff().getPersonID() == member.getPersonID()) count++;
+        }
+        return count;
+    }
+
+    public int countLinks(DentalRecord record) {
+        return findInvoiceByRecord(record) != null ? 1 : 0;
+    }
+
+    public int countLinks(Invoice invoice) {
+        int count = 0;
+        for (Payment p : payments) {
+            if (p.getInvoice().getTransactionID() == invoice.getTransactionID()) count++;
+        }
+        return count;
+    }
+
+    private boolean matches(Person person, String keyword) {
+        if (keyword == null || keyword.isBlank()) return true;
+        String search = keyword.toLowerCase().trim();
+        return person.getFullName().toLowerCase().contains(search)
+                || person.getEmail().toLowerCase().contains(search)
+                || person.getContactNumber().toLowerCase().contains(search);
+    }
+
+    public int countPatients() {
+        return patients.size();
+    }
+
+    public void removeAppointment(Appointment appointment) throws SQLException {
+        if (appointment == null) {
+            throw new IllegalArgumentException("Appointment cannot be null.");
+        }
+        deleteAppointment(appointment.getAppointmentID());
+    }
+
+    public ArrayList<Appointment> findAppointments(LocalDate targetDate) {
+        ArrayList<Appointment> results = new ArrayList<>();
+        if (targetDate == null) {
+            return results;
+        }
+        for (Appointment appointment : appointments) {
+            if (appointment.getAppointmentDate().equals(targetDate)) {
+                results.add(appointment);
             }
         }
         return results;
-    }
-
-    // --- ALL TRANSACTIONS ---
-
-    // Retrieves all invoices and payments from the combined transactions list
-    public ArrayList<Transaction> getAllTransactions() {
-        return new ArrayList<>(transactions);
-    }
-
-    // --- REFERENTIAL INTEGRITY ---
-    // countLinks tells how many other objects point to the given one
-
-    // Counts the number of records associated with the provided patient parameter object
-    public int countLinks(Patient patient) {
-        return findAppointments(patient).size()
-                + findRecordsByPatient(patient).size()
-                + countInvoicesOfPatient(patient);
-    }
-
-    // Counts the number of records (appointments and dental records) associated with the provided dentist parameter object
-    public int countLinks(Dentist dentist) {
-        int count = findAppointments(dentist).size();
-        for (DentalRecord record : dentalRecords) {
-            if (record.getDentist().getPersonID() == dentist.getPersonID()) {
-                count++;
-            }
-        }
-        return count;
-    }
-
-    // Counts the number of appointments associated with the provided clinic staff parameter object
-    public int countLinks(ClinicStaff clinicstaff) {
-        int count = 0;
-        for (Appointment appointment : appointments) {
-            // The staff member of an appointment is optional
-            if (appointment.getStaff() != null && appointment.getStaff().getPersonID() == clinicstaff.getPersonID()) {
-                count++;
-            }
-        }
-        return count;
-    }
-
-    // Checks whether the provided dental record has an associated invoice
-    public int countLinks(DentalRecord record) {
-        if (findInvoiceByRecord(record) != null) {
-            return 1;
-        }
-        return 0;
-    }
-
-    // Counts the number of payments associated with the provided invoice parameter object
-    public int countLinks(Invoice invoice) {
-        return findPayments(invoice).size();
-    }
-
-    // Counts the number of invoices associated with the provided patient parameter object
-    private int countInvoicesOfPatient(Patient patient) {
-        int count = 0;
-        for (Invoice invoice : invoices) {
-            if (invoice.getPatient().getPersonID() == patient.getPersonID()) {
-                count++;
-            }
-        }
-        return count;
-    }
-
-    // --- SUMMARY REPORT ---
-
-    // Calculates the total amount of invoices that are not cancelled
-    public double getTotalBilled() {
-        double total = 0;
-        for (Invoice invoice : invoices) {
-            if (invoice.getInvoiceStatus() != InvoiceStatus.CANCELLED) {
-                total += invoice.getAmount();
-            }
-        }
-        return total;
-    }
-
-    // Calculates the total amount of all completed payments
-    public double getTotalPaid() {
-        double total = 0;
-        for (Payment payment : payments) {
-            if (payment.getPaymentStatus() == PaymentStatus.COMPLETED) {
-                total += payment.getAmount();
-            }
-        }
-        return total;
-    }
-
-    // Calculates the total amount of completed payments associated with the provided invoice parameter object
-    public double getTotalPaid(Invoice invoice) {
-        double total = 0;
-        for (Payment payment : findPayments(invoice)) {
-            if (payment.getPaymentStatus() == PaymentStatus.COMPLETED) {
-                total += payment.getAmount();
-            }
-        }
-        return total;
-    }
-
-    // Calculates the outstanding balance by subtracting total payments from total billed
-    public double getOutstandingBalance() {
-        return Math.max(0, getTotalBilled() - getTotalPaid());
-    }
-
-    // Calculates the total amount of transactions based on the provided transaction type
-    public double getTotalByType(String type) {
-        double total = 0;
-        for (Transaction transaction : transactions) {
-            if (transaction.getClass().getSimpleName().equals(type)) {
-                total += transaction.getAmount();
-            }
-        }
-        return total;
-    }
-
-    // Calculates the total amount of all transactions in the repository
-    public double getOverallTotal() {
-        double total = 0;
-        for (Transaction transaction : transactions) {
-            total += transaction.getAmount();
-        }
-        return total;
-    }
-
-    // --- LOADING AT STARTUP ---
-    // Main reads each list from its DAO and hands it over here
-
-    // Fills the repository's patient list with the patients that were just read from the database
-    public void loadPatients(ArrayList<Patient> loaded) {
-        patients.clear();
-        patients.addAll(loaded);
-    }
-
-    // Fills the repository's dentist list with the dentists that were just read from the database
-    public void loadDentists(ArrayList<Dentist> loaded) {
-        dentists.clear();
-        dentists.addAll(loaded);
-    }
-
-    // Fills the repository's staff list with the staff members that were just read from the database
-    public void loadStaff(ArrayList<ClinicStaff> loaded) {
-        staff.clear();
-        staff.addAll(loaded);
-    }
-
-    // Fills the repository's appointment list with the appointments that were just read from the database
-    public void loadAppointments(ArrayList<Appointment> loaded) {
-        appointments.clear();
-        appointments.addAll(loaded);
-    }
-
-    // Fills the repository's dental record list with the dental records that were just read from the database
-    public void loadDentalRecords(ArrayList<DentalRecord> loaded) {
-        dentalRecords.clear();
-        dentalRecords.addAll(loaded);
-    }
-
-    // Fills the repository's invoice list and adds the invoices to the combined transactions list
-    public void loadInvoices(ArrayList<Invoice> loaded) {
-        transactions.removeAll(invoices);
-        invoices.clear();
-        invoices.addAll(loaded);
-        transactions.addAll(loaded);
-    }
-
-    // Fills the repository's payment list and adds the payments to the combined transactions list
-    public void loadPayments(ArrayList<Payment> loaded) {
-        transactions.removeAll(payments);
-        payments.clear();
-        payments.addAll(loaded);
-        transactions.addAll(loaded);
-    }
-
-    // --- HELPER ---
-
-    // Checks if the keyword is found in the person's name, email or contact number
-    private boolean matches(Person person, String keyword) {
-        if (keyword == null || keyword.isBlank()) {
-            return true;
-        }
-        String key = keyword.trim().toLowerCase();
-
-        return person.getFullName().toLowerCase().contains(key) || person.getEmail().toLowerCase().contains(key)
-                || person.getContactNumber().toLowerCase().contains(key);
     }
 }
