@@ -73,16 +73,17 @@ public class AppointmentDialog extends Dialog<ButtonType> {
         reasonForVisitField = new TextField();
         reasonForVisitField.setPromptText("Reason for visit"); // Displays a prompt for the reason for the visit
 
-        // Creates the appointment status selection ComboBox
-        appointmentStatusBox = new ComboBox<>();
+        // Creates the appointment status dropdown with Scheduled as the first item and default selection
+        appointmentStatusBox = UiStyle.filterBox(AppointmentStatus.SCHEDULED.name());
 
-        // Adds all available appointment statuses from the AppointmentStatus enum to the ComboBox
-        // This keeps the available UI options consistent with the defined appointment statuses
+        // Adds the other statuses from the AppointmentStatus enum after it
+        // This keeps the dropdown consistent with the defined appointment statuses
         for (AppointmentStatus status : AppointmentStatus.values()) {
-            appointmentStatusBox.getItems().add(status.name());
+            if (status != AppointmentStatus.SCHEDULED) {
+                appointmentStatusBox.getItems().add(status.name());
+            }
         }
 
-        appointmentStatusBox.setValue(AppointmentStatus.SCHEDULED.name()); // Sets Scheduled as the default selection
         appointmentStatusBox.setMaxWidth(Double.MAX_VALUE);
 
         // Creates the input area for additional appointment notes
