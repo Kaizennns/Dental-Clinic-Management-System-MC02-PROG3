@@ -1,24 +1,21 @@
 package dentalclinic.controller;
 
-// Database
 import dentalclinic.database.AppointmentDAO;
 import dentalclinic.repository.ClinicRepository;
 
-// Models
 import dentalclinic.model.actors.ClinicStaff;
 import dentalclinic.model.actors.Dentist;
 import dentalclinic.model.actors.Patient;
 import dentalclinic.model.enums.AppointmentStatus;
 import dentalclinic.model.transactions.Appointment;
 
-// Views
+
 import dentalclinic.view.AppointmentsView;
 import dentalclinic.view.dialog.AppointmentDialog;
+import dentalclinic.view.dialog.RescheduleDialog;
 
-// JavaFX
 import javafx.scene.control.Alert;
 
-// Java utilities
 import java.sql.SQLException;
 import java.time.LocalDate;
 import java.time.LocalTime;
@@ -54,7 +51,6 @@ public class AppointmentController {
         view.setOnRescheduleAction(this::handleRescheduleAppointment);
         showAppointments();
     }
-
 
 
     // Builds the table rows from the appointments in the repository
@@ -370,8 +366,10 @@ public class AppointmentController {
 
 
 
+    // Opens the RescheduleDialog so the user can change the dentist, staff, date, time, and notes of an appointment
     private void handleRescheduleAppointment(String appointmentInfo) {
 
+        // Finds the appointment of the row that was clicked
         Appointment existing = findAppointmentByRow(appointmentInfo);
 
         if (existing == null) {
@@ -382,18 +380,9 @@ public class AppointmentController {
             return;
         }
 
-        AppointmentDialog dialog = new AppointmentDialog();
+        RescheduleDialog dialog = new RescheduleDialog();
 
-        // Populate dropdowns
-
-        for (Patient patient : repository.getPatients()) {
-            String label = patient.getPersonID() + " - "
-                    + patient.getFirstName() + " "
-                    + patient.getLastName();
-
-            dialog.getPatientBox().getItems().add(label);
-        }
-
+        // Fills the dentist dropdown with every dentist
         for (Dentist dentist : repository.getDentists()) {
             String label = dentist.getPersonID() + " - "
                     + dentist.getFirstName() + " "
@@ -402,6 +391,7 @@ public class AppointmentController {
             dialog.getDentistBox().getItems().add(label);
         }
 
+        // Fills the staff dropdown with every staff member
         for (ClinicStaff staff : repository.getStaff()) {
             String label = staff.getPersonID() + " - "
                     + staff.getFirstName() + " "
@@ -410,23 +400,24 @@ public class AppointmentController {
             dialog.getStaffBox().getItems().add(label);
         }
 
-        // Display existing appointment information
+        // The patient and the reason are only shown, they cannot be changed here
         Patient patient = existing.getPatient();
-        Dentist dentist = existing.getDentist();
-        ClinicStaff staff = existing.getStaff();
-
-        dialog.getPatientBox().setValue(
+        dialog.getPatientField().setText(
                 patient.getPersonID() + " - "
                         + patient.getFirstName() + " "
                         + patient.getLastName()
         );
+        dialog.getReasonField().setText(existing.getReasonForVisit());
 
+        // Shows the current dentist and staff of the appointment
+        Dentist dentist = existing.getDentist();
         dialog.getDentistBox().setValue(
                 dentist.getPersonID() + " - "
                         + dentist.getFirstName() + " "
                         + dentist.getLastName()
         );
 
+        ClinicStaff staff = existing.getStaff();
         if (staff != null) {
             dialog.getStaffBox().setValue(
                     staff.getPersonID() + " - "
@@ -435,46 +426,28 @@ public class AppointmentController {
             );
         }
 
+        // Shows the current date, times, and notes
         DateTimeFormatter timeFormatter =
                 DateTimeFormatter.ofPattern("hh:mm a");
 
-        dialog.getAppointmentDatePicker().setValue(
-                existing.getAppointmentDate()
-        );
-
-        dialog.getStartTimeBox().setValue(
-                existing.getStartTime().format(timeFormatter)
-        );
-
-        dialog.getEndTimeBox().setValue(
-                existing.getEndTime().format(timeFormatter)
-        );
-
-        dialog.getReasonForVisitField().setText(
-                existing.getReasonForVisit()
-        );
-
-        dialog.getAppointmentStatusBox().setValue(
-                existing.getAppointmentStatus().name()
-        );
-
+        dialog.getAppointmentDatePicker().setValue(existing.getAppointmentDate());
+        dialog.getStartTimeBox().setValue(existing.getStartTime().format(timeFormatter));
+        dialog.getEndTimeBox().setValue(existing.getEndTime().format(timeFormatter));
         dialog.getNotesArea().setText(existing.getNotes());
-
-        dialog.setTitle("Reschedule Appointment");
-        dialog.setHeaderText("Update appointment details");
 
         dialog.showAndWait().ifPresent(response -> {
 
+            // Stops if the user did not click Save
             if (response != dialog.getSaveBtnType()) {
                 return;
             }
 
             try {
-                String patientLabel = dialog.getPatientBox().getValue();
                 String dentistLabel = dialog.getDentistBox().getValue();
                 String staffLabel = dialog.getStaffBox().getValue();
 
-                if (patientLabel == null || dentistLabel == null
+                // The dentist, date, and a valid time range are required
+                if (dentistLabel == null
                         || dialog.getAppointmentDatePicker().getValue() == null
                         || !dialog.hasValidTimeRange()) {
 
@@ -486,7 +459,6 @@ public class AppointmentController {
                     return;
                 }
 
-                Patient selectedPatient = findPatientByLabel(patientLabel);
                 Dentist selectedDentist = findDentistByLabel(dentistLabel);
 
                 // The staff member is optional
@@ -503,12 +475,11 @@ public class AppointmentController {
                         dialog.getEndTimeBox().getValue(), timeFormatter
                 );
 
-                AppointmentStatus updatedStatus = AppointmentStatus.valueOf(
-                        dialog.getAppointmentStatusBox().getValue()
-                );
+                // The status stays the same, rescheduling only moves the appointment
+                AppointmentStatus status = existing.getAppointmentStatus();
 
                 // The appointment being edited is ignored, so it does not clash with itself
-                if (updatedStatus != AppointmentStatus.CANCELLED
+                if (status != AppointmentStatus.CANCELLED
                         && !repository.isDentistAvailable(
                         selectedDentist,
                         dialog.getAppointmentDatePicker().getValue(),
@@ -523,18 +494,17 @@ public class AppointmentController {
                     return;
                 }
 
+                // The patient and the reason are copied from the existing appointment
                 Appointment updatedAppointment = new Appointment(
                         existing.getAppointmentID(),
-                        selectedPatient,
+                        existing.getPatient(),
                         selectedDentist,
                         selectedStaff,
                         dialog.getAppointmentDatePicker().getValue(),
                         startTime,
                         endTime,
-                        AppointmentStatus.valueOf(
-                                dialog.getAppointmentStatusBox().getValue()
-                        ),
-                        dialog.getReasonForVisitField().getText(),
+                        status,
+                        existing.getReasonForVisit(),
                         dialog.getNotesArea().getText()
                 );
 
@@ -565,5 +535,4 @@ public class AppointmentController {
             }
         });
     }
-
 }
