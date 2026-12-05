@@ -99,7 +99,7 @@ public class StaffController {
                         dialog.getLastNameField().getText(),
                         dialog.getContactNumberField().getText(),
                         dialog.getEmailField().getText(),
-                        dialog.getDobPicker().getValue(),
+                        dialog.getDateOfBirthPicker().getValue(),
                         dialog.getSexBox().getValue(),
                         dialog.getHireDatePicker().getValue(),
                         dialog.getRoleField().getText());
@@ -153,7 +153,7 @@ public class StaffController {
 
         // The dialog starts with the staff member's current information
         StaffDialog dialog = new StaffDialog();
-        dialog.fillFrom(member);
+        dialog.populateFields(member);
 
         // The lambda below needs a variable that does not change
         ClinicStaff selected = member;
@@ -172,7 +172,7 @@ public class StaffController {
                         dialog.getLastNameField().getText(),
                         dialog.getContactNumberField().getText(),
                         dialog.getEmailField().getText(),
-                        dialog.getDobPicker().getValue(),
+                        dialog.getDateOfBirthPicker().getValue(),
                         dialog.getSexBox().getValue(),
                         dialog.getHireDatePicker().getValue(),
                         dialog.getRoleField().getText());

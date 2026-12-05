@@ -56,7 +56,7 @@ public class PatientController {
                 String lastName = dialog.getLastNameField().getText();
 
                 String sex = dialog.getSexBox().getValue();
-                LocalDate dateOfBirth = dialog.getDobPicker().getValue();
+                LocalDate dateOfBirth = dialog.getDateOfBirthPicker().getValue();
                 String bloodType = dialog.getBloodTypeBox().getValue();
 
                 String contactNumber = dialog.getContactNumberField().getText();

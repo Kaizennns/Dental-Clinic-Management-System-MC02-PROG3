@@ -94,7 +94,7 @@ public class DentistController {
                         dialog.getLastNameField().getText(),
                         dialog.getContactNumberField().getText(),
                         dialog.getEmailField().getText(),
-                        dialog.getDobPicker().getValue(),
+                        dialog.getDateOfBirthPicker().getValue(),
                         dialog.getSexBox().getValue(),
                         dialog.getLicenseNumberField().getText(),
                         dialog.getSpecializationField().getText());
@@ -149,7 +149,7 @@ public class DentistController {
 
         // The dialog starts with the dentist's current information
         DentistDialog dialog = new DentistDialog();
-        dialog.fillFrom(dentist);
+        dialog.populateFields(dentist);
 
         // The lambda below needs a variable that does not change
         Dentist selected = dentist;
@@ -168,7 +168,7 @@ public class DentistController {
                         dialog.getLastNameField().getText(),
                         dialog.getContactNumberField().getText(),
                         dialog.getEmailField().getText(),
-                        dialog.getDobPicker().getValue(),
+                        dialog.getDateOfBirthPicker().getValue(),
                         dialog.getSexBox().getValue(),
                         dialog.getLicenseNumberField().getText(),
                         dialog.getSpecializationField().getText());

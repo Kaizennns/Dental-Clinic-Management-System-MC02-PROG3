@@ -55,7 +55,7 @@ public class Invoice extends Transaction implements Discountable, Billable {
         this.dueDate = dueDate;
     }
 
-    // Returns the final invoice amount.
+    // Returns the final invoice amount
     @Override
     public double getAmount() {
         return totalAmount;

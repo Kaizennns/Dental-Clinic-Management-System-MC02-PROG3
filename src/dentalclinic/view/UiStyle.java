@@ -53,9 +53,8 @@ public final class UiStyle {
     public static final String SCROLL =
             "-fx-background: #F6F4EF; -fx-background-color: #F6F4EF;"; // Used for the scroll area that holds a page
 
-    // One time format for every appointmentscreen, e.g. "09:00 AM"
-    public static final DateTimeFormatter TIME_FORMAT =
-            DateTimeFormatter.ofPattern("hh:mm a", Locale.ENGLISH);
+    // One time format for every appointment time, e.g. "09:00 AM"
+    public static final DateTimeFormatter TIME_FORMAT = DateTimeFormatter.ofPattern("hh:mm a", Locale.ENGLISH);
 
     // Root layout container of a screen used for a page (Dashboard, Patient, Dentist, DentalRecords, etc)
     public static VBox page() {
@@ -129,7 +128,7 @@ public final class UiStyle {
         return box;
     }
 
-    // ---------- Dialog helpers ----------
+    // --- Dialog helpers ---
 
     //  Applies consistent styling to a JavaFX dialog and its buttons
     public static void styleDialog(Dialog<?> dialog, ButtonType primary) {
@@ -162,29 +161,29 @@ public final class UiStyle {
         return grid;
     }
 
-    // Adds one row to a form grid
+    // Adds one row to a GridPane
     // with a bold label on the left and its input control (TextField, Dropdown, Date Picker)  on the right
-    // Used in the dialogs for adding a treatment, creating an appointment, rescheduling,
-    // logging a diagnosis, creating an invoice and recording a payment
+    // Used in the dialogs for adding a treatment, creating an appointment, rescheduling, etc
     public static void addRow(GridPane grid, int row, String labelText, Node control) {
         Label label = new Label(labelText);
         label.setFont(Font.font("Arial", FontWeight.BOLD, 12));
         label.setTextFill(Color.web(TEXT));
-        grid.add(label, 0, row);
-        grid.add(control, 1, row);
+        grid.add(label, 0, row); // label is always in column 0
+        grid.add(control, 1, row); // input control is always in column 1
     }
 
-    // ---------- Time helpers ----------
+    // --- Time helpers ---
 
     // Builds a dropdown of appointment times
     // It lists a time every 30 minutes from 8:00 AM to 6:00 PM so the user picks a time instead of typing it
+    // Returns a ComboBox
     public static ComboBox<String> timeBox(String prompt) {
         ComboBox<String> box = new ComboBox<>();
-        LocalTime time = LocalTime.of(8, 0);
-        LocalTime last = LocalTime.of(18, 0);
-        while (!time.isAfter(last)) {
-            box.getItems().add(time.format(TIME_FORMAT));
-            time = time.plusMinutes(30);
+        LocalTime firstTime = LocalTime.of(8, 0);
+        LocalTime lastTime = LocalTime.of(18, 0);
+        while (!firstTime.isAfter(lastTime)) {
+            box.getItems().add(firstTime.format(TIME_FORMAT));
+            firstTime = firstTime.plusMinutes(30);
         }
         box.setPromptText(prompt);
         box.setMaxWidth(Double.MAX_VALUE);
@@ -208,7 +207,7 @@ public final class UiStyle {
         }
     }
 
-    // ---------- Name helpers ----------
+    // --- Name helpers ---
 
     // Returns the full name of a person by joining the first and last name
     public static String personName(String firstName, String lastName) {
