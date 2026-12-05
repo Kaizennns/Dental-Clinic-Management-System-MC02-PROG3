@@ -102,7 +102,7 @@ public class ClinicRepository {
 
     // Used to remove a dentist from the system as long as no records are associated with it
     public void removeDentist(Dentist dentist) {
-        int links = countLinks(dentist); // Returns the number of records associated with it
+        int links = countLinks(dentist); // Returns the number of records associated with the dentist
         if (links > 0) {
             throw new IllegalStateException("This dentist cannot be deleted because " + links
                     + " appointment or record entries still use it.");
@@ -189,30 +189,37 @@ public class ClinicRepository {
         return results;
     }
 
+    // Returns the number of clinic staff in the system
     public int countStaff() {
         return staff.size();
     }
 
-    // ================= APPOINTMENTS =================
+    // --- APPOINTMENTS ---
 
+    // Adds an appointment to our repository
     public void addAppointment(Appointment appointment) {
         if (appointment == null) {
             throw new IllegalArgumentException("Appointment cannot be null.");
         }
+
+        // If the appointment we are trying to add to our repository already exists in the system, then throw an error
         if (findAppointmentById(appointment.getAppointmentID()) != null) {
             throw new IllegalArgumentException("An appointment with ID " + appointment.getAppointmentID() + " already exists.");
         }
         appointments.add(appointment);
     }
 
+    // Removes an appointment from the repository
     public void removeAppointment(Appointment appointment) {
         appointments.remove(appointment);
     }
 
+    // Returns our ArrayList of Appointment objects
     public ArrayList<Appointment> getAppointments() {
         return new ArrayList<>(appointments);
     }
 
+    // Finds an Appointment based on its appointmentID
     public Appointment findAppointmentById(int appointmentID) {
         for (Appointment appointment : appointments) {
             if (appointment.getAppointmentID() == appointmentID) {
@@ -224,6 +231,7 @@ public class ClinicRepository {
 
     // three versions of findAppointments (overloading): by date, by patient, by dentist
 
+    // Returns an ArrayList of Appointment objects scheduled on a specific date
     public ArrayList<Appointment> findAppointments(LocalDate date) {
         ArrayList<Appointment> results = new ArrayList<>();
         for (Appointment appointment : appointments) {
@@ -234,6 +242,7 @@ public class ClinicRepository {
         return results;
     }
 
+    // Returns an ArrayList of Appointment objects associated with the provided patient parameter object
     public ArrayList<Appointment> findAppointments(Patient patient) {
         ArrayList<Appointment> results = new ArrayList<>();
         for (Appointment appointment : appointments) {
@@ -244,6 +253,7 @@ public class ClinicRepository {
         return results;
     }
 
+    // Returns an ArrayList of Appointment objects associated with the provided dentist parameter object
     public ArrayList<Appointment> findAppointments(Dentist dentist) {
         ArrayList<Appointment> results = new ArrayList<>();
         for (Appointment appointment : appointments) {
@@ -255,17 +265,17 @@ public class ClinicRepository {
     }
 
     // Business rule: a dentist cannot have two active appointments at the same time.
-    // The check itself is in Dentist.isAvailable. Pass the appointment being edited
-    // as appointmentToIgnore (null when creating a new one)
     public boolean isDentistAvailable(Dentist dentist, LocalDate date, LocalTime start, LocalTime end,
                                       Appointment appointmentToIgnore) {
         return dentist.isAvailable(date, start, end, appointments, appointmentToIgnore);
     }
 
+    // Returns the number of appointments in our repository or system
     public int countAppointments() {
         return appointments.size();
     }
 
+    // Returns the number of appointments that meet the provided appointment status parameter
     public int countAppointments(AppointmentStatus status) {
         int count = 0;
         for (Appointment appointment : appointments) {
@@ -276,18 +286,22 @@ public class ClinicRepository {
         return count;
     }
 
-    // ================= DENTAL RECORDS =================
+    // --- DENTAL RECORDS ---
 
+    // Used to add a dental record to our system or repository
     public void addDentalRecord(DentalRecord record) {
         if (record == null) {
             throw new IllegalArgumentException("Dental record cannot be null.");
         }
+        // Makes sure that the dental record we are trying to add doesn't exist yet in our system
+        // Else, throw an error
         if (findRecordById(record.getRecordID()) != null) {
             throw new IllegalArgumentException("A dental record with ID " + record.getRecordID() + " already exists.");
         }
         dentalRecords.add(record);
     }
 
+    // Used to remove a dental record from our repository as long as no other records is associated with it
     public void removeDentalRecord(DentalRecord record) {
         int links = countLinks(record);
         if (links > 0) {
@@ -296,10 +310,12 @@ public class ClinicRepository {
         dentalRecords.remove(record);
     }
 
+    // Retrieves our ArrayList of Dental Records
     public ArrayList<DentalRecord> getDentalRecords() {
         return new ArrayList<>(dentalRecords);
     }
 
+    // Finds a record based on its dental record ID
     public DentalRecord findRecordById(int recordID) {
         for (DentalRecord record : dentalRecords) {
             if (record.getRecordID() == recordID) {
@@ -309,6 +325,7 @@ public class ClinicRepository {
         return null;
     }
 
+    // Returns an ArrayList of Dental Records that are associated with the parameter patient object
     public ArrayList<DentalRecord> findRecordsByPatient(Patient patient) {
         ArrayList<DentalRecord> results = new ArrayList<>();
         for (DentalRecord record : dentalRecords) {
@@ -319,8 +336,10 @@ public class ClinicRepository {
         return results;
     }
 
-    // ================= INVOICES =================
 
+    // --- INVOICES ---
+
+    // Adds an invoice to the repository and the combined transactions list
     public void addInvoice(Invoice invoice) {
         if (invoice == null) {
             throw new IllegalArgumentException("Invoice cannot be null.");
@@ -335,6 +354,7 @@ public class ClinicRepository {
         transactions.add(invoice);
     }
 
+    // Removes an invoice from the repository as long as no payments are associated with it
     public void removeInvoice(Invoice invoice) {
         int links = countLinks(invoice);
         if (links > 0) {
@@ -345,10 +365,12 @@ public class ClinicRepository {
         transactions.remove(invoice);
     }
 
+    // Retrieves our ArrayList of Invoice objects
     public ArrayList<Invoice> getInvoices() {
         return new ArrayList<>(invoices);
     }
 
+    // Finds an invoice based on its invoice ID
     public Invoice findInvoiceById(int invoiceID) {
         for (Invoice invoice : invoices) {
             if (invoice.getTransactionID() == invoiceID) {
@@ -358,7 +380,7 @@ public class ClinicRepository {
         return null;
     }
 
-    // one invoice per dental record, so this returns at most one
+    // Finds the invoice associated with the provided dental record parameter object
     public Invoice findInvoiceByRecord(DentalRecord record) {
         for (Invoice invoice : invoices) {
             if (invoice.getDentalRecord().getRecordID() == record.getRecordID()) {
@@ -368,8 +390,9 @@ public class ClinicRepository {
         return null;
     }
 
-    // ================= PAYMENTS =================
+    // --- PAYMENTS ---
 
+    // Adds a payment to the repository and the combined transactions list
     public void addPayment(Payment payment) {
         if (payment == null) {
             throw new IllegalArgumentException("Payment cannot be null.");
@@ -381,15 +404,18 @@ public class ClinicRepository {
         transactions.add(payment);
     }
 
+    // Removes a payment from the repository and the combined transactions list
     public void removePayment(Payment payment) {
         payments.remove(payment);
         transactions.remove(payment);
     }
 
+    // Retrieves our ArrayList of Payment objects
     public ArrayList<Payment> getPayments() {
         return new ArrayList<>(payments);
     }
 
+    // Finds a payment based on its payment ID
     public Payment findPaymentById(int paymentID) {
         for (Payment payment : payments) {
             if (payment.getTransactionID() == paymentID) {
@@ -399,6 +425,7 @@ public class ClinicRepository {
         return null;
     }
 
+    // Returns an ArrayList of payments associated with the provided invoice parameter object
     public ArrayList<Payment> findPayments(Invoice invoice) {
         ArrayList<Payment> results = new ArrayList<>();
         for (Payment payment : payments) {
@@ -409,8 +436,9 @@ public class ClinicRepository {
         return results;
     }
 
-    // ================= ALL TRANSACTIONS =================
+    // --- ALL TRANSACTIONS ---
 
+    // Retrieves all invoices and payments from the combined transactions list
     public ArrayList<Transaction> getAllTransactions() {
         return new ArrayList<>(transactions);
     }
@@ -425,9 +453,9 @@ public class ClinicRepository {
                 + countInvoicesOfPatient(patient);
     }
 
-    // Counts the number of records (Appointment and DentalRecords) associated with the provided dentist parameter object
+    // Counts the number of records (appointments and dental records) associated with the provided dentist parameter object
     public int countLinks(Dentist dentist) {
-        int count = findAppointments(dentist).size(); // Returns the number of appointment associated with a dentist
+        int count = findAppointments(dentist).size();
         for (DentalRecord record : dentalRecords) {
             if (record.getDentist().getPersonID() == dentist.getPersonID()) {
                 count++;
@@ -436,11 +464,11 @@ public class ClinicRepository {
         return count;
     }
 
-    // Counts the number of records associated with the provided clinic staff parameter object
+    // Counts the number of appointments associated with the provided clinic staff parameter object
     public int countLinks(ClinicStaff clinicstaff) {
         int count = 0;
         for (Appointment appointment : appointments) {
-            // the staff member of an appointment is optional
+            // The staff member of an appointment is optional
             if (appointment.getStaff() != null && appointment.getStaff().getPersonID() == clinicstaff.getPersonID()) {
                 count++;
             }
@@ -448,6 +476,7 @@ public class ClinicRepository {
         return count;
     }
 
+    // Checks whether the provided dental record has an associated invoice
     public int countLinks(DentalRecord record) {
         if (findInvoiceByRecord(record) != null) {
             return 1;
@@ -455,10 +484,12 @@ public class ClinicRepository {
         return 0;
     }
 
+    // Counts the number of payments associated with the provided invoice parameter object
     public int countLinks(Invoice invoice) {
         return findPayments(invoice).size();
     }
 
+    // Counts the number of invoices associated with the provided patient parameter object
     private int countInvoicesOfPatient(Patient patient) {
         int count = 0;
         for (Invoice invoice : invoices) {
@@ -469,9 +500,9 @@ public class ClinicRepository {
         return count;
     }
 
-    // ================= SUMMARY REPORT =================
+    // --- SUMMARY REPORT ---
 
-    // total of all invoices that are not cancelled
+    // Calculates the total amount of invoices that are not cancelled
     public double getTotalBilled() {
         double total = 0;
         for (Invoice invoice : invoices) {
@@ -482,7 +513,7 @@ public class ClinicRepository {
         return total;
     }
 
-    // total of all completed payments
+    // Calculates the total amount of all completed payments
     public double getTotalPaid() {
         double total = 0;
         for (Payment payment : payments) {
@@ -493,7 +524,7 @@ public class ClinicRepository {
         return total;
     }
 
-    // total of the completed payments of one invoice
+    // Calculates the total amount of completed payments associated with the provided invoice parameter object
     public double getTotalPaid(Invoice invoice) {
         double total = 0;
         for (Payment payment : findPayments(invoice)) {
@@ -504,12 +535,12 @@ public class ClinicRepository {
         return total;
     }
 
+    // Calculates the outstanding balance by subtracting total payments from total billed
     public double getOutstandingBalance() {
         return Math.max(0, getTotalBilled() - getTotalPaid());
     }
 
-    // total amount of all transactions of one type, for example "Invoice" or "Payment".
-    // It loops over the one list of the parent type and calls getAmount() on each.
+    // Calculates the total amount of transactions based on the provided transaction type
     public double getTotalByType(String type) {
         double total = 0;
         for (Transaction transaction : transactions) {
@@ -520,7 +551,7 @@ public class ClinicRepository {
         return total;
     }
 
-    // total of every transaction, whatever its type
+    // Calculates the total amount of all transactions in the repository
     public double getOverallTotal() {
         double total = 0;
         for (Transaction transaction : transactions) {
@@ -529,47 +560,40 @@ public class ClinicRepository {
         return total;
     }
 
+    // --- LOADING AT STARTUP ---
+    // Main reads each list from its DAO and hands it over here
 
-    // ================= LOADING AT STARTUP =================
-    // Main reads each list from its DAO and hands it over here.
-
-    // Fills the repository's patient list with the patients that
-    // were just read from the database
+    // Fills the repository's patient list with the patients that were just read from the database
     public void loadPatients(ArrayList<Patient> loaded) {
         patients.clear();
         patients.addAll(loaded);
     }
 
-    // Fills the repository's dentist list with the dentists that
-    // were just read from the database
+    // Fills the repository's dentist list with the dentists that were just read from the database
     public void loadDentists(ArrayList<Dentist> loaded) {
         dentists.clear();
         dentists.addAll(loaded);
     }
 
-
-    // Fills the repository's staff list with the staffs that
-    // were just read from the database
+    // Fills the repository's staff list with the staff members that were just read from the database
     public void loadStaff(ArrayList<ClinicStaff> loaded) {
         staff.clear();
         staff.addAll(loaded);
     }
 
-    // Fills the repository's appointment list with the appointments that
-    // were just read from the database
+    // Fills the repository's appointment list with the appointments that were just read from the database
     public void loadAppointments(ArrayList<Appointment> loaded) {
         appointments.clear();
         appointments.addAll(loaded);
     }
 
-    // Fills the repository's dental record list with the dental records that
-    // were just read from the database
+    // Fills the repository's dental record list with the dental records that were just read from the database
     public void loadDentalRecords(ArrayList<DentalRecord> loaded) {
         dentalRecords.clear();
         dentalRecords.addAll(loaded);
     }
 
-    // invoices and payments also have to be kept in the combined transactions list
+    // Fills the repository's invoice list and adds the invoices to the combined transactions list
     public void loadInvoices(ArrayList<Invoice> loaded) {
         transactions.removeAll(invoices);
         invoices.clear();
@@ -577,6 +601,7 @@ public class ClinicRepository {
         transactions.addAll(loaded);
     }
 
+    // Fills the repository's payment list and adds the payments to the combined transactions list
     public void loadPayments(ArrayList<Payment> loaded) {
         transactions.removeAll(payments);
         payments.clear();
@@ -584,13 +609,11 @@ public class ClinicRepository {
         transactions.addAll(loaded);
     }
 
-    // ================= HELPER =================
+    // --- HELPER ---
 
-    // true if the keyword is empty, or is found in the name, email or phone number.
-    // It takes the parent type Person, so the same code works for patients, dentists and staff.
-    // Checks if a person fits what the user typed in the search box
+    // Checks if the keyword is found in the person's name, email or contact number
     private boolean matches(Person person, String keyword) {
-        if (keyword == null || keyword.isBlank()) { // Return true if the user hasn't entered a search keyword, hence, show everyone
+        if (keyword == null || keyword.isBlank()) {
             return true;
         }
         String key = keyword.trim().toLowerCase();

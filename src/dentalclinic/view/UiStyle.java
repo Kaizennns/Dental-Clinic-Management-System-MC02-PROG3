@@ -57,7 +57,7 @@ public final class UiStyle {
     public static final DateTimeFormatter TIME_FORMAT =
             DateTimeFormatter.ofPattern("hh:mm a", Locale.ENGLISH);
 
-    // Root container of a screen
+    // Root layout container of a screen used for a page (Dashboard, Patient, Dentist, DentalRecords, etc)
     public static VBox page() {
         VBox box = new VBox(12);
         box.setPadding(new Insets(16, 20, 16, 20));
@@ -65,7 +65,7 @@ public final class UiStyle {
         return box;
     }
 
-    // Builds the big heading of a screen page
+    // Builds and styles the big heading of a screen page
     public static Label title(String text) {
         Label label = new Label(text);
         label.setFont(Font.font("Arial", FontWeight.BOLD, 22));
@@ -73,7 +73,7 @@ public final class UiStyle {
         return label;
     }
 
-    // Builds a smaller heading for one section inside a screen
+    // Builds and styles a smaller heading for one section inside a screen
     public static Label sectionTitle(String text) {
         Label label = new Label(text);
         label.setFont(Font.font("Arial", FontWeight.BOLD, 16));
@@ -118,7 +118,7 @@ public final class UiStyle {
         return field;
     }
 
-    // Drop-down list where the first item is also the default value e.g. "All patients"
+    // Creates a drop-down list where the first item is also the default value e.g. "All patients"
     // ... - also called Var Args, which allows you to accept zero or more arguments of a specified type
     public static ComboBox<String> filterBox(String first, String... others) {
         ComboBox<String> box = new ComboBox<>();

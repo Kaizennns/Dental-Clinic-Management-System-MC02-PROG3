@@ -19,11 +19,13 @@ public class TreatmentsView {
     // Callback handled by TreatmentsController when a row's Delete button is clicked
     private Consumer<String> onDeleteAction;
 
+    // Initializes the treatments root container and UI components
     public TreatmentsView() {
         root = UiStyle.page();
         buildTreatmentsView();
     }
 
+    // Creates all the components to be displayed on the treatments page
     private void buildTreatmentsView() {
         // Title, patient filter and the add button
         HBox header = new HBox(10);
@@ -34,12 +36,12 @@ public class TreatmentsView {
         Region headerSpacer = new Region();
         HBox.setHgrow(headerSpacer, Priority.ALWAYS);
 
-        patientFilter = UiStyle.filterBox("All patients");
+        patientFilter = UiStyle.filterBox("All patients"); // Creates the dropdown patient filter box
         addProcedureBtn = UiStyle.primaryButton("Add Procedure");
 
         header.getChildren().addAll(title, headerSpacer, patientFilter, addProcedureBtn);
 
-        // Search box and status filter
+        // Creates the row that holds the search field and the status filter
         HBox searchRow = new HBox(10);
         searchRow.setAlignment(Pos.CENTER_LEFT);
 
@@ -51,6 +53,7 @@ public class TreatmentsView {
 
         searchRow.getChildren().addAll(searchField, statusFilter);
 
+        // Creates the table where each row contains a treatment's details
         treatmentsTable = new TableView<>();
         treatmentsTable.setColumnResizePolicy(TableView.CONSTRAINED_RESIZE_POLICY);
         treatmentsTable.setPlaceholder(new Label("No treatments found."));
@@ -76,6 +79,8 @@ public class TreatmentsView {
             }
         });
 
+        // Used to define the columns of your table
+        // Tells JavaFX that your table should have ID, Patient, Record / Diagnosis, Tooth, Treatment, Description, Date, Planned, Actual, and Status columns
         treatmentsTable.getColumns().addAll(
                 UiStyle.pipeColumn("ID", 0),
                 UiStyle.pipeColumn("Patient", 1),
@@ -90,6 +95,7 @@ public class TreatmentsView {
                 actionsCol
         );
 
+        // Adds the header row, search row, and treatments table to the root container
         root.getChildren().addAll(header, searchRow, treatmentsTable);
     }
 
