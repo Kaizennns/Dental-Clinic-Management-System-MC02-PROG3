@@ -86,7 +86,7 @@ public class MainView extends Application {
         openPage("Dashboard", btnDashboard, this::createDashboardPage);
 
         Scene scene = new Scene(root, 1280, 780);
-        stage.setTitle("BrightSmile Dental Clinic Management System");
+        stage.setTitle("Mapolon Dental Clinic Management System");
         stage.setScene(scene);
         stage.show();
     }
@@ -101,7 +101,7 @@ public class MainView extends Application {
         sidebar.setStyle("-fx-background-color: #12343B;");
 
         // Creates and styles the clinic name
-        Label brand = new Label("BrightSmile");
+        Label brand = new Label("Mapolon Clinic");
         brand.setFont(Font.font("Arial", FontWeight.BOLD, 20));
         brand.setTextFill(Color.WHITE);
 

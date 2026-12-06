@@ -309,18 +309,24 @@ public class PatientController {
     // Splits the text of the Province / Zip field into the province and the ZIP code
     // Index 0 of the returned array is the province and index 1 is the ZIP code (empty if there is none)
     private String[] splitProvinceAndZip(String provinceZipText) {
-        String provinceZip = (provinceZipText == null) ? "" : provinceZipText.trim();
+        String provinceZip = "";
+
+        if (provinceZipText != null) {
+            provinceZip = provinceZipText.trim();
+        }
+
         String province = provinceZip;
         String zipCode = "";
 
+        // Splits the String when it encounters whitespaces (spaces, tabs)
         String[] parts = provinceZip.split("\\s+");
 
-        // The ZIP code is the last piece of the text if it is made of four digits
+        // Check if the last part is a 4-digit ZIP code
         if (parts.length > 1 && parts[parts.length - 1].matches("\\d{4}")) {
             zipCode = parts[parts.length - 1];
-            province = provinceZip.substring(
-                    0, provinceZip.lastIndexOf(zipCode)
-            ).trim();
+
+            // Remove the ZIP code from the province name
+            province = provinceZip.replace(zipCode, "").trim();
         }
 
         return new String[]{province, zipCode};

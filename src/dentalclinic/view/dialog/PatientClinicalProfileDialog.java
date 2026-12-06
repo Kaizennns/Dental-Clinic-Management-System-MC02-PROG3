@@ -396,7 +396,6 @@ public class PatientClinicalProfileDialog extends Dialog<ButtonType> {
         return col;
     }
 
-    // --- EDIT CALLBACK SETTERS ---
 
     // Sets the controller action that will run when an allergy's Edit button is clicked
     public void setOnEditAllergyAction(Consumer<Allergy> action) {
