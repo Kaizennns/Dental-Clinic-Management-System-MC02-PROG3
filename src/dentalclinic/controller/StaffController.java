@@ -24,9 +24,11 @@ public class StaffController {
 
         view.getAddStaffBtn().setOnAction(e -> handleAddStaff());
 
+        // makes the staff table update live as the user types in the search box
         view.getSearchField().textProperty().addListener(
                 (observable, oldValue, newValue) -> showStaff());
 
+        // Defines what happens when the user clicks on edit and delete button
         view.setOnEditAction(row -> handleEditStaff(row));
         view.setOnDeleteAction(row -> handleDeleteStaff(row));
 
@@ -46,6 +48,7 @@ public class StaffController {
     }
 
     // Fills the table with the staff members that match the search text
+    // reads the current text from the searchField and shows only the staff that match the keyword
     private void showStaff() {
         String keyword = view.getSearchField().getText();
         ArrayList<String> rows = new ArrayList<>();

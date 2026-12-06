@@ -1,7 +1,7 @@
 package dentalclinic.model.enums;
 
 public enum PaymentStatus {
-    PENDING, COMPLETED, FAILED, REFUNDED;
+    PENDING, COMPLETED, REFUNDED;
 
     // Converts the String received from MySQL to PaymentStatus enum value
     public static PaymentStatus fromDatabase(String value) {
