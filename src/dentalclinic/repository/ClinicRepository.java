@@ -671,7 +671,7 @@ public class ClinicRepository {
 
         int generatedID = appointmentDAO.insert(candidate); // receives the auto generated ID produced by SQL when you insert a new role in a table
 
-        // ID given SQL
+        // No ID given by SQL
         if (generatedID <= 0) {
             throw new SQLException("The appointment could not be saved.");
         }
@@ -680,6 +680,7 @@ public class ClinicRepository {
         Appointment saved = new Appointment(generatedID, patient, dentist, staff, date, start, end, status, reason, notes);
         addAppointment(saved);
 
+        // tells every registered listener (controllers) that the repository data has changed
         notifyDataChanged();
 
         return saved;
