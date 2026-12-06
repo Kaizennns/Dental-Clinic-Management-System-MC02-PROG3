@@ -27,6 +27,12 @@ public class MedicalHistoryController {
     private final MedicationDAO medicationDAO = new MedicationDAO();
     private final PatientPastSurgeryDAO surgeryDAO = new PatientPastSurgeryDAO();
 
+    // The row currently being edited in each tab (null means the form is in "add" mode)
+    private Allergy editingAllergy = null;
+    private MedicalCondition editingCondition = null;
+    private Medication editingMedication = null;
+    private PatientPastSurgery editingSurgery = null;
+
     public MedicalHistoryController(PatientClinicalProfileDialog view, Patient patient) {
         this.view = view;
         this.patient = patient;
@@ -36,6 +42,11 @@ public class MedicalHistoryController {
         view.getAddConditionBtn().setOnAction(e -> handleAddCondition());
         view.getAddMedicationBtn().setOnAction(e -> handleAddMedication());
         view.getAddSurgeryBtn().setOnAction(e -> handleAddSurgery());
+
+        view.setOnEditAllergyAction(this::handleEditAllergy);
+        view.setOnEditConditionAction(this::handleEditCondition);
+        view.setOnEditMedicationAction(this::handleEditMedication);
+        view.setOnEditSurgeryAction(this::handleEditSurgery);
 
         view.setOnDeleteAllergyAction(this::handleDeleteAllergy);
         view.setOnDeleteConditionAction(this::handleDeleteCondition);
@@ -89,6 +100,12 @@ public class MedicalHistoryController {
         }
 
         try {
+            // If an allergy is being edited, save the changes instead of adding a new one
+            if (editingAllergy != null) {
+                updateAllergy(allergen, severityText, reaction, notes);
+                return;
+            }
+
             Allergy allergy = new Allergy(0, allergen.trim(),
                     Severity.valueOf(severityText.toUpperCase()), reaction, notes);
 
@@ -126,6 +143,12 @@ public class MedicalHistoryController {
         }
 
         try {
+            // If a condition is being edited, save the changes instead of adding a new one
+            if (editingCondition != null) {
+                updateCondition(name, date, severityText, notes);
+                return;
+            }
+
             MedicalCondition condition = new MedicalCondition(0, name.trim(), date,
                     Severity.valueOf(severityText.toUpperCase()), notes);
 
@@ -161,6 +184,12 @@ public class MedicalHistoryController {
         }
 
         try {
+            // If a medication is being edited, save the changes instead of adding a new one
+            if (editingMedication != null) {
+                updateMedication(name, dosage, frequency, startDate, notes);
+                return;
+            }
+
             // ID 1 is only a placeholder (the model requires a positive ID); the database assigns the real one
             Medication medication = new Medication(1, name.trim(), dosage.trim(),
                     frequency.trim(), startDate, notes);
@@ -198,6 +227,12 @@ public class MedicalHistoryController {
         }
 
         try {
+            // If a surgery is being edited, save the changes instead of adding a new one
+            if (editingSurgery != null) {
+                updateSurgery(procedure, date, hospital, notes);
+                return;
+            }
+
             // ID 1 is only a placeholder; the database assigns the real one
             PatientPastSurgery surgery = new PatientPastSurgery(1, procedure.trim(),
                     date, hospital.trim(), notes);
@@ -219,11 +254,182 @@ public class MedicalHistoryController {
         }
     }
 
+    // ================= EDIT =================
+
+    // Converts a Severity (e.g. MODERATE) into the text used in the dropdown (e.g. Moderate)
+    private String severityLabel(Severity severity) {
+        if (severity == null) {
+            return null;
+        }
+        String name = severity.name();
+        return name.charAt(0) + name.substring(1).toLowerCase();
+    }
+
+    // --- Allergies ---
+
+    // Loads the selected allergy into the input fields and changes the Add button into a Save button
+    private void handleEditAllergy(Allergy allergy) {
+        editingAllergy = allergy;
+
+        view.getAllergenField().setText(allergy.getAllergen());
+        view.getAllergySeverityBox().setValue(severityLabel(allergy.getSeverity()));
+        view.getReactionField().setText(allergy.getReaction());
+        view.getAllergyNotesField().setText(allergy.getNotes());
+        view.getAddAllergyBtn().setText("Save Changes");
+    }
+
+    // Saves the edited allergy in MySQL. The Allergy class checks every value.
+    private void updateAllergy(String allergen, String severityText, String reaction, String notes)
+            throws SQLException {
+        // Builds the changed allergy with the same ID so the database updates the right row
+        Allergy updated = new Allergy(editingAllergy.getAllergyID(), allergen.trim(),
+                Severity.valueOf(severityText.toUpperCase()), reaction, notes);
+
+        if (allergyDAO.update(updated)) {
+            stopEditingAllergy();
+            loadAll();
+            showInfo("Allergy updated successfully!");
+        } else {
+            showError("Failed to update allergy.");
+        }
+    }
+
+    // Leaves edit mode: clears the input fields and changes the button back to Add
+    private void stopEditingAllergy() {
+        editingAllergy = null;
+        view.getAllergenField().clear();
+        view.getReactionField().clear();
+        view.getAllergyNotesField().clear();
+        view.getAddAllergyBtn().setText("+ Add Allergy");
+    }
+
+    // --- Medical conditions ---
+
+    // Loads the selected condition into the input fields and changes the Add button into a Save button
+    private void handleEditCondition(MedicalCondition condition) {
+        editingCondition = condition;
+
+        view.getConditionNameField().setText(condition.getConditionName());
+        view.getConditionDatePicker().setValue(condition.getDiagnosisDate());
+        view.getConditionSeverityBox().setValue(severityLabel(condition.getSeverity()));
+        view.getConditionNotesField().setText(condition.getNotes());
+        view.getAddConditionBtn().setText("Save Changes");
+    }
+
+    // Saves the edited condition in MySQL. The MedicalCondition class checks every value.
+    private void updateCondition(String name, LocalDate date, String severityText, String notes)
+            throws SQLException {
+        // Builds the changed condition with the same ID so the database updates the right row
+        MedicalCondition updated = new MedicalCondition(editingCondition.getMedicalConditionID(),
+                name.trim(), date, Severity.valueOf(severityText.toUpperCase()), notes);
+
+        if (conditionDAO.update(updated)) {
+            stopEditingCondition();
+            loadAll();
+            showInfo("Medical condition updated successfully!");
+        } else {
+            showError("Failed to update medical condition.");
+        }
+    }
+
+    // Leaves edit mode: clears the input fields and changes the button back to Add
+    private void stopEditingCondition() {
+        editingCondition = null;
+        view.getConditionNameField().clear();
+        view.getConditionDatePicker().setValue(null);
+        view.getConditionNotesField().clear();
+        view.getAddConditionBtn().setText("+ Add Condition");
+    }
+
+    // --- Medications ---
+
+    // Loads the selected medication into the input fields and changes the Add button into a Save button
+    private void handleEditMedication(Medication medication) {
+        editingMedication = medication;
+
+        view.getMedicationNameField().setText(medication.getMedicationName());
+        view.getDosageField().setText(medication.getDosage());
+        view.getFrequencyField().setText(medication.getFrequency());
+        view.getMedicationStartDatePicker().setValue(medication.getStartDate());
+        view.getMedicationNotesField().setText(medication.getNotes());
+        view.getAddMedicationBtn().setText("Save Changes");
+    }
+
+    // Saves the edited medication in MySQL. The Medication class checks every value.
+    private void updateMedication(String name, String dosage, String frequency,
+                                  LocalDate startDate, String notes) throws SQLException {
+        // Builds the changed medication with the same ID so the database updates the right row
+        Medication updated = new Medication(editingMedication.getMedicationID(), name.trim(),
+                dosage.trim(), frequency.trim(), startDate, notes);
+
+        if (medicationDAO.update(updated)) {
+            stopEditingMedication();
+            loadAll();
+            showInfo("Medication updated successfully!");
+        } else {
+            showError("Failed to update medication.");
+        }
+    }
+
+    // Leaves edit mode: clears the input fields and changes the button back to Add
+    private void stopEditingMedication() {
+        editingMedication = null;
+        view.getMedicationNameField().clear();
+        view.getDosageField().clear();
+        view.getFrequencyField().clear();
+        view.getMedicationStartDatePicker().setValue(null);
+        view.getMedicationNotesField().clear();
+        view.getAddMedicationBtn().setText("+ Add Medication");
+    }
+
+    // --- Past surgeries ---
+
+    // Loads the selected surgery into the input fields and changes the Add button into a Save button
+    private void handleEditSurgery(PatientPastSurgery surgery) {
+        editingSurgery = surgery;
+
+        view.getProcedureNameField().setText(surgery.getSurgeryName());
+        view.getSurgeryDatePicker().setValue(surgery.getSurgeryDate());
+        view.getHospitalNameField().setText(surgery.getHospitalName());
+        view.getSurgeryNotesField().setText(surgery.getNotes());
+        view.getAddSurgeryBtn().setText("Save Changes");
+    }
+
+    // Saves the edited surgery in MySQL. The PatientPastSurgery class checks every value.
+    private void updateSurgery(String procedure, LocalDate date, String hospital, String notes)
+            throws SQLException {
+        // Builds the changed surgery with the same ID so the database updates the right row
+        PatientPastSurgery updated = new PatientPastSurgery(editingSurgery.getSurgeryID(),
+                procedure.trim(), date, hospital.trim(), notes);
+
+        if (surgeryDAO.update(updated)) {
+            stopEditingSurgery();
+            loadAll();
+            showInfo("Surgery record updated successfully!");
+        } else {
+            showError("Failed to update surgery record.");
+        }
+    }
+
+    // Leaves edit mode: clears the input fields and changes the button back to Add
+    private void stopEditingSurgery() {
+        editingSurgery = null;
+        view.getProcedureNameField().clear();
+        view.getSurgeryDatePicker().setValue(null);
+        view.getHospitalNameField().clear();
+        view.getSurgeryNotesField().clear();
+        view.getAddSurgeryBtn().setText("+ Add Surgery");
+    }
+
     // ================= DELETE =================
 
     private void handleDeleteAllergy(Allergy allergy) {
         try {
             if (allergyDAO.delete(allergy.getAllergyID())) {
+                // If the deleted allergy was being edited, leave edit mode
+                if (editingAllergy != null && editingAllergy.getAllergyID() == allergy.getAllergyID()) {
+                    stopEditingAllergy();
+                }
                 loadAll();
             } else {
                 showError("Failed to delete allergy.");
@@ -236,6 +442,11 @@ public class MedicalHistoryController {
     private void handleDeleteCondition(MedicalCondition condition) {
         try {
             if (conditionDAO.delete(condition.getMedicalConditionID())) {
+                // If the deleted condition was being edited, leave edit mode
+                if (editingCondition != null
+                        && editingCondition.getMedicalConditionID() == condition.getMedicalConditionID()) {
+                    stopEditingCondition();
+                }
                 loadAll();
             } else {
                 showError("Failed to delete medical condition.");
@@ -248,6 +459,11 @@ public class MedicalHistoryController {
     private void handleDeleteMedication(Medication medication) {
         try {
             if (medicationDAO.delete(medication.getMedicationID())) {
+                // If the deleted medication was being edited, leave edit mode
+                if (editingMedication != null
+                        && editingMedication.getMedicationID() == medication.getMedicationID()) {
+                    stopEditingMedication();
+                }
                 loadAll();
             } else {
                 showError("Failed to delete medication.");
@@ -260,6 +476,10 @@ public class MedicalHistoryController {
     private void handleDeleteSurgery(PatientPastSurgery surgery) {
         try {
             if (surgeryDAO.delete(surgery.getSurgeryID())) {
+                // If the deleted surgery was being edited, leave edit mode
+                if (editingSurgery != null && editingSurgery.getSurgeryID() == surgery.getSurgeryID()) {
+                    stopEditingSurgery();
+                }
                 loadAll();
             } else {
                 showError("Failed to delete surgery record.");

@@ -1,4 +1,3 @@
-
 package dentalclinic.view.dialog;
 
 import dentalclinic.model.history.Allergy;
@@ -12,6 +11,7 @@ import javafx.geometry.Insets;
 import javafx.geometry.Pos;
 import javafx.scene.control.*;
 import javafx.scene.layout.FlowPane;
+import javafx.scene.layout.HBox;
 import javafx.scene.layout.Priority;
 import javafx.scene.layout.VBox;
 import javafx.scene.paint.Color;
@@ -64,6 +64,12 @@ public class PatientClinicalProfileDialog extends Dialog<ButtonType> {
     private TextField hospitalNameField;
     private TextField surgeryNotesField;
     private Button addSurgeryBtn;
+
+    // The controller loads the selected row into the input fields so the user can change it
+    private Consumer<Allergy> onEditAllergyAction;
+    private Consumer<MedicalCondition> onEditConditionAction;
+    private Consumer<Medication> onEditMedicationAction;
+    private Consumer<PatientPastSurgery> onEditSurgeryAction;
 
     // The controller removes the row from the database and then from the table
     private Consumer<Allergy> onDeleteAllergyAction;
@@ -157,14 +163,14 @@ public class PatientClinicalProfileDialog extends Dialog<ButtonType> {
         allergyTable.setColumnResizePolicy(TableView.CONSTRAINED_RESIZE_POLICY);
         VBox.setVgrow(allergyTable, Priority.ALWAYS);
 
-        // Adds columns that display allergy information and provide a Delete button
+        // Adds columns that display allergy information and provide Edit and Delete buttons
         allergyTable.getColumns().addAll(
                 textColumn("Allergy ID", (Allergy a) -> String.valueOf(a.getAllergyID())),
                 textColumn("Allergen", (Allergy a) -> a.getAllergen()),
                 textColumn("Severity", (Allergy a) -> a.getSeverity().name()),
                 textColumn("Reaction", (Allergy a) -> a.getReaction()),
                 textColumn("Notes", (Allergy a) -> a.getNotes()),
-                createDeleteColumn(() -> onDeleteAllergyAction)
+                createActionsColumn(() -> onEditAllergyAction, () -> onDeleteAllergyAction)
         );
 
         box.getChildren().addAll(formRow, allergyTable);
@@ -206,14 +212,14 @@ public class PatientClinicalProfileDialog extends Dialog<ButtonType> {
         conditionTable.setColumnResizePolicy(TableView.CONSTRAINED_RESIZE_POLICY);
         VBox.setVgrow(conditionTable, Priority.ALWAYS);
 
-        // Adds columns that display condition information and provide a Delete button
+        // Adds columns that display condition information and provide Edit and Delete buttons
         conditionTable.getColumns().addAll(
                 textColumn("Condition ID", (MedicalCondition c) -> String.valueOf(c.getMedicalConditionID())),
                 textColumn("Condition Name", (MedicalCondition c) -> c.getConditionName()),
                 textColumn("Diagnosis Date", (MedicalCondition c) -> c.getDiagnosisDate() == null ? "" : c.getDiagnosisDate().toString()),
                 textColumn("Severity", (MedicalCondition c) -> c.getSeverity() == null ? "" : c.getSeverity().name()),
                 textColumn("Notes", (MedicalCondition c) -> c.getNotes()),
-                createDeleteColumn(() -> onDeleteConditionAction)
+                createActionsColumn(() -> onEditConditionAction, () -> onDeleteConditionAction)
         );
 
         box.getChildren().addAll(formRow, conditionTable);
@@ -259,7 +265,7 @@ public class PatientClinicalProfileDialog extends Dialog<ButtonType> {
         medicationTable.setColumnResizePolicy(TableView.CONSTRAINED_RESIZE_POLICY);
         VBox.setVgrow(medicationTable, Priority.ALWAYS);
 
-        // Adds columns that display medication information and provide a Delete button
+        // Adds columns that display medication information and provide Edit and Delete buttons
         medicationTable.getColumns().addAll(
                 textColumn("Medication ID", (Medication m) -> String.valueOf(m.getMedicationID())),
                 textColumn("Medication Name", (Medication m) -> m.getMedicationName()),
@@ -267,7 +273,7 @@ public class PatientClinicalProfileDialog extends Dialog<ButtonType> {
                 textColumn("Frequency", (Medication m) -> m.getFrequency()),
                 textColumn("Start Date", (Medication m) -> m.getStartDate().toString()),
                 textColumn("Notes", (Medication m) -> m.getNotes()),
-                createDeleteColumn(() -> onDeleteMedicationAction)
+                createActionsColumn(() -> onEditMedicationAction, () -> onDeleteMedicationAction)
         );
 
         box.getChildren().addAll(formRow, medicationTable);
@@ -310,14 +316,14 @@ public class PatientClinicalProfileDialog extends Dialog<ButtonType> {
         surgeryTable.setColumnResizePolicy(TableView.CONSTRAINED_RESIZE_POLICY);
         VBox.setVgrow(surgeryTable, Priority.ALWAYS);
 
-        // Adds columns that display surgery information and provide a Delete button
+        // Adds columns that display surgery information and provide Edit and Delete buttons
         surgeryTable.getColumns().addAll(
                 textColumn("Surgery ID", (PatientPastSurgery s) -> String.valueOf(s.getSurgeryID())),
                 textColumn("Procedure Name", (PatientPastSurgery s) -> s.getSurgeryName()),
                 textColumn("Surgery Date", (PatientPastSurgery s) -> s.getSurgeryDate().toString()),
                 textColumn("Hospital", (PatientPastSurgery s) -> s.getHospitalName()),
                 textColumn("Notes", (PatientPastSurgery s) -> s.getNotes()),
-                createDeleteColumn(() -> onDeleteSurgeryAction)
+                createActionsColumn(() -> onEditSurgeryAction, () -> onDeleteSurgeryAction)
         );
 
         box.getChildren().addAll(formRow, surgeryTable);
@@ -349,30 +355,67 @@ public class PatientClinicalProfileDialog extends Dialog<ButtonType> {
         return col;
     }
 
-    // Creates a table column containing a Delete button for each row
-    private <T> TableColumn<T, Void> createDeleteColumn(Supplier<Consumer<T>> handler) {
+    // Creates a table column containing an Edit and a Delete button for each row
+    private <T> TableColumn<T, Void> createActionsColumn(Supplier<Consumer<T>> editHandler,
+                                                         Supplier<Consumer<T>> deleteHandler) {
         TableColumn<T, Void> col = new TableColumn<>("Actions");
+        col.setMinWidth(130); // Keeps enough room for both buttons
         col.setCellFactory(c -> new TableCell<>() {
+            private final Button editBtn = UiStyle.smallButton("Edit");
             private final Button deleteBtn = MainView.createDeleteButton();
+            private final HBox actionButtons = new HBox(6, editBtn, deleteBtn);
             {
+                actionButtons.setAlignment(Pos.CENTER);
+
+                // Gets the selected row's object and passes it to the controller's edit action.
+                editBtn.setOnAction(e -> {
+                    T item = getTableView().getItems().get(getIndex());
+                    Consumer<T> action = editHandler.get();
+                    if (action != null) {
+                        action.accept(item);
+                    }
+                });
+
                 // Gets the selected row's object and passes it to the controller's delete action.
                 deleteBtn.setOnAction(e -> {
                     T item = getTableView().getItems().get(getIndex());
-                    Consumer<T> action = handler.get();
+                    Consumer<T> action = deleteHandler.get();
                     if (action != null) {
                         action.accept(item);
                     }
                 });
             }
 
-            // Displays the Delete button only when the table cell contains a row.
+            // Displays the Edit and Delete buttons only when the table cell contains a row.
             @Override
             protected void updateItem(Void item, boolean empty) {
                 super.updateItem(item, empty);
-                setGraphic(empty ? null : deleteBtn);
+                setGraphic(empty ? null : actionButtons);
             }
         });
         return col;
+    }
+
+    // --- EDIT CALLBACK SETTERS ---
+
+    // Sets the controller action that will run when an allergy's Edit button is clicked
+    public void setOnEditAllergyAction(Consumer<Allergy> action) {
+        this.onEditAllergyAction = action;
+    }
+
+    // Sets the controller action that will run when a medical condition's Edit button is clicked
+    public void setOnEditConditionAction(Consumer<MedicalCondition> action) {
+        this.onEditConditionAction = action;
+    }
+
+    // Sets the controller action that will run when a medication's Edit button is clicked
+    public void setOnEditMedicationAction(Consumer<Medication> action) {
+        this.onEditMedicationAction = action;
+    }
+
+    // Sets the controller action that will run when a past surgery's Edit button is clicked
+    public void setOnEditSurgeryAction(Consumer<PatientPastSurgery> action) {
+        this.onEditSurgeryAction = action;
     }
 
     // --- DELETE CALLBACK SETTERS ---
