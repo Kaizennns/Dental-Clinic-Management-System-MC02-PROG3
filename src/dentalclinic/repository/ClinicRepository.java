@@ -713,10 +713,10 @@ public class ClinicRepository {
     // Deletes an appointment from MySQL and from the repository
     public void deleteAppointment(Appointment appointment) throws SQLException {
 
-        appointmentDAO.delete(appointment.getAppointmentID());
-        removeAppointment(appointment);
+        appointmentDAO.delete(appointment.getAppointmentID()); // Deletes the appointment from the database (MySQL)
+        removeAppointment(appointment); // Deletes the appointment from our repository
 
-        notifyDataChanged();
+        notifyDataChanged(); // Notifies us that the data has changed since we deleted an appointment
     }
 
     // DENTAL RECORDS
