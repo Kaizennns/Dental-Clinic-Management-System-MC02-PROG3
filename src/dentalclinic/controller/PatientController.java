@@ -26,21 +26,40 @@ public class PatientController {
         this.repository = repository;
         view.getAddPatientBtn().setOnAction(event -> handleAddPatient());
 
-        // Listens for changes in the patient search field.
+        // Refreshes the patients table whenever the user types in the search field
         view.getSearchField().textProperty().addListener(
-                (observable, oldValue, newValue) -> handleSearch(newValue)
+                (observable, oldValue, newValue) -> showPatients()
         );
 
         // Handles patient deletion requests from the table.
         view.setOnDeleteAction(patientName -> handleDeletePatient(patientName));
 
         // Handles requests to view a patient's clinical profile.
-        view.setOnClinicalProfileAction(
-                patientName -> handleClinicalProfile(patientName)
-        );
+        view.setOnClinicalProfileAction(patientName -> handleClinicalProfile(patientName));
 
-        // The repository was already filled at startup, so just show what it holds
-        handleSearch(view.getSearchField().getText());
+        // Initially loads the patients into the table
+        showPatients();
+    }
+
+    // Fills the table with the patients that match the search text (name, email or contact number)
+    private void showPatients() {
+        // Retrieves the keyword entered by the user in the search field
+        String keyword = view.getSearchField().getText();
+        ArrayList<String> rows = new ArrayList<>();
+
+        // Loops through the patients returned by the repository's search method
+        for (Patient patient : repository.searchPatients(keyword)) {
+            rows.add(patient.getPersonID()
+                    + " | " + patient.getFullName()
+                    + " | " + nullToEmpty(patient.getSex())
+                    + " | " + patient.getDateOfBirth()
+                    + " | " + nullToEmpty(patient.getBloodType())
+                    + " | " + nullToEmpty(patient.getContactNumber())
+                    + " | " + nullToEmpty(patient.getEmail())
+                    + " | " + nullToEmpty(patient.getCity()));
+        }
+
+        view.getPatientsTable().getItems().setAll(rows);
     }
 
 
@@ -153,25 +172,6 @@ public class PatientController {
     }
 
 
-    // Filters the patient table using the repository's search (name, email or contact number).
-    private void handleSearch(String keyword) {
-        ArrayList<String> results = new ArrayList<>();
-
-        // Loop through our ArrayList of patient objects that matches the search keyword
-        for (Patient patient : repository.searchPatients(keyword)) {
-            results.add(patient.getPersonID()
-                    + " | " + patient.getFullName()
-                    + " | " + nullToEmpty(patient.getSex())
-                    + " | " + patient.getDateOfBirth()
-                    + " | " + nullToEmpty(patient.getBloodType())
-                    + " | " + nullToEmpty(patient.getContactNumber())
-                    + " | " + nullToEmpty(patient.getEmail())
-                    + " | " + nullToEmpty(patient.getCity()));
-        }
-
-        view.getPatientsTable().getItems().setAll(results);
-    }
-
     // Deletes a patient from MySQL and from the repository.
     // A patient that still has appointments, dental records or invoices cannot be deleted.
     private void handleDeletePatient(String patientName) {
@@ -201,7 +201,7 @@ public class PatientController {
         try {
             if (patientDAO.delete(patient.getPersonID())) {
                 repository.removePatient(patient);
-                handleSearch(view.getSearchField().getText());
+                showPatients();
             } else {
                 showError("The patient could not be deleted.");
             }
@@ -219,15 +219,13 @@ public class PatientController {
         for (Patient patient : repository.getPatients()) {
             if (patient.getFullName().equals(patientName)) {
 
-                PatientClinicalProfileDialog dialog =
-                        new PatientClinicalProfileDialog();
+                PatientClinicalProfileDialog dialog = new PatientClinicalProfileDialog();
 
                 dialog.getPatientHeaderLabel().setText(
                         patient.getFullName()
                 );
 
-                MedicalHistoryController controller =
-                        new MedicalHistoryController(dialog, patient);
+                MedicalHistoryController controller = new MedicalHistoryController(dialog, patient);
 
                 dialog.showAndWait();
 
@@ -242,7 +240,7 @@ public class PatientController {
         try {
             repository.loadPatients(patientDAO.getAllPatients());
 
-            handleSearch(view.getSearchField().getText());
+            showPatients();
 
         } catch (SQLException e) {
             e.printStackTrace();
