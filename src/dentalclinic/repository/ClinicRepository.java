@@ -83,6 +83,45 @@ public class ClinicRepository {
 
     // --- PATIENTS ---
 
+    // Appointments, dental records and invoices can each hold their own Patient object
+    // (the record and invoice DAOs build one from their SQL joins), so editing the patient in the
+    // patients list does not change those copies. This copies the edited details into every
+    // Patient object that has the same ID, so all screens show the new name.
+    public void syncPatientCopies(Patient source) {
+
+        ArrayList<Patient> existingPatients = new ArrayList<>();
+        for (Appointment a : appointments) {
+            existingPatients.add(a.getPatient());
+        }
+        for (DentalRecord r : dentalRecords) {
+            existingPatients.add(r.getPatient());
+        }
+        for (Invoice i : invoices) {
+            existingPatients.add(i.getPatient());
+        }
+
+        for (Patient existingPatient : existingPatients) {
+            if (existingPatient == null || existingPatient == source || existingPatient.getPersonID() != source.getPersonID()) {
+                continue;
+            }
+            existingPatient.setFirstName(source.getFirstName());
+            existingPatient.setMiddleName(source.getMiddleName());
+            existingPatient.setLastName(source.getLastName());
+            existingPatient.setContactNumber(source.getContactNumber());
+            existingPatient.setEmail(source.getEmail());
+            existingPatient.setDateOfBirth(source.getDateOfBirth());
+            existingPatient.setSex(source.getSex());
+            existingPatient.setAddress(source.getAddress());
+            existingPatient.setCity(source.getCity());
+            existingPatient.setProvince(source.getProvince());
+            existingPatient.setZipCode(source.getZipCode());
+            existingPatient.setOccupation(source.getOccupation());
+            existingPatient.setBloodType(source.getBloodType());
+            existingPatient.setEmergencyContactName(source.getEmergencyContactName());
+            existingPatient.setEmergencyContactNumber(source.getEmergencyContactNumber());
+        }
+    }
+
     // Used to add a patient to the repository
     public void addPatient(Patient patient) {
         if (patient == null) {

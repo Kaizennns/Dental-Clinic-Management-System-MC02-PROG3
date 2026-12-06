@@ -267,6 +267,9 @@ public class PatientController {
                     history.setNursing(updated.getMedicalHistory().getIsNursing());
                     history.setTakingBirthControl(updated.getMedicalHistory().getIsTakingBirthControl());
 
+                    // Appointments, records and invoices may hold their own copy of this patient, so update those too
+                    repository.syncPatientCopies(selected);
+
                     // Redraws the patients table and tells the other screens to refresh their patient names
                     showPatients();
                     repository.notifyDataChanged();
