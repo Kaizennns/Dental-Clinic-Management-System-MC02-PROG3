@@ -346,8 +346,10 @@ public class TreatmentController {
         }
 
         // Only a Filling, Cleaning or Extraction has details that can be edited
-        if (!(foundTreatment instanceof Filling) && !(foundTreatment instanceof Cleaning)
-                && !(foundTreatment instanceof Extraction)) {
+        // Each treatment tells its own type through getTypeName()
+        String typeName = foundTreatment.getTypeName();
+
+        if (!typeName.equals("Filling") && !typeName.equals("Cleaning") && !typeName.equals("Extraction")) {
             showAlert(Alert.AlertType.WARNING, "This type of treatment cannot be edited.");
             return;
         }

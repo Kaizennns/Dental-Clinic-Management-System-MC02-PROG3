@@ -1,9 +1,6 @@
 package dentalclinic.view.dialog;
 
 import dentalclinic.view.UiStyle;
-import dentalclinic.model.clinical.Cleaning;
-import dentalclinic.model.clinical.Extraction;
-import dentalclinic.model.clinical.Filling;
 import dentalclinic.model.clinical.Treatment;
 import dentalclinic.model.enums.CleaningType;
 import dentalclinic.model.enums.ExtractionCategory;
@@ -108,23 +105,26 @@ public class AddTreatmentDialog extends Dialog<ButtonType> {
         notesArea.setText(treatment.getNotes());
 
         // Sets the treatment type and displays the details that belong to that type
-        treatmentTypeBox.setValue(treatment.getTypeName());
+        // Each treatment provides its own type-specific values in fixed positions through getSubtypeColumnValues():
+        // 0 restorationClass, 1 withBase, 2 cleaningType, 3 hasNicotineStains,
+        // 4 extractionCategory, 5 extraAnesthesiaCount, 6 requiresSuturing
+        String type = treatment.getTypeName();
+        Object[] details = treatment.getSubtypeColumnValues();
 
-        if (treatment instanceof Filling) {
-            Filling filling = (Filling) treatment;
-            restorationClassBox.setValue(filling.getRestorationClass().name().replace("_", " "));
-            withBaseCheck.setSelected(filling.isWithBase());
+        treatmentTypeBox.setValue(type);
 
-        } else if (treatment instanceof Cleaning) {
-            Cleaning cleaning = (Cleaning) treatment;
-            cleaningTypeBox.setValue(cleaning.getCleaningType().name());
-            nicotineStainsCheck.setSelected(cleaning.hasNicotineStains());
+        if (type.equals("Filling") && details[0] != null) {
+            restorationClassBox.setValue(details[0].toString().replace("_", " "));
+            withBaseCheck.setSelected(Boolean.TRUE.equals(details[1]));
 
-        } else if (treatment instanceof Extraction) {
-            Extraction extraction = (Extraction) treatment;
-            extractionCategoryBox.setValue(extraction.getExtractionCategory().name().replace("_", " "));
-            extraAnesthesiaField.setText(String.valueOf(extraction.getExtraAnesthesiaCount()));
-            suturingCheck.setSelected(extraction.isSuturingRequired());
+        } else if (type.equals("Cleaning") && details[2] != null) {
+            cleaningTypeBox.setValue(details[2].toString());
+            nicotineStainsCheck.setSelected(Boolean.TRUE.equals(details[3]));
+
+        } else if (type.equals("Extraction") && details[4] != null) {
+            extractionCategoryBox.setValue(details[4].toString().replace("_", " "));
+            extraAnesthesiaField.setText(String.valueOf(details[5]));
+            suturingCheck.setSelected(Boolean.TRUE.equals(details[6]));
         }
 
         showTypeDetails(); // Shows only the details of this treatment's type
