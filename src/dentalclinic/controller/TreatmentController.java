@@ -47,9 +47,12 @@ public class TreatmentController {
 
         view.getAddProcedureBtn().setOnAction(e -> handleAddProcedure());
 
+        // Defines what happens when the user enters a keyword inside our search Field
         view.getSearchField().textProperty().addListener(
                 (observable, oldValue, newValue) -> handleSearch());
 
+        // Defines what happens when user changes status or patient filter
+        // automatically updates the displayed records visible to the user
         view.getStatusFilter().setOnAction(e -> handleSearch());
         view.getPatientFilter().setOnAction(e -> handleSearch());
 
@@ -468,12 +471,14 @@ public class TreatmentController {
         String selectedPatient = view.getPatientFilter().getValue();
         String selectedStatus = view.getStatusFilter().getValue();
 
-        ArrayList<String> results = new ArrayList<>();
+        // Temporary arraylist of strings that will hold the treatment details that match the criteria (statusFilter, patientFilter, searchField)
+        ArrayList<String> filteredTreatments = new ArrayList<>();
 
         for (String row : treatments) {
             boolean matchesSearch = row.toLowerCase().contains(keyword);
 
-            // The patient is the second column and the status is the last (tenth) column
+            // Splits the treatment information into separate pieces of information and
+            // store them inside a String array
             String[] columns = row.split(" \\| ");
 
             boolean matchesPatient = selectedPatient == null || selectedPatient.equalsIgnoreCase("All patients")
@@ -483,11 +488,12 @@ public class TreatmentController {
                     || columns[9].equalsIgnoreCase(selectedStatus);
 
             if (matchesSearch && matchesPatient && matchesStatus) {
-                results.add(row);
+                filteredTreatments.add(row);
             }
         }
 
-        view.getTreatmentsTable().getItems().setAll(results);
+        // Update the Treatments TableView to display only the treatment records that are stored in our filteredTreatments ArrayList
+        view.getTreatmentsTable().getItems().setAll(filteredTreatments);
     }
 
     private void handleDeleteTreatment(String treatmentInfo) {

@@ -105,7 +105,7 @@ public class AddTreatmentDialog extends Dialog<ButtonType> {
         notesArea.setText(treatment.getNotes());
 
         // Sets the treatment type and displays the details that belong to that type
-        // Each treatment provides its own type-specific values in fixed positions through getSubtypeColumnValues():
+        // Each treatment provides its own type-specific values in fixed positions through getSubtypeColumnValues()
         // 0 restorationClass, 1 withBase, 2 cleaningType, 3 hasNicotineStains,
         // 4 extractionCategory, 5 extraAnesthesiaCount, 6 requiresSuturing
         String type = treatment.getTypeName();
@@ -257,7 +257,7 @@ public class AddTreatmentDialog extends Dialog<ButtonType> {
         UiStyle.styleDialog(this, saveBtnType);
     }
 
-    // Shows only the detail fields of the chosen treatment type
+    // Shows only the detail fields of the chosen treatment type based on the value inside treatmentType ComboBox
     private void showTypeDetails() {
         String type = treatmentTypeBox.getValue();
 

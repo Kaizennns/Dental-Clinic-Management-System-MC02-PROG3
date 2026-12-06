@@ -52,7 +52,7 @@ public class TreatmentsView {
         HBox.setHgrow(searchField, Priority.ALWAYS);
 
         statusFilter = UiStyle.filterBox("All statuses",
-                "Planned", "Scheduled", "In Progress", "Completed", "Cancelled");
+                "Planned", "Completed", "Cancelled");
 
         searchRow.getChildren().addAll(searchField, statusFilter);
 
@@ -62,7 +62,7 @@ public class TreatmentsView {
         treatmentsTable.setPlaceholder(new Label("No treatments found."));
         VBox.setVgrow(treatmentsTable, Priority.ALWAYS);
 
-        // Actions column: the Edit and Delete clicks are passed on to TreatmentsController
+        // Creates the delete and edit button in our column in our table
         TableColumn<String, Void> actionsCol = new TableColumn<>("Actions");
         actionsCol.setMinWidth(130);
         actionsCol.setCellFactory(col -> new TableCell<>() {

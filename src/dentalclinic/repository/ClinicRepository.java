@@ -700,8 +700,7 @@ public class ClinicRepository {
             throws SQLException {
 
         // ID 0 means "not saved yet"
-        Appointment candidate = new Appointment(0, patient, dentist, staff, date, start, end,
-                status, reason, notes);
+        Appointment candidate = new Appointment(0, patient, dentist, staff, date, start, end, status, reason, notes);
 
         // A dentist cannot have two active appointments at the same time
         if (status != AppointmentStatus.CANCELLED && !isDentistAvailable(dentist, date, start, end, null)) {
@@ -731,8 +730,7 @@ public class ClinicRepository {
             throws SQLException {
 
         // test copy with the new values
-        Appointment candidate = new Appointment(existingAppointment.getAppointmentID(), existingAppointment.getPatient(),
-                dentist, staff, date, start, end, status, reason, notes);
+        Appointment candidate = new Appointment(existingAppointment.getAppointmentID(), existingAppointment.getPatient(), dentist, staff, date, start, end, status, reason, notes);
 
         // The appointment being edited is ignored so it does not clash with itself
         if (status != AppointmentStatus.CANCELLED && !isDentistAvailable(dentist, date, start, end, existingAppointment)) {
@@ -780,16 +778,20 @@ public class ClinicRepository {
         notifyDataChanged();
     }
 
+    // Retrieves the specific tooth object belonging to a particular patient based on the given tooth number
     public Tooth findTooth(Patient patient, int toothNumber) throws SQLException {
         if (toothNumber < 1 || toothNumber > 32) {
             throw new IllegalArgumentException("Please enter a valid tooth number from 1 to 32.");
         }
 
+        // Retrieves the patient's teeth from MySQL
         ArrayList<Tooth> teeth = toothDAO.getTeethByPatientId(patient.getPersonID());
+
         if (teeth.size() == 32) {
             patient.setTeeth(teeth);
         }
 
+        // Retrieves the specific tooth object based on a tooth number
         Tooth tooth = patient.getTooth(toothNumber);
 
         // A tooth that is not in MySQL has ID 0 and cannot be saved
@@ -811,12 +813,11 @@ public class ClinicRepository {
         candidate.addAffectedTooth(tooth); // add the affected tooth in the dental diagnosis record
 
         if (newCondition != null) {
-            tooth.setToothCondition(newCondition); // add the condition to the tooth
+            tooth.setToothCondition(newCondition); // set the tooth condition enum value of the tooth
         }
         if (toothNotes != null) {
             tooth.setNotes(toothNotes);
         }
-
 
         int diagnosisID = toothChartDAO.logFinding(record.getRecordID(), tooth.getToothID(),
                 candidate.getConditionName(), candidate.getDiagnosisDate(),
@@ -824,6 +825,7 @@ public class ClinicRepository {
                 candidate.getDiagnosisNotes(), newCondition == null ? null : newCondition.name(),
                 tooth.getNotes());
 
+        // If MySQL fails to return an auto generated id, then throw error
         if (diagnosisID <= 0) {
             throw new SQLException("The finding could not be saved.");
         }
@@ -852,18 +854,21 @@ public class ClinicRepository {
         // The treatment decides what happens to the tooth (filling -> FILLED, extraction -> MISSING)
         boolean performed = false;
         if (status == TreatmentStatus.COMPLETED) {
-            treatment.perform(tooth);
+            treatment.perform(tooth); // marks the status as completed
             performed = true;
         } else {
             treatment.setTreatmentStatus(status);
         }
 
-        // The record checks the treatment before it is saved
+        // Check if the treatment already exists in the system
+        // otherwise, add it
         record.addTreatment(treatment);
 
         try {
+            // This will return an auto genarated id provided by MySQL when you try to insert a row to a table
             int generatedID = treatmentDAO.insert(record.getRecordID(), treatment);
 
+            // Fails to return an auto generated ID
             if (generatedID <= 0) {
                 throw new SQLException("The treatment could not be saved.");
             }
@@ -872,6 +877,7 @@ public class ClinicRepository {
 
                 toothChartDAO.linkTreatmentToTooth(tooth.getToothID(), generatedID); // connect the treatment to the tooth it is treating
 
+                // If treatment was performed, change status on MySQL
                 if (performed) {
                     toothDAO.updateCondition(tooth.getToothID(), tooth.getToothCondition(), tooth.getNotes());
                 }
