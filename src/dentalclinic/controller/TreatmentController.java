@@ -53,9 +53,9 @@ public class TreatmentController {
         view.setOnDeleteAction(this::handleDeleteTreatment);
 
         // The repository calls this when treatments change, so the table refreshes by itself
-        repository.addChangeListener(this::loadTreatmentData);
+        repository.addChangeListener(this::showTreatments);
 
-        loadTreatmentData();
+        showTreatments();
     }
 
     private void showAlert(Alert.AlertType type, String message) {
@@ -63,7 +63,7 @@ public class TreatmentController {
     }
 
     // Reads the treatments of every dental record and builds the table rows
-    private void loadTreatmentData() {
+    private void showTreatments() {
         try {
             treatments.clear();
 
