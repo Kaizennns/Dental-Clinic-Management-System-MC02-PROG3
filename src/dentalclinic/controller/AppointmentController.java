@@ -202,7 +202,7 @@ public class AppointmentController {
                 return;
             }
 
-            // Beings the Appointment creation process after receiving the appointment details
+            // Begins the Appointment creation process after receiving the appointment details
             try {
 
                 // Retrieves the actual patient and dentist objects

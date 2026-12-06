@@ -312,7 +312,7 @@ public class ClinicRepository {
         return results;
     }
 
-    // Business rule: a dentist cannot have two active appointments at the same time.
+    // A dentist cannot have two active appointments at the same time.
     public boolean isDentistAvailable(Dentist dentist, LocalDate date, LocalTime start, LocalTime end,
                                       Appointment appointmentToIgnore) {
         return dentist.isAvailable(date, start, end, appointments, appointmentToIgnore);
@@ -671,6 +671,7 @@ public class ClinicRepository {
 
         int generatedID = appointmentDAO.insert(candidate); // receives the auto generated ID produced by SQL when you insert a new role in a table
 
+        // ID given SQL
         if (generatedID <= 0) {
             throw new SQLException("The appointment could not be saved.");
         }
