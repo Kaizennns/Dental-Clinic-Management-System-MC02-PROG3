@@ -6,6 +6,7 @@ import dentalclinic.model.clinical.DentalRecord;
 import dentalclinic.model.enums.InvoiceStatus;
 import dentalclinic.model.interfaces.Billable;
 import dentalclinic.model.interfaces.Discountable;
+import dentalclinic.model.enums.PaymentStatus;
 
 import java.time.LocalDate;
 
@@ -24,7 +25,7 @@ public class Invoice extends Transaction implements Discountable, Billable {
     private InvoiceStatus invoiceStatus;
     private LocalDate dueDate;
 
-    // Creates an invoice using the provided patient, dental record, and billing details.
+    // Creates an invoice using the provided patient, dental record, and billing details
     public Invoice(
             int invoiceID,
             Patient patient,
@@ -37,13 +38,13 @@ public class Invoice extends Transaction implements Discountable, Billable {
 
         super(invoiceID, invoiceDate);
 
-        // Validates the required references and invoice details before assigning them.
-        validateInvoice(
-                patient,
-                dentalRecord,
-                subtotal,
-                discountPercentage,
-                invoiceStatus);
+        // Validates the required references and invoice details before assigning them
+        validateInvoice(patient, dentalRecord, subtotal, discountPercentage, invoiceStatus);
+
+        // Due date cannot be before invoice date
+        if (dueDate != null && invoiceDate != null && dueDate.isBefore(invoiceDate)){
+            throw new IllegalArgumentException("Due date cannot be before the invoice date");
+        }
 
         this.patient = patient;
         this.dentalRecord = dentalRecord;
@@ -83,7 +84,7 @@ public class Invoice extends Transaction implements Discountable, Billable {
         return "Invoice #" + getTransactionID();
     }
 
-    // Calculates the remaining balance after subtracting completed payments.
+    // Calculates the remaining balance after subtracting completed payments
     public double computeBalance(double totalPaid) {
 
         if (!Double.isFinite(totalPaid) || totalPaid < 0) {
@@ -93,7 +94,57 @@ public class Invoice extends Transaction implements Discountable, Billable {
         return Math.max(0, totalAmount - totalPaid);
     }
 
-    // Checks whether a new payment would exceed the remaining invoice balance.
+    // Returns the discount amount into a percentage
+    // Discount amount cannot be more than the subtotal
+    public static double discountToPercentage(double discountAmount, double subtotal){
+        if (!Double.isFinite(discountAmount) || discountAmount < 0){
+            throw new IllegalArgumentException("The discount cannot be negative");
+        }
+        if (discountAmount > subtotal){
+            throw new IllegalArgumentException("The discount amount cannot be more than the subtotal");
+        }
+        if (subtotal == 0){
+            return 0;
+        }
+        return (discountAmount / subtotal) * 100;
+    }
+
+    // Checks a new payment against this invoice before it is saved
+    // totalPaid - what this invoice already received
+    public void validatePayment(double amount, double totalPaid, PaymentStatus paymentStatus) {
+        if (!Double.isFinite(amount) || amount <= 0) {
+            throw new IllegalArgumentException("The payment amount must be more than 0.");
+        }
+        if (paymentStatus == null) {
+            throw new IllegalArgumentException("Payment status is required.");
+        }
+        if (paymentStatus == PaymentStatus.REFUNDED) {
+            return;
+        }
+        if (invoiceStatus == InvoiceStatus.CANCELLED) {
+            throw new IllegalArgumentException("This invoice is cancelled, so it cannot accept payments.");
+        }
+        if (isOverpayment(amount, totalPaid)) {
+            throw new IllegalArgumentException(String.format(
+                    "This payment is more than the remaining balance of %.2f.", computeBalance(totalPaid)));
+        }
+    }
+
+    // Updates the invoice status after a payment was accepted
+    public void applyPayment(double amount, double totalPaid, PaymentStatus paymentStatus) {
+        validatePayment(amount, totalPaid, paymentStatus);
+
+        if (paymentStatus != PaymentStatus.COMPLETED) {
+            return;
+        }
+        if (totalPaid + amount >= totalAmount - 0.005) {
+            this.invoiceStatus = InvoiceStatus.PAID;
+        } else {
+            this.invoiceStatus = InvoiceStatus.PARTIALLY_PAID;
+        }
+    }
+
+    // Checks whether a new payment would exceed the remaining invoice balance
     public boolean isOverpayment(double newPayment, double totalPaid) {
         return newPayment > computeBalance(totalPaid) + 0.005;
     }

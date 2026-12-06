@@ -117,6 +117,15 @@ public class DentalRecord {
         return breakdown;
     }
 
+    // This is the amount the invoice starts from. A record with nothing to bill cannot be invoiced
+    public double computeInvoiceSubtotal() {
+        // If the dental records has no treatment records, throw error
+        if (!hasBillableTreatments()) {
+            throw new IllegalArgumentException("This dental record has no treatments to bill.");
+        }
+        return computeTotalCost();
+    }
+
     // Determines whether the dental record has treatments that can potentially be included in an invoice
     public boolean hasBillableTreatments() {
         for (Treatment treatment : treatments) {

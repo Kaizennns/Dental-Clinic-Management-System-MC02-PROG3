@@ -57,6 +57,11 @@ public class Filling extends Treatment {
     }
 
     @Override
+    public void perform(Tooth tooth){
+        applyFilling(tooth);
+    }
+
+    @Override
     public double computeCost() {
         double base = 0;
 

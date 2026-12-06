@@ -83,7 +83,7 @@ public class MainView extends Application {
         root.setTop(buildTopBar()); // Adds the topbar to the top side of the main layout
 
         // Displays the dashboard when the application starts
-        showPage("Dashboard", btnDashboard, createDashboardPage());
+        openPage("Dashboard", btnDashboard, this::createDashboardPage);
 
         Scene scene = new Scene(root, 1280, 780);
         stage.setTitle("BrightSmile Dental Clinic Management System");
@@ -125,14 +125,14 @@ public class MainView extends Application {
         btnPayments = createNavButton("Payments");
 
         // Sets the action to display when a navigation button is clicked
-        btnDashboard.setOnAction(e -> showPage("Dashboard", btnDashboard, createDashboardPage()));
-        btnPatients.setOnAction(e -> showPage("Patients & History", btnPatients, createPatientsPage()));
-        btnDentists.setOnAction(e -> showPage("Dentists", btnDentists, createDentistsPage()));
-        btnStaff.setOnAction(e -> showPage("Clinic Staff", btnStaff, createStaffPage()));
-        btnAppointments.setOnAction(e -> showPage("Appointments", btnAppointments, createAppointmentsPage()));
-        btnRecords.setOnAction(e -> showPage("Dental Records & Chart", btnRecords, createRecordsPage()));
-        btnTreatments.setOnAction(e -> showPage("Treatments & Procedures", btnTreatments, createTreatmentsPage()));
-        btnPayments.setOnAction(e -> showPage("Payments", btnPayments, createPaymentsPage()));
+        btnDashboard.setOnAction(e -> openPage("Dashboard", btnDashboard, this::createDashboardPage));
+        btnPatients.setOnAction(e -> openPage("Patients & History", btnPatients, this::createPatientsPage));
+        btnDentists.setOnAction(e -> openPage("Dentists", btnDentists, this::createDentistsPage));
+        btnStaff.setOnAction(e -> openPage("Clinic Staff", btnStaff, this::createStaffPage));
+        btnAppointments.setOnAction(e -> openPage("Appointments", btnAppointments, this::createAppointmentsPage));
+        btnRecords.setOnAction(e -> openPage("Dental Records & Chart", btnRecords, this::createRecordsPage));
+        btnTreatments.setOnAction(e -> openPage("Treatments & Procedures", btnTreatments, this::createTreatmentsPage));
+        btnPayments.setOnAction(e -> openPage("Payments", btnPayments, this::createPaymentsPage));
 
         // Adds the clinic branding names and sidebar navigation buttons to the sidebar
         sidebar.getChildren().addAll(
@@ -291,8 +291,7 @@ public class MainView extends Application {
 
             } catch (NumberFormatException | SQLException ex) {
                 ex.printStackTrace();
-                new Alert(Alert.AlertType.ERROR,
-                        "Unable to delete the appointment.").showAndWait();
+                new Alert(Alert.AlertType.ERROR, "Unable to delete the appointment.").showAndWait();
             }
         });
 
@@ -395,6 +394,12 @@ public class MainView extends Application {
         return view.getView();
     }
 
+    // Responsible for displaying a page whenever the user navigates to another section (Patients, Dentists, Appointments, etc)
+    private void openPage(String pageName, Button activeButton, java.util.function.Supplier<javafx.scene.Node> pageMaker) {
+        repository.clearChangeListeners();
+        showPage(pageName, activeButton, pageMaker.get()); // .get() returns the Java FX layout that pageMaker returns
+    }
+
     // Displays the selected page in the center and updates the active navigation button's style
     private void showPage(String pageName, Button activeButton, javafx.scene.Node viewContent) {
         pageTitle.setText("Pages > " + pageName);
@@ -402,10 +407,12 @@ public class MainView extends Application {
 
         Button[] allButtons = {btnDashboard, btnPatients, btnDentists, btnStaff, btnAppointments, btnRecords, btnTreatments, btnPayments};
 
+        // Sets all button to their default style
         for (Button b : allButtons) {
             b.setStyle(NAV_STYLE);
         }
-        activeButton.setStyle(NAV_ACTIVE_STYLE);
+
+        activeButton.setStyle(NAV_ACTIVE_STYLE); // the button that is currently selected has a different style
     }
 
     // Launches the JavaFX connection

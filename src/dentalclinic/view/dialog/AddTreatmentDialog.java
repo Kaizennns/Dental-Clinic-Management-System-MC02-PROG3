@@ -2,8 +2,13 @@
 package dentalclinic.view.dialog;
 
 import dentalclinic.view.UiStyle;
+import dentalclinic.model.enums.CleaningType;
+import dentalclinic.model.enums.ExtractionCategory;
+import dentalclinic.model.enums.RestorationClass;
+
 import javafx.scene.control.*;
 import javafx.scene.layout.GridPane;
+import javafx.scene.layout.VBox;
 
 import java.time.LocalDate;
 
@@ -21,9 +26,26 @@ public class AddTreatmentDialog extends Dialog<ButtonType> {
     private TextField treatmentNameField;
     private DatePicker treatmentDatePicker;
 
-    // UI components used to collect the treatment costs and status
-    private TextField plannedCostField;
-    private TextField actualCostField;
+    // The type of procedure. The cost is computed by the chosen treatment class, so no cost is typed
+    private ComboBox<String> treatmentTypeBox;
+
+    // Filling details
+    private ComboBox<String> restorationClassBox;
+    private CheckBox withBaseCheck;
+    private VBox fillingPane;
+
+    // Cleaning details
+    private ComboBox<String> cleaningTypeBox;
+    private CheckBox nicotineStainsCheck;
+    private VBox cleaningPane;
+
+    // Extraction details
+    private ComboBox<String> extractionCategoryBox;
+    private TextField extraAnesthesiaField;
+    private CheckBox suturingCheck;
+    private VBox extractionPane;
+
+    // UI components used to collect the treatment status
     private ComboBox<String> treatmentStatusBox;
 
     // UI components used to collect additional treatment details and notes
@@ -77,9 +99,43 @@ public class AddTreatmentDialog extends Dialog<ButtonType> {
         treatmentDatePicker = new DatePicker(LocalDate.now());
         treatmentDatePicker.setMaxWidth(Double.MAX_VALUE);
 
-        // Creates the input fields for the planned and actual treatment costs with 0.00 as their default values
-        plannedCostField = new TextField("0.00");
-        actualCostField = new TextField("0.00");
+        // Treatment type selection
+        treatmentTypeBox = new ComboBox<>();
+        treatmentTypeBox.getItems().addAll("Filling", "Cleaning", "Extraction");
+        treatmentTypeBox.setValue("Filling");
+        treatmentTypeBox.setMaxWidth(Double.MAX_VALUE);
+
+        // Filling details (the choices come from the enum)
+        restorationClassBox = new ComboBox<>();
+        for (RestorationClass r : RestorationClass.values()) {
+            restorationClassBox.getItems().add(r.name().replace("_", " "));
+        }
+        restorationClassBox.setValue(restorationClassBox.getItems().get(0));
+        restorationClassBox.setMaxWidth(Double.MAX_VALUE);
+        withBaseCheck = new CheckBox("With base");
+        fillingPane = new VBox(6, restorationClassBox, withBaseCheck);
+
+        // Cleaning details
+        cleaningTypeBox = new ComboBox<>();
+        for (CleaningType c : CleaningType.values()) {
+            cleaningTypeBox.getItems().add(c.name());
+        }
+        cleaningTypeBox.setValue(cleaningTypeBox.getItems().get(0));
+        cleaningTypeBox.setMaxWidth(Double.MAX_VALUE);
+        nicotineStainsCheck = new CheckBox("Has nicotine stains");
+        cleaningPane = new VBox(6, cleaningTypeBox, nicotineStainsCheck);
+
+        // Extraction details
+        extractionCategoryBox = new ComboBox<>();
+        for (ExtractionCategory x : ExtractionCategory.values()) {
+            extractionCategoryBox.getItems().add(x.name().replace("_", " "));
+        }
+        extractionCategoryBox.setValue(extractionCategoryBox.getItems().get(0));
+        extractionCategoryBox.setMaxWidth(Double.MAX_VALUE);
+        extraAnesthesiaField = new TextField("0");
+        extraAnesthesiaField.setPromptText("Extra anesthesia count");
+        suturingCheck = new CheckBox("Requires suturing");
+        extractionPane = new VBox(6, extractionCategoryBox, extraAnesthesiaField, suturingCheck);
 
         // Creates the treatment status selection ComboBox
         treatmentStatusBox = new ComboBox<>();
@@ -99,6 +155,10 @@ public class AddTreatmentDialog extends Dialog<ButtonType> {
         notesArea.setPromptText("Post-op or clinical treatment notes...");
         notesArea.setPrefRowCount(2); // Sets the preferred number of visible text rows
 
+        // Only the details of the chosen treatment type are shown
+        treatmentTypeBox.setOnAction(e -> showTypeDetails());
+        showTypeDetails();
+
         // Adds the labels and their corresponding input fields to the GridPane
         // The first number represents the row followed by the label and its corresponding input control
         UiStyle.addRow(grid, 0, "Patient *:", patientBox);
@@ -107,8 +167,8 @@ public class AddTreatmentDialog extends Dialog<ButtonType> {
         UiStyle.addRow(grid, 3, "Tooth # (1–32):", toothNumberField);
         UiStyle.addRow(grid, 4, "Treatment Name *:", treatmentNameField);
         UiStyle.addRow(grid, 5, "Treatment Date *:", treatmentDatePicker);
-        UiStyle.addRow(grid, 6, "Planned Cost (₱):", plannedCostField);
-        UiStyle.addRow(grid, 7, "Actual Cost (₱):", actualCostField);
+        UiStyle.addRow(grid, 6, "Treatment Type *:", treatmentTypeBox);
+        UiStyle.addRow(grid, 7, "Details:", new VBox(6, fillingPane, cleaningPane, extractionPane));
         UiStyle.addRow(grid, 8, "Status *:", treatmentStatusBox);
         UiStyle.addRow(grid, 9, "Description:", treatmentDescriptionField);
         UiStyle.addRow(grid, 10, "Notes:", notesArea);
@@ -118,6 +178,20 @@ public class AddTreatmentDialog extends Dialog<ButtonType> {
 
         // Applies the predefined dialog styling and styles the Save and Cancel buttons
         UiStyle.styleDialog(this, saveBtnType);
+    }
+
+    // Shows only the detail fields of the chosen treatment type
+    private void showTypeDetails() {
+        String type = treatmentTypeBox.getValue();
+
+        fillingPane.setVisible("Filling".equals(type));
+        fillingPane.setManaged("Filling".equals(type));
+
+        cleaningPane.setVisible("Cleaning".equals(type));
+        cleaningPane.setManaged("Cleaning".equals(type));
+
+        extractionPane.setVisible("Extraction".equals(type));
+        extractionPane.setManaged("Extraction".equals(type));
     }
 
     // Returns the custom Save button type
@@ -155,16 +229,6 @@ public class AddTreatmentDialog extends Dialog<ButtonType> {
         return treatmentDatePicker;
     }
 
-    // Returns the planned treatment cost input field
-    public TextField getPlannedCostField() {
-        return plannedCostField;
-    }
-
-    // Returns the actual treatment cost input field
-    public TextField getActualCostField() {
-        return actualCostField;
-    }
-
     // Returns the treatment status selection ComboBox
     public ComboBox<String> getTreatmentStatusBox() {
         return treatmentStatusBox;
@@ -178,5 +242,37 @@ public class AddTreatmentDialog extends Dialog<ButtonType> {
     // Returns the treatment notes input area
     public TextArea getNotesArea() {
         return notesArea;
+    }
+
+    public ComboBox<String> getTreatmentTypeBox() {
+        return treatmentTypeBox;
+    }
+
+    public ComboBox<String> getRestorationClassBox() {
+        return restorationClassBox;
+    }
+
+    public CheckBox getWithBaseCheck() {
+        return withBaseCheck;
+    }
+
+    public ComboBox<String> getCleaningTypeBox() {
+        return cleaningTypeBox;
+    }
+
+    public CheckBox getNicotineStainsCheck() {
+        return nicotineStainsCheck;
+    }
+
+    public ComboBox<String> getExtractionCategoryBox() {
+        return extractionCategoryBox;
+    }
+
+    public TextField getExtraAnesthesiaField() {
+        return extraAnesthesiaField;
+    }
+
+    public CheckBox getSuturingCheck() {
+        return suturingCheck;
     }
 }

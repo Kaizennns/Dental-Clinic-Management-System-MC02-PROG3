@@ -13,8 +13,8 @@ public class Appointment {
 
     private final int appointmentID;
     private final Patient patient;
-    private final Dentist dentist;
-    private final ClinicStaff staff;
+    private Dentist dentist;
+    private ClinicStaff staff;
 
     private LocalDate appointmentDate;
     private LocalTime startTime;
@@ -134,6 +134,31 @@ public class Appointment {
         this.appointmentStatus = appointmentStatus;
     }
 
+    // Changes the appointment details of an appointment
+    // Patient cannot be changed in here
+    public void reschedule(Dentist newDentist, ClinicStaff newStaff, LocalDate newDate, LocalTime newStart, LocalTime newEnd, AppointmentStatus newStatus,
+                           String newReason, String newNotes) {
+
+        // An appointment that is already done or cancelled cannot be rescheduled
+        if (this.appointmentStatus == AppointmentStatus.CANCELLED
+                || this.appointmentStatus == AppointmentStatus.COMPLETED) {
+            throw new IllegalArgumentException("A cancelled or completed appointment cannot be rescheduled.");
+        }
+
+        // Validation
+        validateAppointment(appointmentID, patient, newDentist, newDate, newStatus);
+        validateAppointmentTime(newStart, newEnd);
+
+        this.dentist = newDentist;
+        this.staff = newStaff;
+        this.appointmentDate = newDate;
+        this.startTime = newStart;
+        this.endTime = newEnd;
+        this.appointmentStatus = newStatus;
+        this.reasonForVisit = newReason;
+        this.notes = newNotes;
+    }
+
     public void setReasonForVisit(String reasonForVisit) {
         this.reasonForVisit = reasonForVisit;
     }
@@ -183,8 +208,8 @@ public class Appointment {
     }
 
 
-    // Checks whether a proposed appointment overlaps with this appointment.
-    // Cancelled appointments are ignored because they no longer occupy a time slot.
+    // Checks whether a proposed appointment overlaps with this appointment
+    // Cancelled appointments are ignored because they no longer occupy a time slot
     public boolean overlapsWith(LocalDate targetDate, LocalTime proposedStart, LocalTime proposedEnd) {
         // Ignore cancelled appointments and incomplete input arguments.
         if (this.appointmentStatus == AppointmentStatus.CANCELLED
@@ -198,7 +223,7 @@ public class Appointment {
             throw new IllegalArgumentException("End time must be later than start time.");
         }
 
-        // Appointments on different dates cannot overlap.
+        // Appointments on different dates cannot overlap
         if (!this.appointmentDate.equals(targetDate)) {
             return false;
         }

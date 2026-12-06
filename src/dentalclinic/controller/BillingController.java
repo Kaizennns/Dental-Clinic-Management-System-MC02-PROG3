@@ -4,9 +4,6 @@ import dentalclinic.view.PaymentsView;
 import dentalclinic.view.dialog.InvoiceDialog;
 import dentalclinic.view.dialog.PaymentDialog;
 
-import dentalclinic.database.InvoiceDAO;
-import dentalclinic.database.PaymentDAO;
-
 import dentalclinic.model.transactions.Invoice;
 import dentalclinic.model.transactions.Payment;
 import dentalclinic.model.actors.Patient;
@@ -25,10 +22,6 @@ import java.util.ArrayList;
 public class BillingController {
 
     private final PaymentsView view;
-
-    // Database access objects
-    private final InvoiceDAO invoiceDAO = new InvoiceDAO();
-    private final PaymentDAO paymentDAO = new PaymentDAO();
 
     // Patients, dental records, invoices and payments all come from the shared repository
     private final ClinicRepository repository;
@@ -49,6 +42,9 @@ public class BillingController {
 
         view.getPatientFilter().setOnAction(e -> handleFilter());
 
+        // The repository calls this when invoices or payments change, so the tables refresh by themselves
+        repository.addChangeListener(this::showBillingData);
+
         showBillingData();
     }
 
@@ -63,8 +59,7 @@ public class BillingController {
         paymentRows.clear();
 
         for (Invoice invoice : repository.getInvoices()) {
-            String patientName = invoice.getPatient().getFirstName() + " "
-                    + invoice.getPatient().getLastName();
+            String patientName = invoice.getPatient().getFirstName() + " " + invoice.getPatient().getLastName();
 
             String row = invoice.getTransactionID()
                     + " | " + patientName
@@ -94,20 +89,6 @@ public class BillingController {
         handleFilter();
     }
 
-    // Reads the invoices and payments from MySQL again and puts them in the repository.
-    // We need this after a change because saving a payment can change its invoice's status.
-    private void reloadBilling() throws SQLException {
-        ArrayList<Invoice> loadedInvoices = invoiceDAO.getAllInvoices();
-        ArrayList<Payment> loadedPayments = new ArrayList<>();
-
-        for (Invoice invoice : loadedInvoices) {
-            loadedPayments.addAll(paymentDAO.getPaymentsByInvoice(invoice));
-        }
-
-        repository.loadInvoices(loadedInvoices);
-        repository.loadPayments(loadedPayments);
-    }
-
     private void handleCreateInvoice() {
         InvoiceDialog dialog = new InvoiceDialog();
 
@@ -122,8 +103,7 @@ public class BillingController {
             dialog.getRecordBox().setValue(null);
 
             for (DentalRecord r : repository.getDentalRecords()) {
-                String patientName = r.getPatient().getFirstName() + " "
-                        + r.getPatient().getLastName();
+                String patientName = r.getPatient().getFirstName() + " " + r.getPatient().getLastName();
 
                 if (patientName.equals(newValue)) {
                     dialog.getRecordBox().getItems().add(String.valueOf(r.getRecordID()));
@@ -147,8 +127,7 @@ public class BillingController {
                 }
 
                 double subtotal = record.computeTotalCost();
-                double discount = record.getPatient().calculateDiscount(
-                        subtotal, record.getPatient().getDiscountRate());
+                double discount = record.getPatient().calculateDiscount(subtotal, record.getPatient().getDiscountRate());
 
                 dialog.setSubtotal(subtotal);
                 dialog.setDiscount(discount);
@@ -178,48 +157,11 @@ public class BillingController {
             }
 
             try {
-                DentalRecord selectedRecord =
-                        repository.findRecordById(Integer.parseInt(recordText));
+                DentalRecord selectedRecord = repository.findRecordById(Integer.parseInt(recordText));
 
                 if (selectedRecord == null) {
                     showAlert(Alert.AlertType.ERROR, "Please select a valid dental record.");
                     return;
-                }
-
-                // Business rule: one invoice per dental record
-                if (repository.findInvoiceByRecord(selectedRecord) != null) {
-                    showAlert(Alert.AlertType.WARNING,
-                            "This dental record already has an invoice.");
-                    return;
-                }
-
-                // Business rule: a record with no treatments can't be invoiced
-                if (!selectedRecord.hasBillableTreatments()) {
-                    showAlert(Alert.AlertType.WARNING,
-                            "This dental record has no treatments to bill.");
-                    return;
-                }
-
-                // The subtotal is computed from the record, not read from the dialog
-                double subtotalAmount = selectedRecord.computeTotalCost();
-                double discountAmount = dialog.getDiscount();
-
-                if (discountAmount > subtotalAmount) {
-                    showAlert(Alert.AlertType.WARNING,
-                            "The discount cannot be more than the subtotal.");
-                    return;
-                }
-
-                if (dueDate.isBefore(invoiceDate)) {
-                    showAlert(Alert.AlertType.WARNING,
-                            "The due date cannot be before the invoice date.");
-                    return;
-                }
-
-                // The Invoice class wants the discount as a percentage
-                double discountPercentage = 0;
-                if (subtotalAmount > 0) {
-                    discountPercentage = (discountAmount / subtotalAmount) * 100;
                 }
 
                 InvoiceStatus invoiceStatus;
@@ -235,32 +177,17 @@ public class BillingController {
                     return;
                 }
 
-                // Use the record's patient so two patients with the same name don't get mixed up
-                Invoice newInvoice = new Invoice(
-                        1,
-                        selectedRecord.getPatient(),
-                        selectedRecord,
-                        invoiceDate,
-                        subtotalAmount,
-                        discountPercentage,
-                        invoiceStatus,
-                        dueDate);
+                // The model checks the rules (one invoice per record, something to bill,
+                // discount, due date), then the repository saves it and refreshes the tables
+                repository.createInvoice(selectedRecord, invoiceDate, dialog.getDiscount(), dueDate, invoiceStatus);
 
-                int generatedID = invoiceDAO.insert(newInvoice);
+                showAlert(Alert.AlertType.INFORMATION, "Invoice created successfully!");
 
-                if (generatedID > 0) {
-                    reloadBilling();
-                    showBillingData();
-                    showAlert(Alert.AlertType.INFORMATION, "Invoice created successfully!");
-                } else {
-                    showAlert(Alert.AlertType.ERROR, "Failed to create invoice.");
-                }
+            } catch (IllegalArgumentException e) {
+                showAlert(Alert.AlertType.WARNING, e.getMessage());
 
-            } catch (IllegalArgumentException ex) {
-                showAlert(Alert.AlertType.WARNING, "Please enter valid amounts and dates.");
-
-            } catch (SQLException ex) {
-                ex.printStackTrace();
+            } catch (SQLException e) {
+                e.printStackTrace();
                 showAlert(Alert.AlertType.ERROR, "Unable to save invoice to the database.");
             }
         });
@@ -286,9 +213,9 @@ public class BillingController {
             String reference = dialog.getReferenceNumberField().getText();
             String status = dialog.getPaymentStatusBox().getValue();
 
-            if (invoiceId == null || paymentDate == null || amountText.isBlank()
-                    || method == null || status == null) {
+            if (invoiceId == null || paymentDate == null || amountText.isBlank() || method == null || status == null) {
                 showAlert(Alert.AlertType.WARNING, "Please complete all required fields.");
+
                 return;
             }
 
@@ -296,13 +223,13 @@ public class BillingController {
                 double amount = Double.parseDouble(amountText.trim());
 
                 if (amount <= 0) {
-                    showAlert(Alert.AlertType.WARNING,
-                            "The payment amount must be more than 0.");
+                    showAlert(Alert.AlertType.WARNING, "The payment amount must be more than 0.");
                     return;
                 }
 
                 // Find the invoice that was picked
                 Invoice selectedInvoice = null;
+
                 for (Invoice invoice : repository.getInvoices()) {
                     if (String.valueOf(invoice.getTransactionID()).equals(invoiceId)) {
                         selectedInvoice = invoice;
@@ -312,6 +239,7 @@ public class BillingController {
 
                 if (selectedInvoice == null) {
                     showAlert(Alert.AlertType.ERROR, "The selected invoice could not be found.");
+
                     return;
                 }
 
@@ -328,59 +256,25 @@ public class BillingController {
                     return;
                 }
 
-                // Business rule: a payment can't be more than the remaining balance.
-                // Refunds are not checked.
-                if (paymentStatus != PaymentStatus.REFUNDED) {
-
-                    if (selectedInvoice.getInvoiceStatus() == InvoiceStatus.CANCELLED) {
-                        showAlert(Alert.AlertType.WARNING,
-                                "This invoice is cancelled, so it cannot accept payments.");
-                        return;
-                    }
-
-                    double totalPaid = repository.getTotalPaid(selectedInvoice);
-
-                    if (selectedInvoice.isOverpayment(amount, totalPaid)) {
-                        double balance = selectedInvoice.computeBalance(totalPaid);
-                        showAlert(Alert.AlertType.WARNING, String.format(
-                                "This payment is more than the remaining balance of %.2f.",
-                                balance));
-                        return;
-                    }
-                }
-
                 // A blank reference number is saved as null
                 if (reference.isBlank()) {
                     reference = null;
                 }
 
-                Payment newPayment = new Payment(
-                        1,
-                        selectedInvoice,
-                        paymentDate,
-                        amount,
-                        method,
-                        paymentStatus,
-                        reference);
+                // The invoice checks the balance, the Payment constructor checks the rest,
+                // then the repository saves it, updates the invoice status and refreshes the tables
+                repository.recordPayment(selectedInvoice, paymentDate, amount, method, paymentStatus, reference);
 
-                int generatedID = paymentDAO.recordPayment(newPayment);
+                showAlert(Alert.AlertType.INFORMATION, "Payment recorded successfully!");
 
-                if (generatedID > 0) {
-                    reloadBilling();
-                    showBillingData();
-                    showAlert(Alert.AlertType.INFORMATION, "Payment recorded successfully!");
-                } else {
-                    showAlert(Alert.AlertType.ERROR, "Failed to record payment.");
-                }
-
-            } catch (NumberFormatException ex) {
+            } catch (NumberFormatException e) {
                 showAlert(Alert.AlertType.WARNING, "Please enter a valid payment amount.");
 
-            } catch (IllegalArgumentException ex) {
-                showAlert(Alert.AlertType.WARNING, ex.getMessage());
+            } catch (IllegalArgumentException e) {
+                showAlert(Alert.AlertType.WARNING, e.getMessage());
 
-            } catch (SQLException ex) {
-                ex.printStackTrace();
+            } catch (SQLException e) {
+                e.printStackTrace();
                 showAlert(Alert.AlertType.ERROR, "Unable to save payment to the database.");
             }
         });
@@ -398,33 +292,21 @@ public class BillingController {
                 return;
             }
 
-            // An invoice that already has payments cannot be deleted
-            int payments = repository.countLinks(invoice);
+            // The repository refuses if the invoice already has payments, then deletes it
+            // from MySQL and from memory and refreshes the tables
+            repository.deleteInvoice(invoice);
 
-            if (payments > 0) {
-                showAlert(Alert.AlertType.WARNING,
-                        "This invoice cannot be deleted because it already has "
-                                + payments + " payment(s).");
-                return;
-            }
-
-            if (invoiceDAO.delete(invoiceID)) {
-                repository.removeInvoice(invoice);
-                showBillingData();
-                showAlert(Alert.AlertType.INFORMATION, "Invoice deleted successfully!");
-            } else {
-                showAlert(Alert.AlertType.ERROR, "Invoice could not be deleted.");
-            }
+            showAlert(Alert.AlertType.INFORMATION, "Invoice deleted successfully!");
 
         } catch (NumberFormatException ex) {
             showAlert(Alert.AlertType.ERROR, "Invalid invoice ID.");
 
-        } catch (SQLException ex) {
-            ex.printStackTrace();
+        } catch (SQLException e) {
+            e.printStackTrace();
             showAlert(Alert.AlertType.ERROR, "Unable to delete invoice from the database.");
 
-        } catch (IllegalStateException ex) {
-            showAlert(Alert.AlertType.WARNING, ex.getMessage());
+        } catch (IllegalStateException e) {
+            showAlert(Alert.AlertType.WARNING, e.getMessage());
         }
     }
 
@@ -432,20 +314,24 @@ public class BillingController {
         try {
             int paymentID = Integer.parseInt(paymentInfo.split(" \\| ")[0]);
 
-            if (paymentDAO.delete(paymentID)) {
-                // Deleting a payment can change the invoice status, so reload everything
-                reloadBilling();
-                showBillingData();
-                showAlert(Alert.AlertType.INFORMATION, "Payment deleted successfully!");
-            } else {
-                showAlert(Alert.AlertType.ERROR, "Payment could not be deleted.");
+            Payment payment = repository.findPaymentById(paymentID);
+
+            if (payment == null) {
+                showAlert(Alert.AlertType.ERROR, "Payment could not be found.");
+                return;
             }
 
-        } catch (NumberFormatException ex) {
+            // The repository deletes it from MySQL, reads the invoices again (the status can change)
+            // and refreshes the tables
+            repository.deletePayment(payment);
+
+            showAlert(Alert.AlertType.INFORMATION, "Payment deleted successfully!");
+
+        } catch (NumberFormatException e) {
             showAlert(Alert.AlertType.ERROR, "Invalid payment ID.");
 
-        } catch (SQLException ex) {
-            ex.printStackTrace();
+        } catch (SQLException e) {
+            e.printStackTrace();
             showAlert(Alert.AlertType.ERROR, "Unable to delete payment from the database.");
         }
     }

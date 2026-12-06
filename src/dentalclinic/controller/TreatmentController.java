@@ -2,13 +2,17 @@ package dentalclinic.controller;
 
 import dentalclinic.database.DentalDiagnosisDAO;
 import dentalclinic.database.ToothChartDAO;
-import dentalclinic.database.ToothDAO;
 import dentalclinic.database.TreatmentDAO;
 
 import dentalclinic.model.actors.Patient;
 import dentalclinic.model.clinical.DentalDiagnosis;
 import dentalclinic.model.clinical.DentalRecord;
-import dentalclinic.model.clinical.Tooth;
+import dentalclinic.model.clinical.Cleaning;
+import dentalclinic.model.clinical.Extraction;
+import dentalclinic.model.clinical.Filling;
+import dentalclinic.model.enums.CleaningType;
+import dentalclinic.model.enums.ExtractionCategory;
+import dentalclinic.model.enums.RestorationClass;
 import dentalclinic.model.clinical.Treatment;
 import dentalclinic.model.enums.TreatmentStatus;
 
@@ -30,7 +34,6 @@ public class TreatmentController {
     private final TreatmentDAO treatmentDAO = new TreatmentDAO();
     private final DentalDiagnosisDAO diagnosisDAO = new DentalDiagnosisDAO();
     private final ToothChartDAO toothChartDAO = new ToothChartDAO();
-    private final ToothDAO toothDAO = new ToothDAO();
 
     // The rows of the treatments table
     private final ArrayList<String> treatments = new ArrayList<>();
@@ -48,6 +51,9 @@ public class TreatmentController {
         view.getPatientFilter().setOnAction(e -> handleSearch());
 
         view.setOnDeleteAction(this::handleDeleteTreatment);
+
+        // The repository calls this when treatments change, so the table refreshes by itself
+        repository.addChangeListener(this::loadTreatmentData);
 
         loadTreatmentData();
     }
@@ -75,8 +81,7 @@ public class TreatmentController {
                 record.setTreatments(recordTreatments);
 
                 for (Treatment treatment : recordTreatments) {
-                    String toothNumbers =
-                            toothChartDAO.getToothNumbersForTreatment(treatment.getTreatmentID());
+                    String toothNumbers = toothChartDAO.getToothNumbersForTreatment(treatment.getTreatmentID());
 
                     String row = treatment.getTreatmentID()
                             + " | " + patientName
@@ -126,15 +131,14 @@ public class TreatmentController {
 
         for (DentalRecord record : repository.getDentalRecords()) {
             if (record.getPatient().getPersonID() == patientID) {
-                dialog.getRecordBox().getItems().add(record.getRecordID() + " | "
-                        + record.getPatient().getFirstName() + " "
-                        + record.getPatient().getLastName());
+                dialog.getRecordBox().getItems().add(record.getRecordID() + " | " + record.getPatient().getFirstName() + " " + record.getPatient().getLastName());
             }
         }
     }
 
     // Fills the diagnosis dropdown with the diagnoses of one record
     private void fillDiagnosisBox(AddTreatmentDialog dialog, int recordID) {
+
         dialog.getDiagnosisBox().getItems().clear();
         dialog.getDiagnosisBox().setValue(null);
 
@@ -169,6 +173,7 @@ public class TreatmentController {
 
         // Choosing a record shows the diagnoses of that record
         dialog.getRecordBox().setOnAction(e -> {
+
             String recordValue = dialog.getRecordBox().getValue();
 
             if (recordValue != null) {
@@ -206,14 +211,12 @@ public class TreatmentController {
             String toothText = dialog.getToothNumberField().getText();
             String treatmentName = dialog.getTreatmentNameField().getText();
             LocalDate date = dialog.getTreatmentDatePicker().getValue();
-            String actualCostText = dialog.getActualCostField().getText();
+            String typeValue = dialog.getTreatmentTypeBox().getValue();
             String statusValue = dialog.getTreatmentStatusBox().getValue();
             String description = dialog.getTreatmentDescriptionField().getText();
             String notes = dialog.getNotesArea().getText();
 
-            if (patientValue == null || recordValue == null
-                    || treatmentName == null || treatmentName.isBlank()
-                    || date == null || actualCostText == null
+            if (patientValue == null || recordValue == null || treatmentName == null || treatmentName.isBlank() || date == null || typeValue == null
                     || statusValue == null) {
                 showAlert(Alert.AlertType.WARNING, "Please complete all required fields.");
                 return;
@@ -222,12 +225,6 @@ public class TreatmentController {
             try {
                 int patientID = Integer.parseInt(patientValue.split(" \\| ")[0]);
                 int recordID = Integer.parseInt(recordValue.split(" \\| ")[0]);
-                double actualCost = Double.parseDouble(actualCostText);
-
-                if (actualCost < 0) {
-                    throw new IllegalArgumentException("The cost cannot be negative.");
-                }
-
                 DentalRecord selectedRecord = repository.findRecordById(recordID);
 
                 if (selectedRecord == null) {
@@ -239,28 +236,11 @@ public class TreatmentController {
                             "The selected dental record does not belong to this patient.");
                 }
 
-                // The tooth number is optional. If it is typed, the patient must have that tooth.
-                Tooth tooth = null;
+                // The tooth number is optional (0 = no tooth). The repository checks it with the model.
+                int toothNumber = 0;
 
                 if (toothText != null && !toothText.isBlank()) {
-                    int toothNumber = Integer.parseInt(toothText.trim());
-
-                    if (toothNumber < 1 || toothNumber > 32) {
-                        throw new IllegalArgumentException(
-                                "Please enter a valid tooth number from 1 to 32.");
-                    }
-
-                    for (Tooth t : toothDAO.getTeethByPatientId(patientID)) {
-                        if (t.getToothNumber() == toothNumber) {
-                            tooth = t;
-                            break;
-                        }
-                    }
-
-                    if (tooth == null) {
-                        throw new IllegalArgumentException(
-                                "Tooth " + toothNumber + " was not found for this patient.");
-                    }
+                    toothNumber = Integer.parseInt(toothText.trim());
                 }
 
                 // Change the dialog wording into the status of the database
@@ -274,29 +254,34 @@ public class TreatmentController {
                     treatmentStatus = TreatmentStatus.PLANNED;
                 }
 
-                Treatment treatment = new GenericTreatment(
-                        1,
-                        treatmentName.trim(),
-                        date,
-                        description,
-                        notes,
-                        actualCost);
+                // The constructor of the chosen class checks the values.
+                // The cost is computed by the class (computeCost), not typed in
+                Treatment treatment;
 
-                treatment.setTreatmentStatus(treatmentStatus);
+                if (typeValue.equals("Filling")) {
+                    treatment = new Filling(0, treatmentName.trim(), date, description, notes,
+                            RestorationClass.valueOf(dialog.getRestorationClassBox().getValue().replace(" ", "_")),
+                            dialog.getWithBaseCheck().isSelected());
 
-                int generatedID = treatmentDAO.insert(recordID, treatment);
+                } else if (typeValue.equals("Cleaning")) {
+                    treatment = new Cleaning(0, treatmentName.trim(), date, description, notes,
+                            CleaningType.valueOf(dialog.getCleaningTypeBox().getValue()),
+                            dialog.getNicotineStainsCheck().isSelected());
 
-                if (generatedID > 0) {
-                    // Link the treatment to its tooth
-                    if (tooth != null) {
-                        toothChartDAO.linkTreatmentToTooth(tooth.getToothID(), generatedID);
-                    }
-
-                    loadTreatmentData();
-                    showAlert(Alert.AlertType.INFORMATION, "Treatment added successfully!");
                 } else {
-                    showAlert(Alert.AlertType.ERROR, "Failed to save treatment.");
+                    int extraAnesthesia = Integer.parseInt(dialog.getExtraAnesthesiaField().getText().trim());
+
+                    treatment = new Extraction(0, treatmentName.trim(), date, description, notes,
+                            ExtractionCategory.valueOf(dialog.getExtractionCategoryBox().getValue().replace(" ", "_")),
+                            extraAnesthesia,
+                            dialog.getSuturingCheck().isSelected());
                 }
+
+                // The model performs the treatment on the tooth, the repository saves everything
+                // and refreshes the table
+                repository.addTreatment(selectedRecord, treatment, toothNumber, treatmentStatus);
+
+                showAlert(Alert.AlertType.INFORMATION, "Treatment added successfully!");
 
             } catch (SQLException ex) {
                 ex.printStackTrace();
@@ -304,9 +289,9 @@ public class TreatmentController {
 
             } catch (NumberFormatException ex) {
                 showAlert(Alert.AlertType.WARNING,
-                        "Please enter a valid number for the tooth number and the cost.");
+                        "Please enter a valid number for the tooth number and the extra anesthesia count.");
 
-            } catch (IllegalArgumentException ex) {
+            } catch (IllegalArgumentException | IllegalStateException ex) {
                 showAlert(Alert.AlertType.WARNING, ex.getMessage());
             }
         });
@@ -326,12 +311,10 @@ public class TreatmentController {
             // The patient is the second column and the status is the last (tenth) column
             String[] columns = row.split(" \\| ");
 
-            boolean matchesPatient = selectedPatient == null
-                    || selectedPatient.equalsIgnoreCase("All patients")
+            boolean matchesPatient = selectedPatient == null || selectedPatient.equalsIgnoreCase("All patients")
                     || columns[1].equalsIgnoreCase(selectedPatient);
 
-            boolean matchesStatus = selectedStatus == null
-                    || selectedStatus.equalsIgnoreCase("All statuses")
+            boolean matchesStatus = selectedStatus == null || selectedStatus.equalsIgnoreCase("All statuses")
                     || columns[9].equalsIgnoreCase(selectedStatus);
 
             if (matchesSearch && matchesPatient && matchesStatus) {
@@ -346,52 +329,17 @@ public class TreatmentController {
         try {
             int treatmentID = Integer.parseInt(treatmentInfo.split(" \\| ")[0].trim());
 
-            if (treatmentDAO.delete(treatmentID)) {
-                loadTreatmentData();
-                showAlert(Alert.AlertType.INFORMATION, "Treatment deleted successfully!");
-            } else {
-                showAlert(Alert.AlertType.WARNING, "Treatment could not be deleted.");
-            }
+            // The repository deletes it from MySQL, reads the treatments again and refreshes the table
+            repository.deleteTreatment(treatmentID);
 
-        } catch (NumberFormatException ex) {
+            showAlert(Alert.AlertType.INFORMATION, "Treatment deleted successfully!");
+
+        } catch (NumberFormatException e) {
             showAlert(Alert.AlertType.ERROR, "Invalid treatment ID.");
 
-        } catch (SQLException ex) {
-            ex.printStackTrace();
-            showAlert(Alert.AlertType.ERROR, "Database error: " + ex.getMessage());
-        }
-    }
-
-    // A simple treatment whose cost is the actual cost typed in the dialog
-    private static class GenericTreatment extends Treatment {
-
-        private final double actualCost;
-
-        public GenericTreatment(
-                int treatmentID,
-                String name,
-                LocalDate date,
-                String description,
-                String notes,
-                double actualCost) {
-
-            super(treatmentID, name, date, description, notes);
-            this.actualCost = actualCost;
-        }
-
-        @Override
-        public double computeCost() {
-            return actualCost;
-        }
-
-        @Override
-        public String getTypeName() {
-            return "General";
-        }
-
-        @Override
-        public Object[] getSubtypeColumnValues() {
-            return new Object[SUBTYPE_COLUMN_COUNT];
+        } catch (SQLException e) {
+            e.printStackTrace();
+            showAlert(Alert.AlertType.ERROR, "Database error: " + e.getMessage());
         }
     }
 }

@@ -68,7 +68,6 @@ public class PaymentDAO {
         String sql = "SELECT COALESCE(SUM(amount), 0) FROM payment " +
                 "WHERE invoiceID = ? AND paymentStatus = 'COMPLETED';";
 
-        // try-with-resources closes the connection and statement for us, so no finally block is needed
         try (Connection connection = DatabaseConnection.getConnection();
              PreparedStatement psmt = connection.prepareStatement(sql)) {
             // Sets the (?) mark in the query to the value we are searching for
@@ -85,9 +84,6 @@ public class PaymentDAO {
     //   2. a COMPLETED payment cannot exceed the remaining balance
     //   3. the payment is saved
     //   4. the invoice status becomes PAID or PARTIALLY_PAID
-    // The invoice row is locked (FOR UPDATE) so two payments cannot overpay at the same time.
-    // Throws IllegalArgumentException with a user-friendly message when a rule is broken.
-    // Returns the new paymentID.
     public int recordPayment(Payment payment) throws SQLException {
         if (payment == null) {
             throw new IllegalArgumentException("Payment cannot be null.");
@@ -103,7 +99,6 @@ public class PaymentDAO {
                 ") VALUES (?, ?, ?, ?, ?, ?);";
         String statusSql = "UPDATE invoice SET invoiceStatus = ? WHERE invoiceID = ?;";
 
-        // try-with-resources closes the connection and statement for us, so no finally block is needed
         try (Connection connection = DatabaseConnection.getConnection()) {
             connection.setAutoCommit(false);   // start the transaction
             try {
@@ -112,9 +107,7 @@ public class PaymentDAO {
                 double alreadyPaid;
 
                 try (PreparedStatement psmt = connection.prepareStatement(lockSql)) {
-                    // Sets the (?) mark in the query to the value we are searching for
                     psmt.setInt(1, invoice.getTransactionID());
-                    // Runs the SELECT and goes through the rows it gives back
                     try (ResultSet resultSet = psmt.executeQuery()) {
                         if (!resultSet.next()) {
                             throw new IllegalArgumentException("That invoice no longer exists.");
@@ -149,9 +142,7 @@ public class PaymentDAO {
                 // RETURN_GENERATED_KEYS lets us read the new ID that MySQL creates because of AUTO_INCREMENT
                 try (PreparedStatement psmt = connection.prepareStatement(insertSql, Statement.RETURN_GENERATED_KEYS)) {
                     psmt.setInt(1, invoice.getTransactionID());
-                    LocalDate payDate = (payment.getTransactionDate() != null)
-                            ? payment.getTransactionDate()
-                            : LocalDate.now();
+                    LocalDate payDate = (payment.getTransactionDate() != null) ? payment.getTransactionDate() : LocalDate.now();
                     psmt.setDate(2, java.sql.Date.valueOf(payDate));
                     psmt.setDouble(3, payment.getAmount());
                     psmt.setString(4, payment.getPaymentMethod());
@@ -170,9 +161,7 @@ public class PaymentDAO {
                 InvoiceStatus newStatus = currentStatus;
                 if (countsAsPaid) {
                     double newTotalPaid = alreadyPaid + payment.getAmount();
-                    newStatus = (newTotalPaid >= total - 0.005)
-                            ? InvoiceStatus.PAID
-                            : InvoiceStatus.PARTIALLY_PAID;
+                    newStatus = (newTotalPaid >= total - 0.005) ? InvoiceStatus.PAID : InvoiceStatus.PARTIALLY_PAID;
 
                     try (PreparedStatement psmt = connection.prepareStatement(statusSql)) {
                         psmt.setString(1, newStatus.name());
@@ -181,7 +170,7 @@ public class PaymentDAO {
                     }
                 }
 
-                connection.commit();           // everything succeeded
+                connection.commit();
 
                 // Keep the in-memory invoice in sync with the database
                 invoice.setInvoiceStatus(newStatus);
@@ -207,15 +196,15 @@ public class PaymentDAO {
 
         try {
             connection = DatabaseConnection.getConnection();
+
             psmt = connection.prepareStatement(query);
-            // Sets the (?) mark in the query to the value we are searching for
+
             psmt.setInt(1, invoice.getTransactionID());
-            // executeQuery() runs the SELECT and gives back the rows it found
             resultSet = psmt.executeQuery();
 
             // Goes through the rows of the ResultSet one by one until there are no more rows
             while (resultSet.next()) {
-                // The date can be NULL in MySQL, so we check it first before changing it to a LocalDate
+
                 java.sql.Date payDateSql = resultSet.getDate("paymentDate");
                 LocalDate payDate = (payDateSql != null) ? payDateSql.toLocalDate() : LocalDate.now();
 
@@ -226,7 +215,7 @@ public class PaymentDAO {
                         payDate,
                         resultSet.getDouble("amount"),
                         resultSet.getString("paymentMethod"),
-                        PaymentStatus.fromDb(resultSet.getString("paymentStatus")),
+                        PaymentStatus.fromDatabase(resultSet.getString("paymentStatus")),
                         resultSet.getString("referenceNumber")
                 );
                 // Changes the database row into an object and adds it to our ArrayList
@@ -261,10 +250,8 @@ public class PaymentDAO {
             connection = DatabaseConnection.getConnection();
             psmt = connection.prepareStatement(query);
 
-            LocalDate payDate = (payment.getTransactionDate() != null)
-                    ? payment.getTransactionDate()
-                    : LocalDate.now();
-            // Assigns the new values to each (?) mark in our SQL UPDATE query
+            LocalDate payDate = (payment.getTransactionDate() != null) ? payment.getTransactionDate() : LocalDate.now();
+
             psmt.setDate(1, java.sql.Date.valueOf(payDate));
 
             psmt.setDouble(2, payment.getAmount());
@@ -291,13 +278,12 @@ public class PaymentDAO {
         Connection connection = null;
         PreparedStatement psmt = null;
 
-        // The ? is filled in below with the ID of the row to remove
         String query = "DELETE FROM payment WHERE paymentID = ?;";
 
         try {
             connection = DatabaseConnection.getConnection();
             psmt = connection.prepareStatement(query);
-            // Sets the (?) mark in the query to the ID of the row to remove
+
             psmt.setInt(1, paymentID);
             return psmt.executeUpdate() > 0; // Returns true if at least one row was affected
         } finally {

@@ -13,13 +13,29 @@ import dentalclinic.model.transactions.Invoice;
 import dentalclinic.model.transactions.Payment;
 import dentalclinic.model.transactions.Transaction;
 
+import dentalclinic.database.AppointmentDAO;
+import dentalclinic.database.DentalRecordDAO;
+import dentalclinic.database.InvoiceDAO;
+import dentalclinic.database.PaymentDAO;
+import dentalclinic.database.ToothChartDAO;
+import dentalclinic.database.ToothDAO;
+import dentalclinic.database.TreatmentDAO;
+import dentalclinic.model.clinical.DentalDiagnosis;
+import dentalclinic.model.clinical.Tooth;
+import dentalclinic.model.clinical.Treatment;
+import dentalclinic.model.enums.DiagnosisStatus;
+import dentalclinic.model.enums.Severity;
+import dentalclinic.model.enums.ToothCondition;
+import dentalclinic.model.enums.TreatmentStatus;
+import dentalclinic.model.enums.VisitType;
+import java.sql.SQLException;
+
 import java.time.LocalDate;
 import java.time.LocalTime;
 import java.util.ArrayList;
 
 // Keeps every object of the clinic in memory while the program runs
 // The DAOs fill it at startup, and the controllers add and remove objects after each database change
-// Referential integrity: an object that other objects point to cannot be removed
 public class ClinicRepository {
 
     private final ArrayList<Patient> patients = new ArrayList<>();
@@ -32,6 +48,38 @@ public class ClinicRepository {
 
     // every invoice and payment together, so reports can work on the parent type
     private final ArrayList<Transaction> transactions = new ArrayList<>();
+
+    // The DAOs are only used here, after the model has accepted the data
+    private final AppointmentDAO appointmentDAO = new AppointmentDAO();
+    private final DentalRecordDAO dentalRecordDAO = new DentalRecordDAO();
+    private final InvoiceDAO invoiceDAO = new InvoiceDAO();
+    private final PaymentDAO paymentDAO = new PaymentDAO();
+    private final TreatmentDAO treatmentDAO = new TreatmentDAO();
+    private final ToothDAO toothDAO = new ToothDAO();
+    private final ToothChartDAO toothChartDAO = new ToothChartDAO();
+
+    // The controllers that want to refresh their tables when the data changes
+    private final ArrayList<Runnable> changeListeners = new ArrayList<>();
+
+    // Allows a controller to register a method that should be called whenever data changes
+    public void addChangeListener(Runnable listener) {
+        changeListeners.add(listener);
+    }
+
+    // Removes all registered listeners
+    public void clearChangeListeners() {
+        changeListeners.clear();
+    }
+
+    // Tells every controller that something changed, so they refresh their tables
+    public void notifyDataChanged() {
+        // a copy is looped, in case a listener changes the list while running
+        ArrayList<Runnable> copy = new ArrayList<>(changeListeners);
+        for (Runnable listener : copy) {
+            listener.run();
+        }
+    }
+
 
     // --- PATIENTS ---
 
@@ -50,9 +98,9 @@ public class ClinicRepository {
     public void removePatient(Patient patient) {
         int links = countLinks(patient); // Counts how many records, appointments, and invoices are associated with the patient
         if (links > 0) { // If there are still records associated with the patient, don't delete the object
-            throw new IllegalStateException("This patient cannot be deleted because " + links
-                    + " appointment, record or invoice entries still use it.");
+            throw new IllegalStateException("This patient cannot be deleted because " + links + " appointment, record or invoice entries still use it.");
         }
+
         patients.remove(patient);
     }
 
@@ -448,9 +496,7 @@ public class ClinicRepository {
 
     // Counts the number of records associated with the provided patient parameter object
     public int countLinks(Patient patient) {
-        return findAppointments(patient).size()
-                + findRecordsByPatient(patient).size()
-                + countInvoicesOfPatient(patient);
+        return findAppointments(patient).size() + findRecordsByPatient(patient).size() + countInvoicesOfPatient(patient);
     }
 
     // Counts the number of records (appointments and dental records) associated with the provided dentist parameter object
@@ -560,7 +606,6 @@ public class ClinicRepository {
         return total;
     }
 
-    // --- LOADING AT STARTUP ---
     // Main reads each list from its DAO and hands it over here
 
     // Fills the repository's patient list with the patients that were just read from the database
@@ -607,6 +652,305 @@ public class ClinicRepository {
         payments.clear();
         payments.addAll(loaded);
         transactions.addAll(loaded);
+    }
+
+
+    // Creates an appointment
+    public Appointment scheduleAppointment(Patient patient, Dentist dentist, ClinicStaff staff, LocalDate date, LocalTime start, LocalTime end,
+                                           AppointmentStatus status, String reason, String notes)
+            throws SQLException {
+
+        // ID 0 means "not saved yet"
+        Appointment candidate = new Appointment(0, patient, dentist, staff, date, start, end,
+                status, reason, notes);
+
+        // A dentist cannot have two active appointments at the same time
+        if (status != AppointmentStatus.CANCELLED && !isDentistAvailable(dentist, date, start, end, null)) {
+            throw new IllegalArgumentException("Dr. " + dentist.getLastName() + " already has an appointment that overlaps this time.");
+        }
+
+        int generatedID = appointmentDAO.insert(candidate); // receives the auto generated ID produced by SQL when you insert a new role in a table
+
+        if (generatedID <= 0) {
+            throw new SQLException("The appointment could not be saved.");
+        }
+
+        // Create a new appointment, but with the generated ID MySQL provided now
+        Appointment saved = new Appointment(generatedID, patient, dentist, staff, date, start, end, status, reason, notes);
+        addAppointment(saved);
+
+        notifyDataChanged();
+
+        return saved;
+    }
+
+    // Moves an existing appointment to new details
+    public void rescheduleAppointment(Appointment existingAppointment, Dentist dentist, ClinicStaff staff, LocalDate date, LocalTime start, LocalTime end,
+                                      AppointmentStatus status, String reason, String notes)
+            throws SQLException {
+
+        // test copy with the new values
+        Appointment candidate = new Appointment(existingAppointment.getAppointmentID(), existingAppointment.getPatient(),
+                dentist, staff, date, start, end, status, reason, notes);
+
+        // The appointment being edited is ignored so it does not clash with itself
+        if (status != AppointmentStatus.CANCELLED && !isDentistAvailable(dentist, date, start, end, existingAppointment)) {
+            throw new IllegalArgumentException("Dr. " + dentist.getLastName() + " already has an appointment that overlaps this time.");
+        }
+
+        // a done or cancelled appointment cannot be rescheduled
+        // The real object is changed only after MySQL accepted the change
+        if (existingAppointment.getAppointmentStatus() == AppointmentStatus.CANCELLED || existingAppointment.getAppointmentStatus() == AppointmentStatus.COMPLETED) {
+            throw new IllegalArgumentException("A cancelled or completed appointment cannot be rescheduled.");
+        }
+
+        appointmentDAO.reschedule(candidate); // Update the details on MySQL
+
+        existingAppointment.reschedule(dentist, staff, date, start, end, status, reason, notes); // Update the details in java memory clinic repository
+        notifyDataChanged();
+    }
+
+    // Deletes an appointment from MySQL and from the repository
+    public void deleteAppointment(Appointment appointment) throws SQLException {
+
+        appointmentDAO.delete(appointment.getAppointmentID());
+        removeAppointment(appointment);
+
+        notifyDataChanged();
+    }
+
+    // DENTAL RECORDS
+
+    // Creates a dental record
+    public void createDentalRecord(Patient patient, Dentist dentist, String bloodPressure,
+                                   VisitType visitType, String notes) throws SQLException {
+
+        DentalRecord candidate = new DentalRecord(0, patient, dentist, bloodPressure, visitType, notes);
+
+        int generatedID = dentalRecordDAO.insert(candidate);
+
+        if (generatedID <= 0) {
+            throw new SQLException("The dental record could not be saved.");
+        }
+
+        // The database sets the record date, so the records are loaded again
+        loadDentalRecords(dentalRecordDAO.getAllDentalRecords());
+
+        notifyDataChanged();
+    }
+
+    public Tooth findTooth(Patient patient, int toothNumber) throws SQLException {
+        if (toothNumber < 1 || toothNumber > 32) {
+            throw new IllegalArgumentException("Please enter a valid tooth number from 1 to 32.");
+        }
+
+        ArrayList<Tooth> teeth = toothDAO.getTeethByPatientId(patient.getPersonID());
+        if (teeth.size() == 32) {
+            patient.setTeeth(teeth);
+        }
+
+        Tooth tooth = patient.getTooth(toothNumber);
+
+        // A tooth that is not in MySQL has ID 0 and cannot be saved
+        if (tooth == null || tooth.getToothID() <= 0) {
+            throw new IllegalArgumentException("Tooth " + toothNumber + " was not found for this patient.");
+        }
+        return tooth;
+    }
+
+    // Saves a diagnosis for a tooth and changes the tooth condition
+    // newCondition = null leaves the tooth as it is (Impacted)
+    public void logFinding(DentalRecord record, int toothNumber, String conditionName, LocalDate date, Severity severity, DiagnosisStatus status, String diagnosisNotes,
+                           ToothCondition newCondition, String toothNotes) throws SQLException {
+
+        Tooth tooth = findTooth(record.getPatient(), toothNumber);
+
+        DentalDiagnosis candidate = new DentalDiagnosis(1, conditionName, date, severity, diagnosisNotes);
+        candidate.setDiagnosisStatus(status);
+        candidate.addAffectedTooth(tooth); // add the affected tooth in the dental diagnosis record
+
+        if (newCondition != null) {
+            tooth.setToothCondition(newCondition); // add the condition to the tooth
+        }
+        if (toothNotes != null) {
+            tooth.setNotes(toothNotes);
+        }
+
+
+        int diagnosisID = toothChartDAO.logFinding(record.getRecordID(), tooth.getToothID(),
+                candidate.getConditionName(), candidate.getDiagnosisDate(),
+                candidate.getSeverity().name(), candidate.getDiagnosisStatus().name(),
+                candidate.getDiagnosisNotes(), newCondition == null ? null : newCondition.name(),
+                tooth.getNotes());
+
+        if (diagnosisID <= 0) {
+            throw new SQLException("The finding could not be saved.");
+        }
+
+        // The saved diagnosis is added to the record (with the ID generated by SQL)
+        DentalDiagnosis saved = new DentalDiagnosis(diagnosisID, conditionName, date, severity, diagnosisNotes);
+        saved.setDiagnosisStatus(status);
+        saved.addAffectedTooth(tooth);
+        record.addDiagnosis(saved);
+
+        notifyDataChanged();
+    }
+
+    // TREATMENTS
+
+    // Adds a treatment (Filling, Cleaning or Extraction) to a dental record
+    // toothNumber = 0 means no tooth. If the status is COMPLETED, the treatment is performed on the tooth
+    public void addTreatment(DentalRecord record, Treatment treatment, int toothNumber,
+                             TreatmentStatus status) throws SQLException {
+
+        Tooth tooth = null;
+        if (toothNumber != 0) {
+            tooth = findTooth(record.getPatient(), toothNumber);
+        }
+
+        // The treatment decides what happens to the tooth (filling -> FILLED, extraction -> MISSING)
+        boolean performed = false;
+        if (status == TreatmentStatus.COMPLETED) {
+            treatment.perform(tooth);
+            performed = true;
+        } else {
+            treatment.setTreatmentStatus(status);
+        }
+
+        // The record checks the treatment before it is saved
+        record.addTreatment(treatment);
+
+        try {
+            int generatedID = treatmentDAO.insert(record.getRecordID(), treatment);
+
+            if (generatedID <= 0) {
+                throw new SQLException("The treatment could not be saved.");
+            }
+
+            if (tooth != null) {
+
+                toothChartDAO.linkTreatmentToTooth(tooth.getToothID(), generatedID); // connect the treatment to the tooth it is treating
+
+                if (performed) {
+                    toothDAO.updateCondition(tooth.getToothID(), tooth.getToothCondition(), tooth.getNotes());
+                }
+
+            }
+        } finally {
+            record.setTreatments(treatmentDAO.getTreatmentsByRecordId(record.getRecordID()));
+        }
+
+        notifyDataChanged();
+    }
+
+    // Deletes a treatment from MySQL and updates the dental records in the repository
+    public void deleteTreatment(int treatmentID) throws SQLException {
+
+        // Delete the treatment from MySQL
+        treatmentDAO.delete(treatmentID);
+
+        // Reload the treatments of every dental record to keep the repository updated
+        for (DentalRecord record : dentalRecords) {
+            record.setTreatments(treatmentDAO.getTreatmentsByRecordId(record.getRecordID()));
+        }
+
+        notifyDataChanged();
+    }
+
+    // BILLING
+
+    // Creates an invoice for a dental record
+    public void createInvoice(DentalRecord record, LocalDate invoiceDate, double discountAmount, LocalDate dueDate, InvoiceStatus status) throws SQLException {
+
+        // one invoice for each dental record
+        if (findInvoiceByRecord(record) != null) {
+            throw new IllegalArgumentException("This dental record already has an invoice.");
+        }
+
+        // The record gives the subtotal
+        double subtotal = record.computeInvoiceSubtotal();
+
+        // discount in percentage format
+        double percentage = Invoice.discountToPercentage(discountAmount, subtotal);
+
+        Invoice candidate = new Invoice(0, record.getPatient(), record, invoiceDate, subtotal, percentage, status, dueDate);
+
+        // Tries to insert the invoice object to MySQL
+        int generatedID = invoiceDAO.insert(candidate);
+
+        if (generatedID <= 0) {
+            throw new SQLException("The invoice could not be saved.");
+        }
+
+        addInvoice(new Invoice(generatedID, record.getPatient(), record, invoiceDate, subtotal, percentage, status, dueDate));
+
+        notifyDataChanged();
+    }
+
+    // Deletes an invoice from MySQL and from the repository as long as there aren't any payments associated with it
+    public void deleteInvoice(Invoice invoice) throws SQLException {
+        if (invoice == null) {
+            throw new IllegalArgumentException("Invoice cannot be null.");
+        }
+
+        // The repository checks if the invoice still has associated payments
+        int links = countLinks(invoice);
+
+        if (links > 0) {
+            throw new IllegalStateException("This invoice cannot be deleted because it already has "
+                    + links + " payment(s).");
+        }
+
+        // Delete the invoice from MySQL first
+        invoiceDAO.delete(invoice.getTransactionID());
+
+        // Remove the invoice from the repository and transactions list
+        removeInvoice(invoice);
+
+        notifyDataChanged();
+    }
+
+    // Records a payment for an invoice
+    public void recordPayment(Invoice invoice, LocalDate paymentDate, double amount, String method, PaymentStatus status, String reference) throws SQLException {
+
+        // Stores the total amount already paid for that invoice
+        double paidBefore = getTotalPaid(invoice);
+
+        // The invoice checks the amount against its balance
+        invoice.validatePayment(amount, paidBefore, status);
+
+        // The Payment constructor checks the rest
+        Payment candidate = new Payment(0, invoice, paymentDate, amount, method, status, reference);
+
+        // MySQL checks the balance again and changes the invoice status
+        int generatedID = paymentDAO.recordPayment(candidate);
+
+        if (generatedID <= 0) {
+            throw new SQLException("The payment could not be saved.");
+        }
+
+        addPayment(new Payment(generatedID, invoice, paymentDate, amount, method, status, reference));
+
+        // The invoice moves to PARTIALLY_PAID or PAID in memory too
+        invoice.applyPayment(amount, paidBefore, status);
+
+        notifyDataChanged();
+    }
+
+    // Deletes a payment from MySQL and from the repository
+    public void deletePayment(Payment payment) throws SQLException {
+
+        if (payment == null) {
+            throw new IllegalArgumentException("Payment cannot be null.");
+        }
+
+        // Delete the payment from MySQL first
+        paymentDAO.delete(payment.getTransactionID());
+
+        // Remove the payment from the repository and transactions list
+        removePayment(payment);
+
+        notifyDataChanged();
     }
 
     // --- HELPER ---

@@ -55,6 +55,11 @@ public class Extraction extends Treatment {
     }
 
     @Override
+    public void perform(Tooth tooth){
+        performExtraction(tooth);
+    }
+
+    @Override
     public double computeCost() {
         double base = 0;
 

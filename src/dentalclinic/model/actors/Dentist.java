@@ -73,18 +73,17 @@ public class Dentist extends Person {
 
         for (Appointment appointment : allAppointments) {
             // Skip if its cancelled or if it is appointmentToIgnore
-            if (appointment == appointmentToIgnore
-                    || appointment.getAppointmentStatus() == AppointmentStatus.CANCELLED) {
+            if (appointment == appointmentToIgnore) {
                 continue;
             }
-            // If it belongs to this dentist and is on targetDate, check if the time ranges overlap
-            if (appointment.getDentist().getPersonID() == this.getPersonID()
-                    && appointment.getAppointmentDate().equals(targetDate)
-                    && proposedStartTime.isBefore(appointment.getEndTime())
-                    && appointment.getStartTime().isBefore(proposedEndTime)) {
-                return false; // Overlaps with an active appointment
+            if (appointment.getDentist().getPersonID() != this.getPersonID()){
+                continue; // skip if its not the same dentist
+            }
+            // The appointment itself decides if the time ranges overlap
+            if (appointment.overlapsWith(targetDate, proposedStartTime, proposedEndTime)){
+                return false;
             }
         }
-        return true; // No conflicts found; the dentist is available
+        return true; // No conflicts found, the dentist is available
     }
 }

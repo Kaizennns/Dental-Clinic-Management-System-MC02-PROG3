@@ -24,8 +24,7 @@ public class DentistController {
 
         view.getAddDentistBtn().setOnAction(e -> handleAddDentist());
 
-        view.getSearchField().textProperty().addListener(
-                (observable, oldValue, newValue) -> showDentists());
+        view.getSearchField().textProperty().addListener((observable, oldValue, newValue) -> showDentists());
 
         view.setOnEditAction(row -> handleEditDentist(row));
         view.setOnDeleteAction(row -> handleDeleteDentist(row));
@@ -74,6 +73,7 @@ public class DentistController {
     // The first piece of a table row is the dentist's ID
     private Dentist findDentistByRow(String row) {
         int dentistID = Integer.parseInt(row.split(" \\| ")[0].trim());
+
         return repository.findDentistById(dentistID);
     }
 
@@ -160,7 +160,7 @@ public class DentistController {
             }
 
             try {
-                // Build the changed dentist first. The Dentist class checks every value.
+                // Build the changed dentist first. The Dentist class checks every value
                 Dentist updated = new Dentist(
                         selected.getPersonID(),
                         dialog.getFirstNameField().getText(),
@@ -174,8 +174,8 @@ public class DentistController {
                         dialog.getSpecializationField().getText());
 
                 if (dentistDAO.update(updated)) {
-                    // Saved in MySQL, so change the dentist in the repository too.
-                    // The same object is kept because appointments point to it.
+                    // Saved in MySQL, so change the dentist in the repository too
+                    // The same object is kept because appointments point to it
                     selected.setFirstName(updated.getFirstName());
                     selected.setMiddleName(updated.getMiddleName());
                     selected.setLastName(updated.getLastName());
@@ -197,8 +197,7 @@ public class DentistController {
 
             } catch (SQLException e) {
                 e.printStackTrace();
-                showAlert(Alert.AlertType.ERROR,
-                        "Unable to update the dentist. The license number or email may already be used.");
+                showAlert(Alert.AlertType.ERROR, "Unable to update the dentist. The license number or email may already be used.");
             }
         });
     }
@@ -216,9 +215,7 @@ public class DentistController {
             int links = repository.countLinks(dentist);
 
             if (links > 0) {
-                showAlert(Alert.AlertType.WARNING,
-                        "This dentist cannot be deleted because " + links
-                                + " appointment or record entries still use it.");
+                showAlert(Alert.AlertType.WARNING, "This dentist cannot be deleted because " + links + " appointment or record entries still use it.");
                 return;
             }
 

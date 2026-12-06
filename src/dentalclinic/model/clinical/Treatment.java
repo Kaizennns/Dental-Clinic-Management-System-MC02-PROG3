@@ -56,6 +56,15 @@ public abstract class Treatment implements Billable {
     // Unused positions are left null
     public abstract Object[] getSubtypeColumnValues();
 
+    // Performs the procedure and marks it COMPLETED
+    public void perform(Tooth tooth) {
+        if (treatmentStatus == TreatmentStatus.CANCELLED) {
+            throw new IllegalStateException("A cancelled treatment cannot be performed.");
+        }
+        setTreatmentStatus(TreatmentStatus.COMPLETED);
+    }
+
+
     public void addTooth(Tooth tooth) {
         if (tooth == null) {
             throw new IllegalArgumentException("Tooth is required.");
