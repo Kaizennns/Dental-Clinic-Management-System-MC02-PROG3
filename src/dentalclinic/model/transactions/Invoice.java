@@ -85,7 +85,7 @@ public class Invoice extends Transaction implements Discountable, Billable {
     }
 
     // Calculates the remaining balance after subtracting completed payments
-    public double computeBalance(double totalPaid) {
+    public double computeRemainingBalance(double totalPaid) {
 
         if (!Double.isFinite(totalPaid) || totalPaid < 0) {
             throw new IllegalArgumentException("Total paid must be a valid non-negative amount.");
@@ -126,7 +126,7 @@ public class Invoice extends Transaction implements Discountable, Billable {
         }
         if (isOverpayment(amount, totalPaid)) {
             throw new IllegalArgumentException(String.format(
-                    "This payment is more than the remaining balance of %.2f.", computeBalance(totalPaid)));
+                    "This payment is more than the remaining balance of %.2f.", computeRemainingBalance(totalPaid)));
         }
     }
 
@@ -146,7 +146,7 @@ public class Invoice extends Transaction implements Discountable, Billable {
 
     // Checks whether a new payment would exceed the remaining invoice balance
     public boolean isOverpayment(double newPayment, double totalPaid) {
-        return newPayment > computeBalance(totalPaid) + 0.005;
+        return newPayment > computeRemainingBalance(totalPaid) + 0.005;
     }
 
     // --- Getters ---

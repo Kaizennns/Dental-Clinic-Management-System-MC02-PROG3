@@ -102,7 +102,7 @@ public abstract class Person {
                 + " (ID " + personID + ", age " + getAge() + ")";
     }
 
-    // SETTERS (final so the constructor can call them safely)
+    // SETTERS
     public final void setFirstName(String firstName) {
         this.firstName = cleanRequiredText(firstName, "First name");
     }

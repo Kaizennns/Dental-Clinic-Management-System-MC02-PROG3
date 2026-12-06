@@ -84,26 +84,28 @@ public class ClinicRepository {
     // --- PATIENTS ---
 
     // Appointments, dental records and invoices can each hold their own Patient object
-    // (the record and invoice DAOs build one from their SQL joins), so editing the patient in the
-    // patients list does not change those copies. This copies the edited details into every
-    // Patient object that has the same ID, so all screens show the new name.
+    // Makes sure that every copy of a patient's information
     public void syncPatientCopies(Patient source) {
 
+        // Temporary array list for the patient objects
         ArrayList<Patient> existingPatients = new ArrayList<>();
-        for (Appointment a : appointments) {
-            existingPatients.add(a.getPatient());
+        for (Appointment appointment : appointments) {
+            existingPatients.add(appointment.getPatient());
         }
-        for (DentalRecord r : dentalRecords) {
-            existingPatients.add(r.getPatient());
+        for (DentalRecord dentalRecord : dentalRecords) {
+            existingPatients.add(dentalRecord.getPatient());
         }
-        for (Invoice i : invoices) {
-            existingPatients.add(i.getPatient());
+        for (Invoice invoice : invoices) {
+            existingPatients.add(invoice.getPatient());
         }
 
+        // Loops through all patient objects in the system and
         for (Patient existingPatient : existingPatients) {
             if (existingPatient == null || existingPatient == source || existingPatient.getPersonID() != source.getPersonID()) {
                 continue;
             }
+
+            // Updates the information of each existing patient in th system by copying the updated values from the source patient object
             existingPatient.setFirstName(source.getFirstName());
             existingPatient.setMiddleName(source.getMiddleName());
             existingPatient.setLastName(source.getLastName());
@@ -136,6 +138,7 @@ public class ClinicRepository {
     // Used to remove a patient from the repository but makes sure that no records are associated with it before deletion
     public void removePatient(Patient patient) {
         int links = countLinks(patient); // Counts how many records, appointments, and invoices are associated with the patient
+
         if (links > 0) { // If there are still records associated with the patient, don't delete the object
             throw new IllegalStateException("This patient cannot be deleted because " + links + " appointment, record or invoice entries still use it.");
         }
@@ -169,6 +172,7 @@ public class ClinicRepository {
         return results;
     }
 
+    // Counts the # of patients in our system
     public int countPatients() {
         return patients.size();
     }
@@ -595,6 +599,7 @@ public class ClinicRepository {
                 total += invoice.getAmount();
             }
         }
+
         return total;
     }
 
@@ -618,11 +623,6 @@ public class ClinicRepository {
             }
         }
         return total;
-    }
-
-    // Calculates the outstanding balance by subtracting total payments from total billed
-    public double getOutstandingBalance() {
-        return Math.max(0, getTotalBilled() - getTotalPaid());
     }
 
     // Calculates the total amount of transactions based on the provided transaction type
