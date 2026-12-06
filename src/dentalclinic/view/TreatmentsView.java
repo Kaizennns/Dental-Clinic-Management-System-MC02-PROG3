@@ -16,6 +16,9 @@ public class TreatmentsView {
     private Button addProcedureBtn;
     private TableView<String> treatmentsTable;
 
+    // Callback handled by TreatmentsController when a row's Edit button is clicked
+    private Consumer<String> onEditAction;
+
     // Callback handled by TreatmentsController when a row's Delete button is clicked
     private Consumer<String> onDeleteAction;
 
@@ -49,7 +52,7 @@ public class TreatmentsView {
         HBox.setHgrow(searchField, Priority.ALWAYS);
 
         statusFilter = UiStyle.filterBox("All statuses",
-                "Planned", "Completed", "Cancelled");
+                "Planned", "Scheduled", "In Progress", "Completed", "Cancelled");
 
         searchRow.getChildren().addAll(searchField, statusFilter);
 
@@ -59,11 +62,25 @@ public class TreatmentsView {
         treatmentsTable.setPlaceholder(new Label("No treatments found."));
         VBox.setVgrow(treatmentsTable, Priority.ALWAYS);
 
-        // Actions column: the Delete click is passed on to TreatmentsController
+        // Actions column: the Edit and Delete clicks are passed on to TreatmentsController
         TableColumn<String, Void> actionsCol = new TableColumn<>("Actions");
+        actionsCol.setMinWidth(130);
         actionsCol.setCellFactory(col -> new TableCell<>() {
+            private final Button editBtn = UiStyle.smallButton("Edit");
             private final Button deleteBtn = MainView.createDeleteButton();
+
+            // Puts the two buttons side by side
+            private final HBox actionButtons = new HBox(6, editBtn, deleteBtn);
             {
+                actionButtons.setAlignment(Pos.CENTER);
+
+                editBtn.setOnAction(e -> {
+                    String item = getTableView().getItems().get(getIndex());
+                    if (onEditAction != null) {
+                        onEditAction.accept(item);
+                    }
+                });
+
                 deleteBtn.setOnAction(e -> {
                     String item = getTableView().getItems().get(getIndex());
                     if (onDeleteAction != null) {
@@ -72,10 +89,11 @@ public class TreatmentsView {
                 });
             }
 
+            // Show the buttons only on rows that have data
             @Override
             protected void updateItem(Void item, boolean empty) {
                 super.updateItem(item, empty);
-                setGraphic(empty ? null : deleteBtn);
+                setGraphic(empty ? null : actionButtons);
             }
         });
 
@@ -99,6 +117,12 @@ public class TreatmentsView {
         root.getChildren().addAll(header, searchRow, treatmentsTable);
     }
 
+    // Sets the action that should be performed when an Edit button is clicked
+    public void setOnEditAction(Consumer<String> onEditAction) {
+        this.onEditAction = onEditAction;
+    }
+
+    // Sets the action that should be performed when a Delete button is clicked
     public void setOnDeleteAction(Consumer<String> onDeleteAction) {
         this.onDeleteAction = onDeleteAction;
     }

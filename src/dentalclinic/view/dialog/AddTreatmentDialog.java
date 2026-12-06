@@ -1,10 +1,14 @@
-
 package dentalclinic.view.dialog;
 
 import dentalclinic.view.UiStyle;
+import dentalclinic.model.clinical.Cleaning;
+import dentalclinic.model.clinical.Extraction;
+import dentalclinic.model.clinical.Filling;
+import dentalclinic.model.clinical.Treatment;
 import dentalclinic.model.enums.CleaningType;
 import dentalclinic.model.enums.ExtractionCategory;
 import dentalclinic.model.enums.RestorationClass;
+import dentalclinic.model.enums.TreatmentStatus;
 
 import javafx.scene.control.*;
 import javafx.scene.layout.GridPane;
@@ -64,6 +68,79 @@ public class AddTreatmentDialog extends Dialog<ButtonType> {
         getDialogPane().getButtonTypes().addAll(ButtonType.CANCEL, saveBtnType);
 
         buildForm(); // Creates and arranges the input fields inside the dialog
+    }
+
+    // Overloaded constructor for editing an existing Treatment
+    public AddTreatmentDialog(Treatment treatment) {
+        setTitle("Edit Treatment / Procedure"); // Sets the title displayed on the dialog window
+        setHeaderText("Update the details of this treatment"); // Sets the heading displayed inside the dialog
+
+        // Creates a custom Save Changes button with an OK_DONE button role
+        saveBtnType = new ButtonType("Save Changes", ButtonBar.ButtonData.OK_DONE);
+
+        // Adds the Cancel and Save Changes buttons to the dialog
+        getDialogPane().getButtonTypes().addAll(ButtonType.CANCEL, saveBtnType);
+
+        buildForm(); // Creates and arranges the input fields inside the dialog
+
+        populateFields(treatment); // Fills the input fields with the existing treatment information
+    }
+
+    // Populates the input fields with the information of an existing Treatment
+    private void populateFields(Treatment treatment) {
+        // Stops the method if no Treatment was provided
+        if (treatment == null) {
+            return;
+        }
+
+        // Lock the patient, dental record, diagnosis, tooth and treatment type
+        // so an existing treatment isn't moved to another patient or changed into another type
+        patientBox.setDisable(true);
+        recordBox.setDisable(true);
+        diagnosisBox.setDisable(true);
+        toothNumberField.setDisable(true);
+        treatmentTypeBox.setDisable(true);
+
+        // Displays the treatment's name, date, description and notes
+        treatmentNameField.setText(treatment.getTreatmentName());
+        treatmentDatePicker.setValue(treatment.getTreatmentDate());
+        treatmentDescriptionField.setText(treatment.getTreatmentDescription());
+        notesArea.setText(treatment.getNotes());
+
+        // Sets the treatment type and displays the details that belong to that type
+        treatmentTypeBox.setValue(treatment.getTypeName());
+
+        if (treatment instanceof Filling) {
+            Filling filling = (Filling) treatment;
+            restorationClassBox.setValue(filling.getRestorationClass().name().replace("_", " "));
+            withBaseCheck.setSelected(filling.isWithBase());
+
+        } else if (treatment instanceof Cleaning) {
+            Cleaning cleaning = (Cleaning) treatment;
+            cleaningTypeBox.setValue(cleaning.getCleaningType().name());
+            nicotineStainsCheck.setSelected(cleaning.hasNicotineStains());
+
+        } else if (treatment instanceof Extraction) {
+            Extraction extraction = (Extraction) treatment;
+            extractionCategoryBox.setValue(extraction.getExtractionCategory().name().replace("_", " "));
+            extraAnesthesiaField.setText(String.valueOf(extraction.getExtraAnesthesiaCount()));
+            suturingCheck.setSelected(extraction.isSuturingRequired());
+        }
+
+        showTypeDetails(); // Shows only the details of this treatment's type
+
+        // Displays the treatment's current status
+        treatmentStatusBox.setValue(formatStatus(treatment.getTreatmentStatus()));
+    }
+
+    // Converts a TreatmentStatus enum value into a String
+    private String formatStatus(TreatmentStatus status) {
+        if (status == TreatmentStatus.COMPLETED) {
+            return "Completed";
+        } else if (status == TreatmentStatus.CANCELLED) {
+            return "Cancelled";
+        }
+        return "Planned";
     }
 
     // Creates and arranges the input fields used for recording a new Treatment
@@ -141,7 +218,7 @@ public class AddTreatmentDialog extends Dialog<ButtonType> {
         treatmentStatusBox = new ComboBox<>();
 
         // Adds the available treatment statuses to the ComboBox
-        treatmentStatusBox.getItems().addAll("Planned", "Completed", "Cancelled");
+        treatmentStatusBox.getItems().addAll("Planned", "Scheduled", "In Progress", "Completed", "Cancelled");
 
         treatmentStatusBox.setValue("Planned");
         treatmentStatusBox.setMaxWidth(Double.MAX_VALUE);
