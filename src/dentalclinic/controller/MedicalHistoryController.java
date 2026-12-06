@@ -107,7 +107,7 @@ public class MedicalHistoryController {
         try {
             // If an allergy is being edited, save the changes instead of adding a new one
             if (editingAllergy != null) {
-                updateAllergy(allergen, severityText, reaction, notes);
+                updateAllergy(allergen, severityText, reaction, notes); // update value on sql
                 return;
             }
 
@@ -340,6 +340,7 @@ public class MedicalHistoryController {
         MedicalCondition updated = new MedicalCondition(editingCondition.getMedicalConditionID(),
                 name.trim(), date, Severity.valueOf(severityText.toUpperCase()), notes);
 
+        // tries to update medical condition values stored in SQL
         if (conditionDAO.update(updated)) {
             stopEditingCondition();
             loadAll();
@@ -349,7 +350,7 @@ public class MedicalHistoryController {
         }
     }
 
-    // Leaves edit mode: clears the input fields and changes the button back to Add
+    // Leaves edit mode by clearing the input fields and changes the button back to Add
     private void stopEditingCondition() {
         editingCondition = null;
         view.getConditionNameField().clear();
@@ -380,6 +381,7 @@ public class MedicalHistoryController {
         Medication updated = new Medication(editingMedication.getMedicationID(), name.trim(),
                 dosage.trim(), frequency.trim(), startDate, notes);
 
+        // Tries to update the value stored in sql
         if (medicationDAO.update(updated)) {
             stopEditingMedication();
             loadAll();
@@ -389,7 +391,7 @@ public class MedicalHistoryController {
         }
     }
 
-    // Leaves edit mode: clears the input fields and changes the button back to Add
+    // Leaves edit mode by clearing the input fields and changes the button back to Add
     private void stopEditingMedication() {
         editingMedication = null;
         view.getMedicationNameField().clear();
@@ -414,13 +416,14 @@ public class MedicalHistoryController {
         view.getAddSurgeryBtn().setText("Save Changes");
     }
 
-    // Saves the edited surgery in MySQL. The PatientPastSurgery class checks every value.
+    // Saves the edited surgery in MySQL
     private void updateSurgery(String procedure, LocalDate date, String hospital, String notes)
             throws SQLException {
         // Builds the changed surgery with the same ID so the database updates the right row
         PatientPastSurgery updated = new PatientPastSurgery(editingSurgery.getSurgeryID(),
                 procedure.trim(), date, hospital.trim(), notes);
 
+        // Try to update the value stored in SQL
         if (surgeryDAO.update(updated)) {
             stopEditingSurgery();
             loadAll();
@@ -430,7 +433,7 @@ public class MedicalHistoryController {
         }
     }
 
-    // Leaves edit mode: clears the input fields and changes the button back to Add
+    // Leaves edit mode by clearing the input fields and changes the button back to Add
     private void stopEditingSurgery() {
         editingSurgery = null;
         view.getProcedureNameField().clear();
