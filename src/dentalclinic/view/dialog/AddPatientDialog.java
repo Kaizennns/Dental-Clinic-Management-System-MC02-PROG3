@@ -1,6 +1,7 @@
-
 package dentalclinic.view.dialog;
 
+import dentalclinic.model.actors.Patient;
+import dentalclinic.model.history.MedicalHistory;
 import dentalclinic.view.UiStyle;
 import javafx.geometry.Insets;
 import javafx.geometry.Pos;
@@ -56,6 +57,70 @@ public class AddPatientDialog extends Dialog<ButtonType> {
         getDialogPane().getButtonTypes().addAll(ButtonType.CANCEL, registerBtnType);
 
         buildForm(); // Creates and arranges the input fields inside the dialog
+    }
+
+    // Overloaded constructor for editing an existing Patient
+    public AddPatientDialog(Patient patient) {
+        setTitle("Edit Patient"); // Sets the title displayed on the dialog window
+        setHeaderText("Update Patient Information & Medical History"); // Sets the heading displayed inside the dialog
+
+        // Creates a custom Save Changes button with an OK_DONE button role
+        // The controller still identifies it using getRegisterBtnType()
+        registerBtnType = new ButtonType("Save Changes", ButtonBar.ButtonData.OK_DONE);
+
+        // Adds the Cancel and Save Changes buttons to the dialog
+        getDialogPane().getButtonTypes().addAll(ButtonType.CANCEL, registerBtnType);
+
+        buildForm(); // Creates and arranges the input fields inside the dialog
+
+        populateFields(patient); // Fills the input fields with the existing patient information
+    }
+
+    // Populates the input fields with the information of an existing Patient
+    private void populateFields(Patient patient) {
+        // Stops the method if no Patient was provided
+        if (patient == null) {
+            return;
+        }
+
+        // Displays the patient's name
+        firstNameField.setText(patient.getFirstName());
+        middleNameField.setText(patient.getMiddleName());
+        lastNameField.setText(patient.getLastName());
+
+        // Displays the recorded sex, date of birth and blood type
+        // A missing sex or blood type stays empty so saving does not replace it with the default choice
+        sexBox.setValue(patient.getSex());
+        dateOfBirthPicker.setValue(patient.getDateOfBirth());
+        bloodTypeBox.setValue(patient.getBloodType().isEmpty() ? null : patient.getBloodType());
+
+        // Displays the contact information and occupation
+        contactNumberField.setText(patient.getContactNumber());
+        emailField.setText(patient.getEmail());
+        occupationField.setText(patient.getOccupation());
+
+        // Displays the address, the province and ZIP code are shown together in one field
+        streetAddressField.setText(patient.getAddress());
+        cityField.setText(patient.getCity());
+        provinceZipField.setText((patient.getProvince() + " " + patient.getZipCode()).trim());
+
+        // Displays the emergency contact (the guardian name is not saved for a patient, so it stays empty)
+        emergencyContactField.setText(patient.getEmergencyContactName());
+        emergencyPhoneField.setText(patient.getEmergencyContactNumber());
+
+        // Displays the patient's medical history
+        MedicalHistory history = patient.getMedicalHistory();
+
+        isPregnantCheck.setSelected(history.getIsPregnant());
+        isTakingBirthControlCheck.setSelected(history.getIsTakingBirthControl());
+        isNursingCheck.setSelected(history.getIsNursing());
+
+        // The database only keeps Yes or No for smoking and alcohol use,
+        // so a patient who smokes or drinks is shown with the first matching choice
+        smokingStatusBox.setValue(history.getSmokingStatus() ? "Regular Smoker" : "Never Smoker");
+        alcoholUseBox.setValue(history.getAlcoholUse() ? "Occasional / Social" : "None");
+
+        familyHistoryNotesField.setText(history.getFamilyMedicalHistory());
     }
 
     // Creates and arranges the input fields used for registering a new Patient

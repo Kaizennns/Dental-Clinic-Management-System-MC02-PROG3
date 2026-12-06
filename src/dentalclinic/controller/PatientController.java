@@ -2,6 +2,7 @@ package dentalclinic.controller;
 
 import dentalclinic.database.PatientDAO;
 import dentalclinic.model.actors.Patient;
+import dentalclinic.model.history.MedicalHistory;
 import dentalclinic.repository.ClinicRepository;
 import dentalclinic.view.PatientsView;
 import dentalclinic.view.dialog.AddPatientDialog;
@@ -33,6 +34,9 @@ public class PatientController {
 
         // Handles patient deletion requests from the table.
         view.setOnDeleteAction(patientName -> handleDeletePatient(patientName));
+
+        // Handles patient edit requests from the table.
+        view.setOnEditAction(patientName -> handleEditPatient(patientName));
 
         // Handles requests to view a patient's clinical profile.
         view.setOnClinicalProfileAction(patientName -> handleClinicalProfile(patientName));
@@ -171,6 +175,153 @@ public class PatientController {
         });
     }
 
+
+    // Opens the Edit Patient dialog for the selected row and saves the changes to MySQL and the repository.
+    private void handleEditPatient(String patientName) {
+        Patient selected = findPatientByName(patientName);
+
+        if (selected == null) {
+            showError("The selected patient could not be found.");
+            return;
+        }
+
+        // The dialog starts with the patient's current information
+        AddPatientDialog dialog = new AddPatientDialog(selected);
+
+        dialog.showAndWait().ifPresent(response -> {
+            if (response != dialog.getRegisterBtnType()) {
+                return;
+            }
+
+            // Convert selections into boolean values (same as when registering a patient)
+            String smokingStatus = dialog.getSmokingStatusBox().getValue();
+            String alcoholUse = dialog.getAlcoholUseBox().getValue();
+
+            boolean isSmoking =
+                    smokingStatus != null && !smokingStatus.equals("Never Smoker");
+
+            boolean isDrinkingAlcohol =
+                    alcoholUse != null && !alcoholUse.equals("None");
+
+            // Separate province and ZIP code
+            String[] provinceAndZip = splitProvinceAndZip(dialog.getProvinceZipField().getText());
+
+            MedicalHistory history = selected.getMedicalHistory();
+
+            try {
+                // Build the changed patient first. The Patient class checks every value
+                // The ID, medical history ID, additional notes and discount rate stay the same
+                Patient updated = new Patient(
+                        selected.getPersonID(),
+                        dialog.getFirstNameField().getText(),
+                        dialog.getMiddleNameField().getText(),
+                        dialog.getLastNameField().getText(),
+                        dialog.getContactNumberField().getText(),
+                        dialog.getEmailField().getText(),
+                        dialog.getDateOfBirthPicker().getValue(),
+                        dialog.getSexBox().getValue(),
+                        dialog.getStreetAddressField().getText(),
+                        dialog.getCityField().getText(),
+                        provinceAndZip[0],
+                        provinceAndZip[1],
+                        dialog.getOccupationField().getText(),
+                        dialog.getBloodTypeBox().getValue(),
+                        dialog.getEmergencyContactField().getText(),
+                        dialog.getEmergencyPhoneField().getText(),
+                        history.getMedicalHistoryID(),
+                        dialog.getFamilyHistoryNotesField().getText(),
+                        isSmoking,
+                        isDrinkingAlcohol,
+                        dialog.getIsPregnantCheck().isSelected(),
+                        dialog.getIsNursingCheck().isSelected(),
+                        dialog.getIsTakingBirthControlCheck().isSelected(),
+                        history.getAdditionalNotes(),
+                        selected.getDiscountRate()
+                );
+
+                // Updates the patient and the medical history in MySQL
+                if (patientDAO.update(updated)) {
+
+                    // Saved in MySQL, so change the patient in the repository too
+                    // The same object is kept because appointments, records and invoices point to it
+                    selected.setFirstName(updated.getFirstName());
+                    selected.setMiddleName(updated.getMiddleName());
+                    selected.setLastName(updated.getLastName());
+                    selected.setContactNumber(updated.getContactNumber());
+                    selected.setEmail(updated.getEmail());
+                    selected.setDateOfBirth(updated.getDateOfBirth());
+                    selected.setSex(updated.getSex());
+                    selected.setAddress(updated.getAddress());
+                    selected.setCity(updated.getCity());
+                    selected.setProvince(updated.getProvince());
+                    selected.setZipCode(updated.getZipCode());
+                    selected.setOccupation(updated.getOccupation());
+                    selected.setBloodType(updated.getBloodType());
+                    selected.setEmergencyContactName(updated.getEmergencyContactName());
+                    selected.setEmergencyContactNumber(updated.getEmergencyContactNumber());
+
+                    history.setFamilyMedicalHistory(updated.getMedicalHistory().getFamilyMedicalHistory());
+                    history.setSmokingStatus(isSmoking);
+                    history.setAlcoholUse(isDrinkingAlcohol);
+                    history.setPregnant(updated.getMedicalHistory().getIsPregnant());
+                    history.setNursing(updated.getMedicalHistory().getIsNursing());
+                    history.setTakingBirthControl(updated.getMedicalHistory().getIsTakingBirthControl());
+
+                    // Redraws the patients table and tells the other screens to refresh their patient names
+                    showPatients();
+                    repository.notifyDataChanged();
+
+                    Alert alert = new Alert(Alert.AlertType.INFORMATION);
+                    alert.setTitle("Update Successful");
+                    alert.setHeaderText("Patient Updated");
+                    alert.setContentText(
+                            selected.getFullName() + " has been updated successfully."
+                    );
+                    alert.showAndWait();
+
+                } else {
+                    showError("The patient could not be updated.");
+                }
+
+            } catch (SQLException e) {
+                e.printStackTrace();
+                showError("Unable to update the patient in the database.");
+
+            } catch (IllegalArgumentException e) {
+                new Alert(Alert.AlertType.WARNING, e.getMessage()).showAndWait();
+            }
+        });
+    }
+
+    // Finds the patient whose full name matches the name of the selected table row
+    private Patient findPatientByName(String patientName) {
+        for (Patient patient : repository.getPatients()) {
+            if (patient.getFullName().equals(patientName)) {
+                return patient;
+            }
+        }
+        return null;
+    }
+
+    // Splits the text of the Province / Zip field into the province and the ZIP code
+    // Index 0 of the returned array is the province and index 1 is the ZIP code (empty if there is none)
+    private String[] splitProvinceAndZip(String provinceZipText) {
+        String provinceZip = (provinceZipText == null) ? "" : provinceZipText.trim();
+        String province = provinceZip;
+        String zipCode = "";
+
+        String[] parts = provinceZip.split("\\s+");
+
+        // The ZIP code is the last piece of the text if it is made of four digits
+        if (parts.length > 1 && parts[parts.length - 1].matches("\\d{4}")) {
+            zipCode = parts[parts.length - 1];
+            province = provinceZip.substring(
+                    0, provinceZip.lastIndexOf(zipCode)
+            ).trim();
+        }
+
+        return new String[]{province, zipCode};
+    }
 
     // Deletes a patient from MySQL and from the repository.
     // A patient that still has appointments, dental records or invoices cannot be deleted.
