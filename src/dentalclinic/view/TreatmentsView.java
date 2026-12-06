@@ -49,7 +49,7 @@ public class TreatmentsView {
         HBox.setHgrow(searchField, Priority.ALWAYS);
 
         statusFilter = UiStyle.filterBox("All statuses",
-                "Planned", "Scheduled", "In Progress", "Completed", "Cancelled");
+                "Planned", "Completed", "Cancelled");
 
         searchRow.getChildren().addAll(searchField, statusFilter);
 

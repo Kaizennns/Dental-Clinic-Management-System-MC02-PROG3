@@ -141,7 +141,7 @@ public class AddTreatmentDialog extends Dialog<ButtonType> {
         treatmentStatusBox = new ComboBox<>();
 
         // Adds the available treatment statuses to the ComboBox
-        treatmentStatusBox.getItems().addAll("Planned", "Scheduled", "In Progress", "Completed", "Cancelled");
+        treatmentStatusBox.getItems().addAll("Planned", "Completed", "Cancelled");
 
         treatmentStatusBox.setValue("Planned");
         treatmentStatusBox.setMaxWidth(Double.MAX_VALUE);
