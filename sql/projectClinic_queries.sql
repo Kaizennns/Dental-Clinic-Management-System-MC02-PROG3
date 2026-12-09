@@ -1,8 +1,3 @@
--- Dental Clinic Management System (MC02 PROG3)
--- All SQL queries used by the Java DAO classes (83 statements, collected from src/dentalclinic/database/)
--- '?' marks a PreparedStatement parameter bound in Java.
--- Table definitions are in sql/schema.sql and are not repeated here.
-
 -- ==========================================================================
 -- AllergyDAO
 -- ==========================================================================
