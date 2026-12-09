@@ -65,7 +65,10 @@ public class PaymentDAO {
 
     // Total of all COMPLETED payments for one invoice
     public double getTotalPaidForInvoice(int invoiceID) throws SQLException {
-        String sql = "SELECT COALESCE(SUM(amount), 0) FROM payment " +
+        String sql = "SELECT CASE " +
+                "WHEN SUM(amount) IS NULL THEN 0 " +
+                "ELSE SUM(amount) " +
+                "END AS total_paid FROM payment " +
                 "WHERE invoiceID = ? AND paymentStatus = 'COMPLETED';";
 
         try (Connection connection = DatabaseConnection.getConnection();
@@ -92,7 +95,10 @@ public class PaymentDAO {
         Invoice invoice = payment.getInvoice();
 
         String lockSql = "SELECT totalAmount, invoiceStatus FROM invoice WHERE invoiceID = ? FOR UPDATE;";
-        String paidSql = "SELECT COALESCE(SUM(amount), 0) FROM payment " +
+        String paidSql = "SELECT CASE " +
+                "WHEN SUM(amount) IS NULL THEN 0 " +
+                "ELSE SUM(amount) " +
+                "END AS total_paid FROM payment " +
                 "WHERE invoiceID = ? AND paymentStatus = 'COMPLETED';";
         String insertSql = "INSERT INTO payment (" +
                 "invoiceID, paymentDate, amount, paymentMethod, paymentStatus, referenceNumber" +
