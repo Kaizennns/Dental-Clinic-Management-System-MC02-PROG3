@@ -50,7 +50,7 @@ public class ReportDAO {
                 "       SUM(i.totalAmount) AS revenue_billed " +
                 "FROM dentist d " +
                 "LEFT JOIN dentalrecord r ON r.dentistID = d.dentistID " +
-                "LEFT JOIN invoice i ON i.recordID = r.recordID AND i.invoiceStatus <> 'CANCELLED' " +
+                "LEFT JOIN invoice i ON i.recordID = r.recordID AND i.invoiceStatus != 'CANCELLED' " +
                 "GROUP BY d.dentistID, d.first_name, d.last_name, d.specialization " +
                 "ORDER BY revenue_billed DESC, d.last_name;";
 
