@@ -134,7 +134,7 @@ CREATE TABLE treatment (
                            withBase              BOOLEAN,                  -- Filling
                            cleaningType          VARCHAR(30),              -- Cleaning
                            hasNicotineStains     BOOLEAN,                  -- Cleaning
-                           extractionCategory    VARCHAR(30),              -- Extraction
+                           extractionCategory    VARCHAR(40),              -- Extraction
                            extraAnesthesiaCount  INT,                      -- Extraction
                            requiresSuturing      BOOLEAN,                  -- Extraction
 
