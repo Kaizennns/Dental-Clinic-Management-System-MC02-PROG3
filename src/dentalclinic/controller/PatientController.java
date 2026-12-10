@@ -385,6 +385,20 @@ public class PatientController {
                         patient.getFullName()
                 );
 
+                MedicalHistory history = patient.getMedicalHistory();
+
+                dialog.getHistorySummaryLabel().setText(
+                        "Blood Type: " + (patient.getBloodType().isEmpty() ? "—" : patient.getBloodType())
+                                + " | Smoking: " + (history.getSmokingStatus() ? "Yes" : "No")
+                                + " | Alcohol: " + (history.getAlcoholUse() ? "Yes" : "No")
+                                + "\nPregnant: " + (history.getIsPregnant() ? "Yes" : "No")
+                                + " | Nursing: " + (history.getIsNursing() ? "Yes" : "No")
+                                + " | Birth Control: " + (history.getIsTakingBirthControl() ? "Yes" : "No")
+                                + "\nFamily History: " + history.getFamilyMedicalHistory()
+                                + "\nAdditional Notes: " + history.getAdditionalNotes()
+                );
+                dialog.getHistorySummaryLabel().setWrapText(true);
+
                 MedicalHistoryController controller = new MedicalHistoryController(dialog, patient);
 
                 dialog.showAndWait();
