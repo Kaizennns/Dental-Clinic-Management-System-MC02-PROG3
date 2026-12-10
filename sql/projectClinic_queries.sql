@@ -427,7 +427,7 @@ FROM dentist d
                    ON r.dentistID = d.dentistID
          LEFT JOIN invoice i
                    ON i.recordID = r.recordID
-                       AND i.invoiceStatus <> 'CANCELLED'
+                       AND i.invoiceStatus != 'CANCELLED'
 GROUP BY d.dentistID, d.first_name, d.last_name, d.specialization
 ORDER BY revenue_billed DESC, d.last_name;
 
