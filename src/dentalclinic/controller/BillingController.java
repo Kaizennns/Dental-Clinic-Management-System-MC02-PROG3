@@ -281,8 +281,6 @@ public class BillingController {
                     paymentStatus = PaymentStatus.COMPLETED;
                 } else if (status.equals("Pending")) {
                     paymentStatus = PaymentStatus.PENDING;
-                } else if (status.equals("Refunded")) {
-                    paymentStatus = PaymentStatus.REFUNDED;
                 } else {
                     showAlert(Alert.AlertType.ERROR, "That payment status is not supported.");
                     return;

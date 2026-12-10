@@ -869,7 +869,7 @@ INSERT INTO invoice (invoiceID, patientID, recordID, invoiceDate, subtotal, disc
   (27, 11, 28, '2026-11-30', 1700.00, 0.00, 0.00, 1700.00, 'PARTIALLY_PAID', '2026-12-30'),
   (28, 4, 29, '2026-12-02', 800.00, 0.00, 0.00, 800.00, 'PAID', '2026-12-16');
 
--- Payments (COMPLETED counts toward reports; PENDING and REFUNDED are present to prove they are excluded)
+-- Payments (COMPLETED counts toward reports; PENDING is present to prove they are excluded)
 INSERT INTO payment (paymentID, invoiceID, paymentDate, amount, paymentMethod, paymentStatus, referenceNumber) VALUES
   (1, 1, '2026-06-05', 800.00, 'Cash', 'COMPLETED', NULL),
   (2, 2, '2026-06-09', 1000.00, 'GCash', 'COMPLETED', 'GCASH-8839237'),
@@ -894,7 +894,6 @@ INSERT INTO payment (paymentID, invoiceID, paymentDate, amount, paymentMethod, p
   (21, 17, '2026-09-30', 800.00, 'Bank Transfer', 'PENDING', 'BT-70010111'),
   (22, 18, '2026-10-06', 700.00, 'GCash', 'COMPLETED', 'GCASH-8839348'),
   (23, 19, '2026-10-13', 3200.00, 'Credit / Debit Card', 'COMPLETED', 'CARD-440311'),
-  (24, 21, '2026-10-27', 1350.00, 'Cash', 'REFUNDED', NULL),
   (25, 22, '2026-11-04', 800.00, 'GCash', 'COMPLETED', 'GCASH-8839385'),
   (26, 24, '2026-11-13', 800.00, 'Maya', 'COMPLETED', 'MAYA-5521148'),
   (27, 25, '2026-11-19', 400.00, 'Cash', 'COMPLETED', NULL),

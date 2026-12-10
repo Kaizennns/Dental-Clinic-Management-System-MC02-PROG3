@@ -118,9 +118,6 @@ public class Invoice extends Transaction implements Discountable, Billable {
         if (paymentStatus == null) {
             throw new IllegalArgumentException("Payment status is required.");
         }
-        if (paymentStatus == PaymentStatus.REFUNDED) {
-            return;
-        }
         if (invoiceStatus == InvoiceStatus.CANCELLED) {
             throw new IllegalArgumentException("This invoice is cancelled, so it cannot accept payments.");
         }
