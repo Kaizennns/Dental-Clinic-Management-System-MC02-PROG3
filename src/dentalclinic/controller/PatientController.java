@@ -399,6 +399,8 @@ public class PatientController {
                 );
                 dialog.getHistorySummaryLabel().setWrapText(true);
 
+                dialog.getHistorySummaryLabel().setMinHeight(javafx.scene.layout.Region.USE_PREF_SIZE);
+
                 MedicalHistoryController controller = new MedicalHistoryController(dialog, patient);
 
                 dialog.showAndWait();
