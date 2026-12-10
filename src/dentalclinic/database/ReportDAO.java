@@ -17,7 +17,7 @@ public class ReportDAO {
                 "       AVG(amount) AS average_payment, " +
                 "       MAX(amount) AS largest_payment " +
                 "FROM payment " +
-                "WHERE paymentStatus = 'COMPLETED' " +   // pending and refunded payments are not income
+                "WHERE paymentStatus = 'COMPLETED' " +   // pending payments are not included
                 "GROUP BY YEAR(paymentDate), MONTH(paymentDate) " +
                 "ORDER BY pay_year, pay_month;";
 
