@@ -95,15 +95,15 @@ public class PaymentDAO {
         Invoice invoice = payment.getInvoice();
 
         String lockSql = "SELECT totalAmount, invoiceStatus FROM invoice WHERE invoiceID = ? FOR UPDATE;";
-        String paidSql = "SELECT CASE " +
+        String getTotalPaid = "SELECT CASE " +
                 "WHEN SUM(amount) IS NULL THEN 0 " +
                 "ELSE SUM(amount) " +
                 "END AS total_paid FROM payment " +
                 "WHERE invoiceID = ? AND paymentStatus = 'COMPLETED';";
-        String insertSql = "INSERT INTO payment (" +
+        String insertPayment = "INSERT INTO payment (" +
                 "invoiceID, paymentDate, amount, paymentMethod, paymentStatus, referenceNumber" +
                 ") VALUES (?, ?, ?, ?, ?, ?);";
-        String statusSql = "UPDATE invoice SET invoiceStatus = ? WHERE invoiceID = ?;";
+        String updateInvoiceStatus = "UPDATE invoice SET invoiceStatus = ? WHERE invoiceID = ?;";
 
         try (Connection connection = DatabaseConnection.getConnection()) {
             connection.setAutoCommit(false);   // start the transaction
@@ -127,7 +127,7 @@ public class PaymentDAO {
                     throw new IllegalArgumentException("Cannot record a payment for a cancelled invoice.");
                 }
 
-                try (PreparedStatement psmt = connection.prepareStatement(paidSql)) {
+                try (PreparedStatement psmt = connection.prepareStatement(getTotalPaid)) {
                     psmt.setInt(1, invoice.getTransactionID());
                     // Runs the SELECT and goes through the rows it gives back
                     try (ResultSet resultSet = psmt.executeQuery()) {
@@ -146,7 +146,7 @@ public class PaymentDAO {
 
                 int generatedID = -1;
                 // RETURN_GENERATED_KEYS lets us read the new ID that MySQL creates because of AUTO_INCREMENT
-                try (PreparedStatement psmt = connection.prepareStatement(insertSql, Statement.RETURN_GENERATED_KEYS)) {
+                try (PreparedStatement psmt = connection.prepareStatement(insertPayment, Statement.RETURN_GENERATED_KEYS)) {
                     psmt.setInt(1, invoice.getTransactionID());
                     LocalDate payDate = (payment.getTransactionDate() != null) ? payment.getTransactionDate() : LocalDate.now();
                     psmt.setDate(2, java.sql.Date.valueOf(payDate));
@@ -169,7 +169,7 @@ public class PaymentDAO {
                     double newTotalPaid = alreadyPaid + payment.getAmount();
                     newStatus = (newTotalPaid >= total - 0.005) ? InvoiceStatus.PAID : InvoiceStatus.PARTIALLY_PAID;
 
-                    try (PreparedStatement psmt = connection.prepareStatement(statusSql)) {
+                    try (PreparedStatement psmt = connection.prepareStatement(updateInvoiceStatus)) {
                         psmt.setString(1, newStatus.name());
                         psmt.setInt(2, invoice.getTransactionID());
                         psmt.executeUpdate();
