@@ -44,7 +44,7 @@ public class ReportController {
     }
 
     // Formats a number text as pesos, e.g. "1500.0" becomes "₱1,500.00"
-    private String money(String amount) {
+    private String convertAndFormatAmount(String amount) {
         return "₱" + String.format("%,.2f", Double.parseDouble(amount));
     }
 
@@ -93,15 +93,15 @@ public class ReportController {
 
             rows.add(month
                     + " | " + r[2]
-                    + " | " + money(r[3])
-                    + " | " + money(r[4])
-                    + " | " + money(r[5]));
+                    + " | " + convertAndFormatAmount(r[3])
+                    + " | " + convertAndFormatAmount(r[4])
+                    + " | " + convertAndFormatAmount(r[5]));
 
             grandTotal += Double.parseDouble(r[3]);
         }
 
         view.getReportTable().getItems().setAll(rows);
-        view.getSummaryLabel().setText("Total collected: " + money(String.valueOf(grandTotal)));
+        view.getSummaryLabel().setText("Total collected: " + convertAndFormatAmount(String.valueOf(grandTotal)));
     }
 
     // REPORT 2: shows every dentist, from the highest billed revenue to the lowest
@@ -120,14 +120,14 @@ public class ReportController {
                     + " | " + UiStyle.dentistName(r[0], r[1])
                     + " | " + show(r[2])
                     + " | " + r[3]
-                    + " | " + money(r[4]));
+                    + " | " + convertAndFormatAmount(r[4]));
 
             grandTotal += Double.parseDouble(r[4]);
             rank++;
         }
 
         view.getReportTable().getItems().setAll(rows);
-        view.getSummaryLabel().setText("Total billed: " + money(String.valueOf(grandTotal)));
+        view.getSummaryLabel().setText("Total billed: " + convertAndFormatAmount(String.valueOf(grandTotal)));
     }
 
     // REPORT 3: shows the unpaid invoices that are already past their due date
@@ -151,15 +151,15 @@ public class ReportController {
                     + " | " + UiStyle.personName(r[1], r[2])
                     + " | " + r[3]
                     + " | " + r[4]
-                    + " | " + money(r[5])
-                    + " | " + money(r[6])
-                    + " | " + money(r[7]));
+                    + " | " + convertAndFormatAmount(r[5])
+                    + " | " + convertAndFormatAmount(r[6])
+                    + " | " + convertAndFormatAmount(r[7]));
 
             totalBalance += Double.parseDouble(r[7]);
         }
 
         view.getReportTable().getItems().setAll(rows);
         view.getSummaryLabel().setText(rows.size() + " overdue invoice(s). Total balance owed: "
-                + money(String.valueOf(totalBalance)));
+                + convertAndFormatAmount(String.valueOf(totalBalance)));
     }
 }
