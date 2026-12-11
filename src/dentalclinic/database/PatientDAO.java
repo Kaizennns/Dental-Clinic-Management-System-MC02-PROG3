@@ -115,8 +115,6 @@ public class PatientDAO {
         return patients;
     }
 
-    // Prefer insertWithHistory(): calling insert() and insertMedicalHistory() separately is not atomic.
-    @Deprecated
     public int insert(Patient patient) throws SQLException {
 
         Connection connection = null;
