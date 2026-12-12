@@ -1,4 +1,12 @@
 -- ==========================================================================
+-- NOTE: Soft delete (archive)
+-- Records are never removed from MySQL. The delete() methods of the DAOs run
+-- UPDATE ... SET isArchived = TRUE, and every list query only loads rows
+-- WHERE isArchived = FALSE. Only dentist and clinicstaff are really deleted.
+-- The tooth table is not archived (no screen deletes a tooth).
+-- ==========================================================================
+
+-- ==========================================================================
 -- AllergyDAO
 -- ==========================================================================
 
@@ -10,6 +18,7 @@ VALUES (?, ?, ?, ?, ?);
 SELECT *
 FROM allergy
 WHERE medicalHistoryID = ?
+  AND isArchived = FALSE
 ORDER BY allergen;
 
 -- [3] update()  — AllergyDAO.java
@@ -18,8 +27,9 @@ SET allergen = ?, severity = ?, reaction = ?, notes = ?
 WHERE allergyID = ?;
 
 -- [4] delete()  — AllergyDAO.java
-DELETE
-FROM allergy
+-- Soft delete: the row is only hidden (isArchived = TRUE), it stays in MySQL
+UPDATE allergy
+SET isArchived = TRUE
 WHERE allergyID = ?;
 
 
@@ -30,7 +40,8 @@ WHERE allergyID = ?;
 -- [5] getAllAppointments()  — AppointmentDAO.java
 SELECT appointmentID, patientID, dentistID, staffID, appointmentDate, startTime, endTime,
        reasonForVisit, notes, appointmentStatus
-FROM appointment;
+FROM appointment
+WHERE isArchived = FALSE;
 
 -- [6] insert()  — AppointmentDAO.java
 INSERT INTO appointment (patientID, dentistID, staffID, appointmentDate, startTime, endTime,
@@ -38,8 +49,9 @@ INSERT INTO appointment (patientID, dentistID, staffID, appointmentDate, startTi
 VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?);
 
 -- [7] delete()  — AppointmentDAO.java
-DELETE
-FROM appointment
+-- Soft delete: the row is only hidden (isArchived = TRUE), it stays in MySQL
+UPDATE appointment
+SET isArchived = TRUE
 WHERE appointmentID = ?;
 
 -- [8] reschedule()  — AppointmentDAO.java
@@ -93,6 +105,7 @@ VALUES (?, ?, ?, ?, ?, ?);
 SELECT *
 FROM dentaldiagnosis
 WHERE recordID = ?
+  AND isArchived = FALSE
 ORDER BY diagnosisDate DESC;
 
 -- [16] update()  — DentalDiagnosisDAO.java
@@ -101,8 +114,9 @@ SET conditionName = ?, diagnosisDate = ?, severity = ?, diagnosisStatus = ?, dia
 WHERE diagnosisID = ?;
 
 -- [17] delete()  — DentalDiagnosisDAO.java
-DELETE
-FROM dentaldiagnosis
+-- Soft delete: the row is only hidden (isArchived = TRUE), it stays in MySQL
+UPDATE dentaldiagnosis
+SET isArchived = TRUE
 WHERE diagnosisID = ?;
 
 
@@ -127,6 +141,7 @@ FROM dentalrecord r
               ON r.patientID = p.patientID
          JOIN dentist d
               ON r.dentistID = d.dentistID
+WHERE r.isArchived = FALSE
 ORDER BY r.recordDate DESC, r.recordID DESC;
 
 -- [20] update()  — DentalRecordDAO.java
@@ -135,8 +150,9 @@ SET dentistID = ?, bloodPressure = ?, visitType = ?, clinicalNotes = ?
 WHERE recordID = ?;
 
 -- [21] delete()  — DentalRecordDAO.java
-DELETE
-FROM dentalrecord
+-- Soft delete: the row is only hidden (isArchived = TRUE), it stays in MySQL
+UPDATE dentalrecord
+SET isArchived = TRUE
 WHERE recordID = ?;
 
 
@@ -196,6 +212,7 @@ FROM invoice i
               ON i.recordID = r.recordID
          JOIN dentist d
               ON r.dentistID = d.dentistID
+WHERE i.isArchived = FALSE
 ORDER BY i.invoiceDate DESC, i.invoiceID DESC;
 
 -- [29] update()  — InvoiceDAO.java
@@ -205,8 +222,9 @@ SET invoiceDate = ?, subtotal = ?, discountPercentage = ?, discountAmount = ?, t
 WHERE invoiceID = ?;
 
 -- [30] delete()  — InvoiceDAO.java
-DELETE
-FROM invoice
+-- Soft delete: the row is only hidden (isArchived = TRUE), it stays in MySQL
+UPDATE invoice
+SET isArchived = TRUE
 WHERE invoiceID = ?;
 
 
@@ -222,6 +240,7 @@ VALUES (?, ?, ?, ?, ?);
 SELECT *
 FROM medicalcondition
 WHERE medicalHistoryID = ?
+  AND isArchived = FALSE
 ORDER BY conditionName;
 
 -- [33] update()  — MedicalConditionDAO.java
@@ -230,8 +249,9 @@ SET conditionName = ?, diagnosisDate = ?, severity = ?, notes = ?
 WHERE medicalConditionID = ?;
 
 -- [34] delete()  — MedicalConditionDAO.java
-DELETE
-FROM medicalcondition
+-- Soft delete: the row is only hidden (isArchived = TRUE), it stays in MySQL
+UPDATE medicalcondition
+SET isArchived = TRUE
 WHERE medicalConditionID = ?;
 
 
@@ -247,6 +267,7 @@ VALUES (?, ?, ?, ?, ?, ?);
 SELECT *
 FROM medication
 WHERE medicalHistoryID = ?
+  AND isArchived = FALSE
 ORDER BY startDate DESC;
 
 -- [37] update()  — MedicationDAO.java
@@ -255,8 +276,9 @@ SET medicationName = ?, dosage = ?, frequency = ?, startDate = ?, notes = ?
 WHERE medicationID = ?;
 
 -- [38] delete()  — MedicationDAO.java
-DELETE
-FROM medication
+-- Soft delete: the row is only hidden (isArchived = TRUE), it stays in MySQL
+UPDATE medication
+SET isArchived = TRUE
 WHERE medicationID = ?;
 
 
@@ -269,7 +291,8 @@ SELECT p.*, m.medicalHistoryID, m.familyMedicalHistory, m.isSmoking, m.isDrinkin
        m.isPregnant, m.isNursing, m.isTakingBirthControl, m.additionalNotes
 FROM patient p
          LEFT JOIN medicalhistory m
-                   ON p.patientID = m.patientID;
+                   ON p.patientID = m.patientID
+WHERE p.isArchived = FALSE;
 
 -- [40] insert()  — PatientDAO.java
 INSERT INTO patient (first_name, middle_name, last_name, sex, contact_number, email,
@@ -311,13 +334,14 @@ INSERT INTO tooth (patientID, toothNumber, toothType, toothCondition, notes)
 VALUES (?, ?, ?, ?, ?);
 
 -- [47] hasLinkedRecords()  — PatientDAO.java
-SELECT (SELECT COUNT(*) FROM appointment  WHERE patientID = ?)
-           + (SELECT COUNT(*) FROM dentalrecord WHERE patientID = ?)
-           + (SELECT COUNT(*) FROM invoice      WHERE patientID = ?) AS total;
+SELECT (SELECT COUNT(*) FROM appointment  WHERE patientID = ? AND isArchived = FALSE)
+           + (SELECT COUNT(*) FROM dentalrecord WHERE patientID = ? AND isArchived = FALSE)
+           + (SELECT COUNT(*) FROM invoice      WHERE patientID = ? AND isArchived = FALSE) AS total;
 
 -- [48] delete()  — PatientDAO.java
-DELETE
-FROM patient
+-- Soft delete: the row is only hidden (isArchived = TRUE), it stays in MySQL
+UPDATE patient
+SET isArchived = TRUE
 WHERE patientID = ?;
 
 
@@ -334,6 +358,7 @@ VALUES (?, ?, ?, ?, ?);
 SELECT *
 FROM patientpastsurgeries
 WHERE medicalHistoryID = ?
+  AND isArchived = FALSE
 ORDER BY surgeryDate DESC;
 
 -- [51] update()  — PatientPastSurgeryDAO.java
@@ -342,8 +367,9 @@ SET surgeryName = ?, surgeryDate = ?, hospitalName = ?, notes = ?
 WHERE patientPastSurgeryID = ?;
 
 -- [52] delete()  — PatientPastSurgeryDAO.java
-DELETE
-FROM patientpastsurgeries
+-- Soft delete: the row is only hidden (isArchived = TRUE), it stays in MySQL
+UPDATE patientpastsurgeries
+SET isArchived = TRUE
 WHERE patientPastSurgeryID = ?;
 
 
@@ -363,7 +389,8 @@ SELECT CASE
            END AS total_paid
 FROM payment
 WHERE invoiceID = ?
-  AND paymentStatus = 'COMPLETED';
+  AND paymentStatus = 'COMPLETED'
+  AND isArchived = FALSE;
 
 -- [55] recordPayment()  — PaymentDAO.java
 SELECT totalAmount, invoiceStatus
@@ -377,7 +404,8 @@ SELECT CASE
            END AS total_paid
 FROM payment
 WHERE invoiceID = ?
-  AND paymentStatus = 'COMPLETED';
+  AND paymentStatus = 'COMPLETED'
+  AND isArchived = FALSE;
 
 -- [57] recordPayment()  — PaymentDAO.java
 INSERT INTO payment (invoiceID, paymentDate, amount, paymentMethod, paymentStatus,
@@ -393,6 +421,7 @@ WHERE invoiceID = ?;
 SELECT *
 FROM payment
 WHERE invoiceID = ?
+  AND isArchived = FALSE
 ORDER BY paymentDate DESC, paymentID DESC;
 
 -- [60] update()  — PaymentDAO.java
@@ -401,8 +430,9 @@ SET paymentDate = ?, amount = ?, paymentMethod = ?, paymentStatus = ?, reference
 WHERE paymentID = ?;
 
 -- [61] delete()  — PaymentDAO.java
-DELETE
-FROM payment
+-- Soft delete: the row is only hidden (isArchived = TRUE), it stays in MySQL
+UPDATE payment
+SET isArchived = TRUE
 WHERE paymentID = ?;
 
 
@@ -416,6 +446,7 @@ SELECT YEAR(paymentDate) AS pay_year, MONTH(paymentDate) AS pay_month, COUNT(*) 
     MAX(amount) AS largest_payment
 FROM payment
 WHERE paymentStatus = 'COMPLETED'
+  AND isArchived = FALSE
 GROUP BY YEAR(paymentDate), MONTH(paymentDate)
 ORDER BY pay_year, pay_month;
 
@@ -425,9 +456,11 @@ SELECT d.first_name, d.last_name, d.specialization, COUNT(i.invoiceID) AS invoic
 FROM dentist d
          LEFT JOIN dentalrecord r
                    ON r.dentistID = d.dentistID
+                       AND r.isArchived = FALSE
          LEFT JOIN invoice i
                    ON i.recordID = r.recordID
                        AND i.invoiceStatus != 'CANCELLED'
+                       AND i.isArchived = FALSE
 GROUP BY d.dentistID, d.first_name, d.last_name, d.specialization
 ORDER BY revenue_billed DESC, d.last_name;
 
@@ -452,8 +485,10 @@ FROM invoice i
          LEFT JOIN payment pay
                    ON pay.invoiceID = i.invoiceID
                        AND pay.paymentStatus = 'COMPLETED'
+                       AND pay.isArchived = FALSE
 WHERE i.invoiceStatus IN ('UNPAID', 'PARTIALLY_PAID')
   AND i.dueDate < ?
+  AND i.isArchived = FALSE
 GROUP BY i.invoiceID, p.first_name, p.last_name, i.dueDate, i.totalAmount
 ORDER BY days_late DESC;
 
@@ -468,6 +503,7 @@ FROM diagnosis_affects_tooth dat
          JOIN dentaldiagnosis d
               ON d.diagnosisID = dat.diagnosisID
 WHERE dat.toothID = ?
+  AND d.isArchived = FALSE
 ORDER BY d.diagnosisDate DESC, d.diagnosisID DESC;
 
 -- [66] getTreatmentsForTooth()  — ToothChartDAO.java
@@ -476,6 +512,7 @@ FROM tooth_receives_treatment trt
          JOIN treatment t
               ON t.treatmentID = trt.treatmentID
 WHERE trt.toothID = ?
+  AND t.isArchived = FALSE
 ORDER BY t.treatmentDate DESC, t.treatmentID DESC;
 
 -- [67] logFinding()  — ToothChartDAO.java
@@ -562,6 +599,7 @@ VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?);
 SELECT *
 FROM treatment
 WHERE recordID = ?
+  AND isArchived = FALSE
 ORDER BY treatmentDate DESC;
 
 -- [81] update()  — TreatmentDAO.java
@@ -577,6 +615,7 @@ SET treatmentStatus = ?
 WHERE treatmentID = ?;
 
 -- [83] delete()  — TreatmentDAO.java
-DELETE
-FROM treatment
+-- Soft delete: the row is only hidden (isArchived = TRUE), it stays in MySQL
+UPDATE treatment
+SET isArchived = TRUE
 WHERE treatmentID = ?;
