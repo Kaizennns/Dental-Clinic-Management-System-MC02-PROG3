@@ -301,7 +301,7 @@ public class AppointmentController {
             // Refresh the table
             showAppointments();
 
-            new Alert(Alert.AlertType.INFORMATION, "Appointment deleted successfully!").showAndWait();
+            new Alert(Alert.AlertType.INFORMATION, "Appointment archived successfully!").showAndWait();
 
         } catch (SQLException e) {
             e.printStackTrace();

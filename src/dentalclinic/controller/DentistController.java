@@ -256,7 +256,7 @@ public class DentistController {
             if (dentistDAO.delete(dentist.getPersonID())) {
                 repository.removeDentist(dentist);
                 showDentists();
-                showAlert(Alert.AlertType.INFORMATION, "Dentist deleted successfully!");
+                showAlert(Alert.AlertType.INFORMATION, "Dentist archived successfully!");
             } else {
 
                 showAlert(Alert.AlertType.ERROR, "The dentist could not be deleted.");

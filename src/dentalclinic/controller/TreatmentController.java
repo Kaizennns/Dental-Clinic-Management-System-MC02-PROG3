@@ -503,7 +503,7 @@ public class TreatmentController {
             // The repository deletes it from MySQL, reads the treatments again and refreshes the table
             repository.deleteTreatment(treatmentID);
 
-            showAlert(Alert.AlertType.INFORMATION, "Treatment deleted successfully!");
+            showAlert(Alert.AlertType.INFORMATION, "Treatment archived successfully!");
 
         } catch (NumberFormatException e) {
             showAlert(Alert.AlertType.ERROR, "Invalid treatment ID.");

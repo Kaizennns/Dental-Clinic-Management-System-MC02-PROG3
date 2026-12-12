@@ -643,7 +643,7 @@ public class DentalRecordController {
             if (dentalRecordDAO.delete(recordID)) {
                 repository.removeDentalRecord(record);
                 showDentalRecords();
-                showAlert(Alert.AlertType.INFORMATION, "Dental record deleted successfully!");
+                showAlert(Alert.AlertType.INFORMATION, "Dental record archived successfully!");
             } else {
                 // If the database deletion was unsuccessful, show an alert warning
                 showAlert(Alert.AlertType.WARNING,

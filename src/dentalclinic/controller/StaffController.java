@@ -232,7 +232,7 @@ public class StaffController {
             if (staffDAO.delete(member.getPersonID())) {
                 repository.removeStaff(member);
                 showStaff();
-                showAlert(Alert.AlertType.INFORMATION, "Staff member deleted successfully!");
+                showAlert(Alert.AlertType.INFORMATION, "Staff member archived successfully!");
             } else {
                 showAlert(Alert.AlertType.ERROR, "The staff member could not be deleted.");
             }

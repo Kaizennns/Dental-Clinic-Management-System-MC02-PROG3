@@ -334,7 +334,7 @@ public class BillingController {
             // It then deletes the invoice from the database and memory and refreshes the tables
             repository.deleteInvoice(invoice);
 
-            showAlert(Alert.AlertType.INFORMATION, "Invoice deleted successfully!");
+            showAlert(Alert.AlertType.INFORMATION, "Invoice archived successfully!");
 
         } catch (NumberFormatException ex) {
             // If the invoice ID is not a valid number, show an alert error
@@ -374,7 +374,7 @@ public class BillingController {
             // The tables are then refreshed to display the updated information
             repository.deletePayment(payment);
 
-            showAlert(Alert.AlertType.INFORMATION, "Payment deleted successfully!");
+            showAlert(Alert.AlertType.INFORMATION, "Payment archived successfully!");
 
         } catch (NumberFormatException e) {
             // If the payment ID is not a valid number, show an alert error
