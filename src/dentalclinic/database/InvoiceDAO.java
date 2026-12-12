@@ -95,6 +95,7 @@ public class InvoiceDAO {
                 "JOIN patient p ON i.patientID = p.patientID " +
                 "JOIN dentalrecord r ON i.recordID = r.recordID " +
                 "JOIN dentist d ON r.dentistID = d.dentistID " +
+                "WHERE i.isArchived = FALSE " +
                 "ORDER BY i.invoiceDate DESC, i.invoiceID DESC;";
 
         try {
@@ -227,7 +228,7 @@ public class InvoiceDAO {
         PreparedStatement psmt = null;
 
         // The ? is filled in below with the ID of the row to remove
-        String query = "DELETE FROM invoice WHERE invoiceID = ?;";
+        String query = "UPDATE invoice SET isArchived = TRUE WHERE invoiceID = ?;";
 
         try {
             connection = DatabaseConnection.getConnection();

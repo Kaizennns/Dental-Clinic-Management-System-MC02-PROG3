@@ -205,7 +205,14 @@ public class MainView extends Application {
         return topBar;
     }
 
-    // Creates and styles a reusable delete button
+    // Creates and styles a reusable archive button (the row is hidden, not removed from MySQL)
+    public static Button createArchiveButton() {
+        Button btn = createDeleteButton();
+        btn.setText("Archive");
+        return btn;
+    }
+
+    // Creates and styles a reusable delete button (still used for dentists and clinic staff)
     public static Button createDeleteButton() {
         Button btn = new Button("Delete");
         btn.setFont(Font.font("Arial", FontWeight.BOLD, 11));

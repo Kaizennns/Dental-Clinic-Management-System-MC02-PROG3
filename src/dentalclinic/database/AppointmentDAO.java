@@ -26,7 +26,7 @@ public class AppointmentDAO {
         // Retrieves every column of the appointment table from the MySQL Database
         String query = "SELECT appointmentID, patientID, dentistID, staffID, " +
                 "appointmentDate, startTime, endTime, reasonForVisit, notes, appointmentStatus " +
-                "FROM appointment";
+                "FROM appointment WHERE isArchived = FALSE";
 
         try {
 
@@ -168,7 +168,7 @@ public class AppointmentDAO {
         Connection connection = null;
         PreparedStatement psmt = null;
 
-        String query = "DELETE FROM appointment WHERE appointmentID = ?";
+        String query = "UPDATE appointment SET isArchived = TRUE where appointmentID = ?;";
 
         try {
 

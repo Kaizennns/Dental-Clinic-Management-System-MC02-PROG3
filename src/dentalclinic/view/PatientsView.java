@@ -74,7 +74,7 @@ public class PatientsView {
             // Creates the reusable buttons for this table cell
             private final Button profileBtn = UiStyle.smallButton("Clinical Profile");
             private final Button editBtn = UiStyle.smallButton("Edit");
-            private final Button deleteBtn = MainView.createDeleteButton();
+            private final Button deleteBtn = MainView.createArchiveButton();
 
             // Puts the three buttons side by side
             private final HBox actionButtons = new HBox(6, profileBtn, editBtn, deleteBtn);

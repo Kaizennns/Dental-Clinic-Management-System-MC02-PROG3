@@ -82,7 +82,7 @@ public class MedicalConditionDAO {
         ArrayList<MedicalCondition> list = new ArrayList<>();
 
         // The SELECT query that retrieves the rows we need from the MySQL database
-        String query = "SELECT * FROM medicalcondition WHERE medicalHistoryID = ? ORDER BY conditionName;";
+        String query = "SELECT * FROM medicalcondition WHERE medicalHistoryID = ? AND isArchived = FALSE ORDER BY conditionName;";
 
         try {
             connection = DatabaseConnection.getConnection();
@@ -171,7 +171,7 @@ public class MedicalConditionDAO {
         PreparedStatement psmt = null;
 
         // The ? is filled in below with the ID of the row to remove
-        String query = "DELETE FROM medicalcondition WHERE medicalConditionID = ?;";
+        String query = "UPDATE medicalcondition SET isArchived = TRUE WHERE medicalConditionID = ?;";
 
         try {
             connection = DatabaseConnection.getConnection();

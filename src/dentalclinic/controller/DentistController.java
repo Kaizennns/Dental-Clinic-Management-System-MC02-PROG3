@@ -268,7 +268,8 @@ public class DentistController {
 
         } catch (SQLException e) {
             e.printStackTrace();
-            showAlert(Alert.AlertType.ERROR, "Unable to delete the dentist from the database.");
+            // Archived appointments and records are hidden but still in MySQL, so they can still block the delete
+            showAlert(Alert.AlertType.ERROR, "Unable to delete the dentist. Archived appointments or records may still use this dentist.");
 
         } catch (IllegalStateException e) {
             showAlert(Alert.AlertType.WARNING, e.getMessage());

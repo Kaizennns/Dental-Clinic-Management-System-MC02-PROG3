@@ -25,7 +25,8 @@ public class PatientDAO {
                 "m.isDrinkingAlcohol, m.isPregnant, m.isNursing, m.isTakingBirthControl, " +
                 "m.additionalNotes " +
                 "FROM patient p " +
-                "LEFT JOIN medicalhistory m ON p.patientID = m.patientID;";
+                "LEFT JOIN medicalhistory m ON p.patientID = m.patientID " +
+                "WHERE p.isArchived = FALSE;";
 
         try {
             connection = DatabaseConnection.getConnection();
@@ -347,9 +348,9 @@ public class PatientDAO {
     // instead of showing a raw foreign-key error.
     public boolean hasLinkedRecords(int patientID) throws SQLException {
         String sql = "SELECT " +
-                "(SELECT COUNT(*) FROM appointment  WHERE patientID = ?) + " +
-                "(SELECT COUNT(*) FROM dentalrecord WHERE patientID = ?) + " +
-                "(SELECT COUNT(*) FROM invoice      WHERE patientID = ?) AS total";
+                "(SELECT COUNT(*) FROM appointment  WHERE patientID = ? AND isArchived = FALSE) + " +
+                "(SELECT COUNT(*) FROM dentalrecord WHERE patientID = ? AND isArchived = FALSE) + " +
+                "(SELECT COUNT(*) FROM invoice      WHERE patientID = ? AND isArchived = FALSE) AS total";
 
         // try-with-resources closes the connection and statement for us, so no finally block is needed
         try (Connection connection = DatabaseConnection.getConnection();
@@ -399,7 +400,7 @@ public class PatientDAO {
         PreparedStatement psmt = null;
 
         // The ? is filled in below with the ID of the row to remove
-        String query = "DELETE FROM patient WHERE patientID = ?;";
+        String query = "UPDATE patient SET isArchived = TRUE WHERE patientID = ?;";
 
         try {
             connection = DatabaseConnection.getConnection();

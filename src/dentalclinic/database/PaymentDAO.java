@@ -69,7 +69,7 @@ public class PaymentDAO {
                 "WHEN SUM(amount) IS NULL THEN 0 " +
                 "ELSE SUM(amount) " +
                 "END AS total_paid FROM payment " +
-                "WHERE invoiceID = ? AND paymentStatus = 'COMPLETED';";
+                "WHERE invoiceID = ? AND paymentStatus = 'COMPLETED' AND isArchived = FALSE;";
 
         try (Connection connection = DatabaseConnection.getConnection();
              PreparedStatement psmt = connection.prepareStatement(sql)) {
@@ -99,7 +99,7 @@ public class PaymentDAO {
                 "WHEN SUM(amount) IS NULL THEN 0 " +
                 "ELSE SUM(amount) " +
                 "END AS total_paid FROM payment " +
-                "WHERE invoiceID = ? AND paymentStatus = 'COMPLETED';";
+                "WHERE invoiceID = ? AND paymentStatus = 'COMPLETED' AND isArchived = FALSE;";
         String insertPayment = "INSERT INTO payment (" +
                 "invoiceID, paymentDate, amount, paymentMethod, paymentStatus, referenceNumber" +
                 ") VALUES (?, ?, ?, ?, ?, ?);";
@@ -198,7 +198,7 @@ public class PaymentDAO {
         ArrayList<Payment> list = new ArrayList<>();
 
         // The SELECT query that retrieves the rows we need from the MySQL database
-        String query = "SELECT * FROM payment WHERE invoiceID = ? ORDER BY paymentDate DESC, paymentID DESC;";
+        String query = "SELECT * FROM payment WHERE invoiceID = ? AND isArchived = FALSE ORDER BY paymentDate DESC, paymentID DESC;";
 
         try {
             connection = DatabaseConnection.getConnection();
@@ -284,7 +284,7 @@ public class PaymentDAO {
         Connection connection = null;
         PreparedStatement psmt = null;
 
-        String query = "DELETE FROM payment WHERE paymentID = ?;";
+        String query = "UPDATE payment SET isArchived = TRUE WHERE paymentID = ?;";
 
         try {
             connection = DatabaseConnection.getConnection();

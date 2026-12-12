@@ -17,7 +17,7 @@ public class ReportDAO {
                 "       AVG(amount) AS average_payment, " +
                 "       MAX(amount) AS largest_payment " +
                 "FROM payment " +
-                "WHERE paymentStatus = 'COMPLETED' " +   // pending payments are not included
+                "WHERE paymentStatus = 'COMPLETED' AND isArchived = FALSE " +   // pending payments are not included
                 "GROUP BY YEAR(paymentDate), MONTH(paymentDate) " +
                 "ORDER BY pay_year, pay_month;";
 
@@ -49,8 +49,8 @@ public class ReportDAO {
                 "       COUNT(i.invoiceID) AS invoices_issued, " +
                 "       SUM(i.totalAmount) AS revenue_billed " +
                 "FROM dentist d " +
-                "LEFT JOIN dentalrecord r ON r.dentistID = d.dentistID " +
-                "LEFT JOIN invoice i ON i.recordID = r.recordID AND i.invoiceStatus != 'CANCELLED' " +
+                "LEFT JOIN dentalrecord r ON r.dentistID = d.dentistID AND r.isArchived = FALSE " +
+                "LEFT JOIN invoice i ON i.recordID = r.recordID AND i.invoiceStatus != 'CANCELLED' AND i.isArchived = FALSE " +
                 "GROUP BY d.dentistID, d.first_name, d.last_name, d.specialization " +
                 "ORDER BY revenue_billed DESC, d.last_name;";
 
@@ -82,36 +82,38 @@ public class ReportDAO {
         // The extra 0 row for each invoice makes unpaid invoices total 0 instead of NULL
         // Each ? is filled in below
         String query = "SELECT " +
-                        "    i.invoiceID, " +
-                        "    p.first_name, " +
-                        "    p.last_name, " +
-                        "    i.dueDate, " +
-                        "    DATEDIFF(?, i.dueDate) AS days_late, " +
-                        "    i.totalAmount, " +
-                        "    CASE " +
-                        "        WHEN SUM(pay.amount) IS NULL THEN 0 " +
-                        "        ELSE SUM(pay.amount) " +
-                        "    END AS total_paid, " +
-                        "    i.totalAmount - " +
-                        "    CASE " +
-                        "        WHEN SUM(pay.amount) IS NULL THEN 0 " +
-                        "        ELSE SUM(pay.amount) " +
-                        "    END AS balance " +
-                        "FROM invoice i " +
-                        "JOIN patient p " +
-                        "    ON p.patientID = i.patientID " +
-                        "LEFT JOIN payment pay " +
-                        "    ON pay.invoiceID = i.invoiceID " +
-                        "    AND pay.paymentStatus = 'COMPLETED' " +
-                        "WHERE i.invoiceStatus IN ('UNPAID', 'PARTIALLY_PAID') " +
-                        "    AND i.dueDate < ? " +
-                        "GROUP BY " +
-                        "    i.invoiceID, " +
-                        "    p.first_name, " +
-                        "    p.last_name, " +
-                        "    i.dueDate, " +
-                        "    i.totalAmount " +
-                        "ORDER BY days_late DESC;";
+                "    i.invoiceID, " +
+                "    p.first_name, " +
+                "    p.last_name, " +
+                "    i.dueDate, " +
+                "    DATEDIFF(?, i.dueDate) AS days_late, " +
+                "    i.totalAmount, " +
+                "    CASE " +
+                "        WHEN SUM(pay.amount) IS NULL THEN 0 " +
+                "        ELSE SUM(pay.amount) " +
+                "    END AS total_paid, " +
+                "    i.totalAmount - " +
+                "    CASE " +
+                "        WHEN SUM(pay.amount) IS NULL THEN 0 " +
+                "        ELSE SUM(pay.amount) " +
+                "    END AS balance " +
+                "FROM invoice i " +
+                "JOIN patient p " +
+                "    ON p.patientID = i.patientID " +
+                "LEFT JOIN payment pay " +
+                "    ON pay.invoiceID = i.invoiceID " +
+                "    AND pay.paymentStatus = 'COMPLETED' " +
+                "    AND pay.isArchived = FALSE " +
+                "WHERE i.invoiceStatus IN ('UNPAID', 'PARTIALLY_PAID') " +
+                "    AND i.dueDate < ? " +
+                "    AND i.isArchived = FALSE " +
+                "GROUP BY " +
+                "    i.invoiceID, " +
+                "    p.first_name, " +
+                "    p.last_name, " +
+                "    i.dueDate, " +
+                "    i.totalAmount " +
+                "ORDER BY days_late DESC;";
 
         try (Connection connection = DatabaseConnection.getConnection();
              PreparedStatement psmt = connection.prepareStatement(query)) {
