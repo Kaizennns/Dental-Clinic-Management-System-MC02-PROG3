@@ -18,7 +18,7 @@ public class ToothChartDAO {
                 + "d.diagnosisStatus, d.diagnosisNotes "
                 + "FROM diagnosis_affects_tooth dat "
                 + "JOIN dentaldiagnosis d ON d.diagnosisID = dat.diagnosisID "
-                + "WHERE dat.toothID = ? "
+                + "WHERE dat.toothID = ? AND d.isArchived = FALSE "
                 + "ORDER BY d.diagnosisDate DESC, d.diagnosisID DESC;";
 
         // Holds every row we load
@@ -56,7 +56,7 @@ public class ToothChartDAO {
                 + "t.treatmentDescription "
                 + "FROM tooth_receives_treatment trt "
                 + "JOIN treatment t ON t.treatmentID = trt.treatmentID "
-                + "WHERE trt.toothID = ? "
+                + "WHERE trt.toothID = ? AND t.isArchived = FALSE "
                 + "ORDER BY t.treatmentDate DESC, t.treatmentID DESC;";
 
         // Holds every row we load

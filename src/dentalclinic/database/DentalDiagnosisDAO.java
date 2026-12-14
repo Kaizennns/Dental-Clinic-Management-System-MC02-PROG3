@@ -73,7 +73,7 @@ public class DentalDiagnosisDAO {
         ArrayList<DentalDiagnosis> list = new ArrayList<>();
 
         // The SELECT query that retrieves the rows we need from the MySQL database
-        String query = "SELECT * FROM dentaldiagnosis WHERE recordID = ? ORDER BY diagnosisDate DESC;";
+        String query = "SELECT * FROM dentaldiagnosis WHERE recordID = ? AND isArchived = FALSE ORDER BY diagnosisDate DESC;";
 
         try {
             connection = DatabaseConnection.getConnection();
@@ -159,7 +159,7 @@ public class DentalDiagnosisDAO {
         PreparedStatement psmt = null;
 
         // The ? is filled in below with the ID of the row to remove
-        String query = "DELETE FROM dentaldiagnosis WHERE diagnosisID = ?;";
+        String query = "UPDATE dentaldiagnosis SET isArchived = TRUE WHERE diagnosisID = ?;";
 
         try {
             connection = DatabaseConnection.getConnection();

@@ -67,7 +67,7 @@ public class TreatmentsView {
         actionsCol.setMinWidth(130);
         actionsCol.setCellFactory(col -> new TableCell<>() {
             private final Button editBtn = UiStyle.smallButton("Edit");
-            private final Button deleteBtn = MainView.createDeleteButton();
+            private final Button deleteBtn = MainView.createArchiveButton();
 
             // Puts the two buttons side by side
             private final HBox actionButtons = new HBox(6, editBtn, deleteBtn);

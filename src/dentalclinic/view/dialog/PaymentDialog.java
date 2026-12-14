@@ -60,8 +60,8 @@ public class PaymentDialog extends Dialog<ButtonType> {
 
         // Provides the available payment statuses and sets Completed as the default
         paymentStatusBox = new ComboBox<>();
-        paymentStatusBox.getItems().addAll("Completed", "Pending", "Refunded");
-        paymentStatusBox.setValue("Completed");
+        paymentStatusBox.getItems().addAll("Completed", "Pending");
+        paymentStatusBox.setValue("Completed"); // default
         paymentStatusBox.setMaxWidth(Double.MAX_VALUE);
 
         // Adds each input control to the form with its corresponding label

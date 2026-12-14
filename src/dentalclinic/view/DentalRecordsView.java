@@ -21,7 +21,7 @@ public class DentalRecordsView {
     // Legend colors for the tooth chart
     public static final String COLOR_HIGH = "#D64545";
     public static final String COLOR_TREATED = "#E9A23B";
-        public static final String COLOR_HEALTHY = "#B9C9C6";
+    public static final String COLOR_HEALTHY = "#B9C9C6";
 
     // Index 0 is empty because Tooth Position starts at 1
     private static final String[] POSITION_NAMES = {
@@ -280,7 +280,7 @@ public class DentalRecordsView {
         actionsCol.setMinWidth(130);
         actionsCol.setCellFactory(col -> new TableCell<>() {
             private final Button editBtn = UiStyle.smallButton("Edit");
-            private final Button deleteBtn = MainView.createDeleteButton();
+            private final Button deleteBtn = MainView.createArchiveButton();
             private final HBox actionButtons = new HBox(6, editBtn, deleteBtn);
 
             {

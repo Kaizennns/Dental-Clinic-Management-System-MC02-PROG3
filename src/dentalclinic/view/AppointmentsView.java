@@ -86,7 +86,7 @@ public class AppointmentsView {
         actionsCol.setCellFactory(col -> new TableCell<>() {
             // Creates the reusable buttons for this table cell
             private final Button rescheduleBtn = UiStyle.smallButton("Reschedule");
-            private final Button deleteBtn = MainView.createDeleteButton();
+            private final Button deleteBtn = MainView.createArchiveButton();
 
             // Puts the two buttons side by side
             private final HBox actionButtons = new HBox(6, rescheduleBtn, deleteBtn);

@@ -65,7 +65,7 @@ public class AllergyDAO {
         ResultSet rs = null;
         ArrayList<Allergy> list = new ArrayList<>();
 
-        String query = "SELECT * FROM allergy WHERE medicalHistoryID = ? ORDER BY allergen;";
+        String query = "SELECT * FROM allergy WHERE medicalHistoryID = ? AND isArchived = FALSE ORDER BY allergen;";
 
         try {
             connection = DatabaseConnection.getConnection();
@@ -138,7 +138,8 @@ public class AllergyDAO {
         Connection connection = null;
         PreparedStatement psmt = null;
 
-        String query = "DELETE FROM allergy WHERE allergyID = ?;";
+
+        String query = "UPDATE allergy SET isArchived = TRUE WHERE allergyID = ?;";
 
         try {
             connection = DatabaseConnection.getConnection();

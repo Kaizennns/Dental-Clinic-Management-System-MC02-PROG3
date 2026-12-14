@@ -19,7 +19,8 @@ CREATE TABLE patient (
                          bloodType               VARCHAR(5),
                          emergencyContactName    VARCHAR(100),
                          emergencyContactNumber  VARCHAR(20),
-                         discountRate            DECIMAL(5,2) NOT NULL DEFAULT 0.00
+                         discountRate            DECIMAL(5,2) NOT NULL DEFAULT 0.00,
+                         isArchived BOOLEAN NOT NULL DEFAULT FALSE
 );
 
 CREATE TABLE dentist (
@@ -83,6 +84,7 @@ CREATE TABLE appointment (
                              appointmentStatus  VARCHAR(30)  NOT NULL,   -- SCHEDULED, COMPLETED, CANCELLED
                              reasonForVisit     VARCHAR(255),
                              notes              TEXT,
+                             isArchived BOOLEAN NOT NULL DEFAULT FALSE,
 
                              CONSTRAINT fk_appointment_patient FOREIGN KEY (patientID) REFERENCES patient (patientID),
                              CONSTRAINT fk_appointment_dentist FOREIGN KEY (dentistID) REFERENCES dentist (dentistID),
@@ -93,11 +95,12 @@ CREATE TABLE dentalrecord (
                               recordID       INT AUTO_INCREMENT PRIMARY KEY,
                               patientID      INT  NOT NULL,
                               dentistID      INT  NOT NULL,
-                              appointmentID  INT  UNIQUE,                 -- optional link, DentalRecordDAO does not set it
+                              appointmentID  INT  UNIQUE,
                               recordDate     DATE NOT NULL,
                               bloodPressure  VARCHAR(15),
                               visitType      VARCHAR(30),
                               clinicalNotes  TEXT,
+                              isArchived BOOLEAN NOT NULL DEFAULT FALSE,
 
                               CONSTRAINT fk_record_patient     FOREIGN KEY (patientID)     REFERENCES patient (patientID),
                               CONSTRAINT fk_record_dentist     FOREIGN KEY (dentistID)     REFERENCES dentist (dentistID),
@@ -112,6 +115,7 @@ CREATE TABLE dentaldiagnosis (
                                  severity         VARCHAR(20),
                                  diagnosisStatus  VARCHAR(20)  NOT NULL,
                                  diagnosisNotes   TEXT,
+                                 isArchived BOOLEAN NOT NULL DEFAULT FALSE,
 
                                  CONSTRAINT fk_diagnosis_record FOREIGN KEY (recordID)
                                      REFERENCES dentalrecord (recordID) ON DELETE CASCADE
@@ -134,9 +138,10 @@ CREATE TABLE treatment (
                            withBase              BOOLEAN,                  -- Filling
                            cleaningType          VARCHAR(30),              -- Cleaning
                            hasNicotineStains     BOOLEAN,                  -- Cleaning
-                           extractionCategory    VARCHAR(30),              -- Extraction
+                           extractionCategory    VARCHAR(40),              -- Extraction
                            extraAnesthesiaCount  INT,                      -- Extraction
                            requiresSuturing      BOOLEAN,                  -- Extraction
+                           isArchived BOOLEAN NOT NULL DEFAULT FALSE,
 
                            CONSTRAINT chk_treatment_cost CHECK (cost >= 0),
                            CONSTRAINT fk_treatment_record FOREIGN KEY (recordID)
@@ -183,6 +188,7 @@ CREATE TABLE invoice (
                          totalAmount         DECIMAL(10,2)  NOT NULL DEFAULT 0.00,
                          invoiceStatus       VARCHAR(20)    NOT NULL DEFAULT 'UNPAID',
                          dueDate             DATE,
+                         isArchived BOOLEAN NOT NULL DEFAULT FALSE,
 
                          CONSTRAINT fk_invoice_patient FOREIGN KEY (patientID) REFERENCES patient (patientID),
                          CONSTRAINT fk_invoice_record  FOREIGN KEY (recordID)  REFERENCES dentalrecord (recordID),
@@ -199,6 +205,7 @@ CREATE TABLE payment (
                          paymentMethod    VARCHAR(30)    NOT NULL,
                          paymentStatus    VARCHAR(20)    NOT NULL DEFAULT 'COMPLETED',
                          referenceNumber  VARCHAR(50),
+                         isArchived BOOLEAN NOT NULL DEFAULT FALSE,
 
                          CONSTRAINT fk_payment_invoice FOREIGN KEY (invoiceID) REFERENCES invoice (invoiceID),
                          CONSTRAINT chk_payment_amount CHECK (amount > 0)
@@ -231,6 +238,7 @@ CREATE TABLE allergy (
                          severity          VARCHAR(30),
                          reaction          VARCHAR(225),
                          notes             TEXT,
+                         isArchived BOOLEAN NOT NULL DEFAULT FALSE,
 
                          CONSTRAINT fk_allergy_history FOREIGN KEY (medicalHistoryID)
                              REFERENCES medicalhistory (medicalHistoryID) ON DELETE CASCADE
@@ -243,6 +251,7 @@ CREATE TABLE medicalcondition (
                                   severity            VARCHAR(30),
                                   diagnosisDate       DATE,
                                   notes               TEXT,
+                                  isArchived BOOLEAN NOT NULL DEFAULT FALSE,
 
                                   CONSTRAINT fk_condition_history FOREIGN KEY (medicalHistoryID)
                                       REFERENCES medicalhistory (medicalHistoryID) ON DELETE CASCADE
@@ -256,6 +265,7 @@ CREATE TABLE medication (
                             frequency         VARCHAR(100),
                             startDate         DATE,
                             notes             TEXT,
+                            isArchived BOOLEAN NOT NULL DEFAULT FALSE,
 
                             CONSTRAINT fk_medication_history FOREIGN KEY (medicalHistoryID)
                                 REFERENCES medicalhistory (medicalHistoryID) ON DELETE CASCADE
@@ -268,6 +278,7 @@ CREATE TABLE patientpastsurgeries (
                                       surgeryDate           DATE,
                                       hospitalName          VARCHAR(150),
                                       notes                 TEXT,
+                                      isArchived BOOLEAN NOT NULL DEFAULT FALSE,
 
                                       CONSTRAINT fk_surgery_history FOREIGN KEY (medicalHistoryID)
                                           REFERENCES medicalhistory (medicalHistoryID) ON DELETE CASCADE

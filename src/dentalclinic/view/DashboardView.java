@@ -21,7 +21,7 @@ public class DashboardView {
     private VBox appointmentsCard;
     private Label viewAllLabel;
 
-    // The numbers on the summary cards (filled in by DashboardController)
+    // The numbers on the summary cards
     private Label totalPatientsValue;
     private Label todaysAppointmentsValue;
     private Label completedValue;
@@ -101,7 +101,7 @@ public class DashboardView {
         TableColumn<String, Void> actionsCol = new TableColumn<>("Actions");
         actionsCol.setCellFactory(col -> new TableCell<>() {
             // Creates a reusable Delete button for this table cell
-            private final Button deleteBtn = MainView.createDeleteButton();
+            private final Button deleteBtn = MainView.createArchiveButton();
 
             // Initializes the Delete button's event handler
             {

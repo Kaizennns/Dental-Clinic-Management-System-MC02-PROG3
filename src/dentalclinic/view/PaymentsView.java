@@ -60,7 +60,7 @@ public class PaymentsView {
 
         TableColumn<String, Void> invActionsCol = new TableColumn<>("Actions");
         invActionsCol.setCellFactory(col -> new TableCell<>() {
-            private final Button deleteBtn = MainView.createDeleteButton();
+            private final Button deleteBtn = MainView.createArchiveButton();
             {
                 deleteBtn.setOnAction(e -> {
                     String item = getTableView().getItems().get(getIndex());
@@ -100,7 +100,7 @@ public class PaymentsView {
 
         TableColumn<String, Void> payActionsCol = new TableColumn<>("Actions");
         payActionsCol.setCellFactory(col -> new TableCell<>() {
-            private final Button deleteBtn = MainView.createDeleteButton();
+            private final Button deleteBtn = MainView.createArchiveButton();
             {
                 deleteBtn.setOnAction(e -> {
                     String item = getTableView().getItems().get(getIndex());

@@ -362,7 +362,7 @@ public class PatientClinicalProfileDialog extends Dialog<ButtonType> {
         col.setMinWidth(130); // Keeps enough room for both buttons
         col.setCellFactory(c -> new TableCell<>() {
             private final Button editBtn = UiStyle.smallButton("Edit");
-            private final Button deleteBtn = MainView.createDeleteButton();
+            private final Button deleteBtn = MainView.createArchiveButton();
             private final HBox actionButtons = new HBox(6, editBtn, deleteBtn);
             {
                 actionButtons.setAlignment(Pos.CENTER);

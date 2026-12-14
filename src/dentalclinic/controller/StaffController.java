@@ -232,7 +232,7 @@ public class StaffController {
             if (staffDAO.delete(member.getPersonID())) {
                 repository.removeStaff(member);
                 showStaff();
-                showAlert(Alert.AlertType.INFORMATION, "Staff member deleted successfully!");
+                showAlert(Alert.AlertType.INFORMATION, "Staff member archived successfully!");
             } else {
                 showAlert(Alert.AlertType.ERROR, "The staff member could not be deleted.");
             }
@@ -242,7 +242,8 @@ public class StaffController {
 
         } catch (SQLException e) {
             e.printStackTrace();
-            showAlert(Alert.AlertType.ERROR, "Unable to delete the staff member from the database.");
+            // Archived appointments are hidden but still in MySQL, so they can still block the delete
+            showAlert(Alert.AlertType.ERROR, "Unable to delete the staff member. Archived appointments may still use this staff member.");
 
         } catch (IllegalStateException e) {
             showAlert(Alert.AlertType.WARNING, e.getMessage());

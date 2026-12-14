@@ -78,6 +78,7 @@ public class DentalRecordDAO {
                 "FROM dentalrecord r " +
                 "JOIN patient p ON r.patientID = p.patientID " +
                 "JOIN dentist d ON r.dentistID = d.dentistID " +
+                "WHERE r.isArchived = FALSE " +
                 "ORDER BY r.recordDate DESC, r.recordID DESC;";
 
         try {
@@ -195,7 +196,7 @@ public class DentalRecordDAO {
         PreparedStatement psmt = null;
 
         // The ? is filled in below with the ID of the row to remove
-        String query = "DELETE FROM dentalrecord WHERE recordID = ?;";
+        String query = "UPDATE dentalrecord SET isArchived = TRUE WHERE recordID = ?;";
 
         try {
             connection = DatabaseConnection.getConnection();
